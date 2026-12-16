@@ -1,0 +1,32 @@
+name: Database bijwerken (testproject)
+
+# Zet de migraties uit supabase/migrations op het TESTPROJECT.
+# Alleen met de hand te starten (Actions → deze workflow → Run workflow).
+# Het liveproject staat hier bewust niet in.
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: database-test
+  cancel-in-progress: false
+
+jobs:
+  push:
+    name: Migraties naar testproject
+    runs-on: ubuntu-latest
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD_TEST }}
+      PROJECT_REF: fvdivewsldvgftgrtwhi
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - name: Koppelen aan testproject
+        run: supabase link --project-ref "$PROJECT_REF"
+      - name: Welke migraties gaan erop?
+        run: supabase db push --dry-run
+      - name: Migraties toepassen
+        run: supabase db push
