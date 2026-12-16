@@ -1,0 +1,826 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trajectplatform demo</title>
+<meta name="claude:search" content="Klikbare demo van een trajectplatform voor kaderleden van een zeilschool. Bekijk als opleider, hoofdinstructeur, kaderlid, trainer in opleiding of trainer. Opleiders zien tellers die tot actie leiden, maken de coachplanning voor zomer, voor- en naseizoen en trainingsweekenden en leggen per seizoen bevoegdheden vast. Kaderleden volgen hun voortgang per cluster en het Beoordelaar 4-traject in stappen; CWO V is een eigen traject. Nepdata, niets wordt opgeslagen. Lijkt op een leerlingvolgsysteem of portfolio-app.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Questrial&display=swap" rel="stylesheet">
+<style>
+html,body{background:#f3f7f8!important;color:#1d2b3a}
+/* VOICE: rustig, praktisch, zoals een echte app die opleiders morgen zouden gebruiken
+   IDEA: een logboek/portfolio van een kaderlid: modules als gekleurde tabbladen
+   PICTURE: het trajectoverzicht zelf, met voortgangsbalken per cluster
+   COLOUR and TYPE: Vinea-teal #00B2BF, donkerblauwe inkt, modulekleuren uit het traject-document; Questrial + Inter
+   LAYOUT: bovenbalk met rolwissel, lijst → detail met zijkolom, week als stappen */
+:root{color-scheme:light;
+--bg:#f3f7f8;--card:#fff;--ink:#1d2b3a;--muted:#647583;--line:#e1e9ec;
+--teal:#00B2BF;--teald:#00808a;--pale:#e6f7f8;
+--done:#00B2BF;--busy:#a6e3e8;--off:#e3eaed;
+--okbg:#dcf5ee;--ok:#167a5c;--wbg:#fff1d6;--w:#9a6500;
+--A:#7cc4e0;--Ab:#d7eef7;--B:#a790cf;--Bb:#ebe3f5;--C:#f0a58c;--Cb:#fde3da;--D:#e8c84a;--Db:#fff3c4;--E:#8fd3c8;--Eb:#dff4f1}
+:root,:root[data-theme=light],:root[data-theme=dark]{color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Questrial,Inter,sans-serif;font-weight:400;margin:0;line-height:1.15}
+button{font:inherit;color:inherit;cursor:pointer}
+textarea,input,select{font:inherit;font-size:16px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:9px 11px;width:100%}
+:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.demo{background:var(--pale);color:var(--teald);font-size:13px;text-align:center;padding:7px 12px}
+.top{background:var(--card);border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;align-items:center;gap:10px 22px;padding:10px max(3vw,14px);position:sticky;top:0;z-index:5}
+.top .logo{height:22px;width:auto;flex:none}
+.roles{display:flex;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:3px;gap:2px;flex-wrap:wrap}
+.roles button{border:0;background:none;padding:7px 12px;border-radius:7px;font-size:13.5px;font-weight:600;color:var(--muted);min-height:36px}
+.roles button.on{background:var(--teal);color:#fff}
+.who{margin-left:auto;display:flex;align-items:center;gap:10px;color:var(--muted);font-size:13.5px}
+.av{width:32px;height:32px;border-radius:50%;background:var(--teal);color:#fff;display:grid;place-items:center;font-weight:600;font-size:12px;flex:none}
+.rights{font-size:12.5px;color:var(--muted);padding:8px max(3vw,14px);border-bottom:1px solid var(--line);background:var(--card)}
+.rights b{color:var(--ink);font-weight:600}
+</style>
+<div class="demo">Demo met verzonnen namen en voortgang · niets wordt opgeslagen · in de echte site is er geen rolwissel: je ziet alleen wat bij jouw profiel(en) hoort</div>
+<header class="top">
+  <svg class="logo" role="img" aria-label="Vinea" width="433" height="103" viewBox="0 0 433 103" fill="none" xmlns="http://www.w3.org/2000/svg">
+<mask id="mask0_15_104" style="mask-type:luminance" maskUnits="userSpaceOnUse" x="0" y="0" width="96" height="103">
+<path d="M0 0H95.9535V102.818H0V0Z" fill="white"/>
+</mask>
+<g mask="url(#mask0_15_104)">
+<path d="M0 0.0300293L33.06 102.576H62.7488L95.5361 0.0300293H64.5189L47.769 51.3028L30.8469 0.0300293H0Z" fill="#00B2BF"/>
+</g>
+<path d="M104.401 0.0300293V24.5147L133.647 16.0821V0.0300293H104.401Z" fill="#00B2BF"/>
+<mask id="mask1_15_104" style="mask-type:luminance" maskUnits="userSpaceOnUse" x="104" y="37" width="30" height="66">
+<path d="M104.276 37.7712H133.725V102.818H104.276V37.7712Z" fill="white"/>
+</mask>
+<g mask="url(#mask1_15_104)">
+<path d="M104.401 38.259H133.647V102.576H104.401V38.259Z" fill="#00B2BF"/>
+</g>
+<mask id="mask2_15_104" style="mask-type:luminance" maskUnits="userSpaceOnUse" x="152" y="0" width="94" height="103">
+<path d="M152.29 0H245.118V102.818H152.29V0Z" fill="white"/>
+</mask>
+<g mask="url(#mask2_15_104)">
+<path d="M152.703 102.576H180.178V34.7155L210.297 102.576H244.867V0.0300293H218.277L218.72 65.7647L188.146 0.0300293H152.703V102.576Z" fill="#00B2BF"/>
+</g>
+<mask id="mask3_15_104" style="mask-type:luminance" maskUnits="userSpaceOnUse" x="263" y="0" width="79" height="103">
+<path d="M263.043 0H341.146V102.818H263.043V0Z" fill="white"/>
+</mask>
+<g mask="url(#mask3_15_104)">
+<path d="M263.481 0.0300293V102.576H325.514L332.153 80.8411L290.944 81.2841L291.386 62.2084L325.059 62.6508L325.514 38.2589H291.829V24.5147H341.016V0.0300293H263.481Z" fill="#00B2BF"/>
+</g>
+<mask id="mask4_15_104" style="mask-type:luminance" maskUnits="userSpaceOnUse" x="336" y="0" width="76" height="103">
+<path d="M336.024 0H411.567V102.818H336.024V0Z" fill="white"/>
+</mask>
+<g mask="url(#mask4_15_104)">
+<path d="M336.592 102.576H366.711L387.535 38.2589H411.029L398.625 0.0300293H369.38L336.592 102.576Z" fill="#00B2BF"/>
+</g>
+<mask id="mask5_15_104" style="mask-type:luminance" maskUnits="userSpaceOnUse" x="389" y="63" width="44" height="40">
+<path d="M389.16 63.3788H432.128V102.818H389.16V63.3788Z" fill="white"/>
+</mask>
+<g mask="url(#mask5_15_104)">
+<path d="M389.318 63.994L399.953 102.576H432.128L418.109 63.994H389.318Z" fill="#00B2BF"/>
+</g>
+</svg>
+
+  <div class="roles" id="roles"></div>
+  <div class="who" id="who"></div>
+</header>
+<div class="rights" id="rights"></div>
+
+<style>
+main{max-width:1240px;margin:0 auto;padding:22px max(3vw,14px) 60px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+.muted{color:var(--muted)}.small{font-size:13px}
+.pill{display:inline-block;font-size:12px;padding:2px 9px;border-radius:99px;font-weight:600;white-space:nowrap}
+.p-done{background:var(--okbg);color:var(--ok)}.p-busy{background:var(--wbg);color:var(--w)}.p-go{background:var(--pale);color:var(--teald)}.p-off{background:var(--off);color:var(--muted)}
+.btn{border:1px solid var(--teal);background:var(--teal);color:#fff;border-radius:9px;padding:9px 15px;font-weight:600;min-height:42px}
+.btn.ghost{background:transparent;color:var(--teald)}
+.btn.sm{padding:5px 11px;min-height:34px;font-size:13px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.link{border:0;background:none;color:var(--teald);font-weight:600;padding:6px 0}
+.tag{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:7px;font-family:Questrial,Inter,sans-serif;font-size:14px;font-weight:700;border:1px solid;flex:none;color:var(--ink)}
+.bar{height:7px;background:var(--off);border-radius:4px;overflow:hidden;display:flex}
+.bar i{display:block;height:100%}.bar .d{background:var(--done)}.bar .b{background:var(--busy)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:16px 0}
+.kpi .n{font-family:Questrial,Inter,sans-serif;font-size:30px;line-height:1}.kpi .k{color:var(--muted);font-size:13px;margin-top:4px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 14px}
+.chips button{border:1px solid var(--line);background:var(--card);border-radius:9px;padding:7px 13px;color:var(--muted);min-height:38px}
+.chips button.on{border-color:var(--teal);color:var(--teald);font-weight:600}
+.rows{display:grid;gap:10px}
+.row{display:grid;grid-template-columns:minmax(150px,1.1fr) minmax(220px,1.6fr) minmax(170px,1.2fr) minmax(150px,1fr);gap:14px;align-items:center;text-align:left;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:13px 16px;width:100%}
+.row:hover{border-color:var(--teal)}
+.mods{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.mods .l{font-size:11px;color:var(--muted);font-weight:600;margin-bottom:3px}
+@media(max-width:760px){.row{grid-template-columns:1fr}}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;z-index:30;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw}
+.toast.on{opacity:1}
+</style>
+<main id="app"></main>
+
+<style>
+.dgrid{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:20px;align-items:start}
+@media(max-width:900px){.dgrid{grid-template-columns:1fr}}
+.side{display:grid;gap:14px}
+.side h3{font-size:16px;margin-bottom:8px}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:14px 0 16px;flex-wrap:wrap}
+.tabs button{border:0;background:none;padding:10px 14px;color:var(--muted);font-weight:600;border-bottom:2px solid transparent;margin-bottom:-1px}
+.tabs button.on{color:var(--ink);border-color:var(--teal)}
+.mod{border:1px solid var(--line);background:var(--card);border-radius:12px;margin-bottom:10px}
+.mod>button{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;border:0;background:none;padding:14px 16px;text-align:left}
+.mod h2{font-size:18px}
+.cl{padding:4px 16px 12px 56px}
+.clh{display:grid;grid-template-columns:minmax(0,1fr) 120px 40px;gap:10px;align-items:center;font-weight:600;font-size:13.5px;margin:10px 0 6px}
+.ind{display:flex;gap:10px;align-items:flex-start;padding:7px 0;border-top:1px solid var(--line);font-size:13.5px}
+.ind .t{flex:1}
+.st{border:0;border-radius:99px;font-size:11.5px;font-weight:600;padding:3px 9px;white-space:nowrap;min-height:26px}
+.st.done{background:var(--okbg);color:var(--ok)}.st.busy{background:var(--wbg);color:var(--w)}.st.none{background:var(--off);color:var(--muted)}
+.st:disabled{cursor:default}
+.addw{border:1px dashed var(--teal);background:none;color:var(--teald);border-radius:99px;font-size:11.5px;padding:2px 8px;white-space:nowrap;min-height:26px}
+@media(max-width:600px){.cl{padding-left:16px}.clh{grid-template-columns:1fr 70px 36px}}
+.ms{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line);font-size:14px}
+.ms:first-of-type{border-top:0}.ms>span:first-child{flex:1}.ms .dt{display:block;font-size:11px;color:var(--muted);text-align:right;margin-top:2px}
+.note{border-left:3px solid var(--teal);padding:7px 11px;margin:8px 0;background:var(--bg);border-radius:0 8px 8px 0;font-size:13.5px}
+.note .w{font-size:12px;color:var(--muted);margin-bottom:2px}
+.tl{position:relative;padding-left:20px}
+.tl::before{content:"";position:absolute;left:5px;top:6px;bottom:6px;width:2px;background:var(--line)}
+.tli{position:relative;margin-bottom:14px}
+.tli::before{content:"";position:absolute;left:-19px;top:6px;width:10px;height:10px;border-radius:50%;background:var(--teal);border:2px solid var(--card)}
+.tli.m::before{background:var(--ok)}
+</style>
+
+<style>
+.wk{display:grid;gap:10px}
+.wkc{display:flex;justify-content:space-between;gap:12px;align-items:center;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:13px 16px;text-align:left;width:100%}
+.wkc:hover{border-color:var(--teal)}
+.steps{display:flex;gap:6px;margin:14px 0}
+.steps button{flex:1;border:1px solid var(--line);background:var(--card);border-radius:9px;padding:9px 0;color:var(--muted);font-weight:600;min-height:42px}
+.steps button.on{background:var(--teal);border-color:var(--teal);color:#fff}
+.it{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:13px 14px;margin-bottom:10px}
+.it .h{display:flex;gap:10px;align-items:flex-start;font-size:14px}
+.it .h .tag{width:24px;height:24px;font-size:12px}
+.seg{display:flex;border:1px solid var(--line);border-radius:9px;overflow:hidden;margin:10px 0 8px}
+.seg button{flex:1;border:0;background:var(--card);padding:9px 0;font-weight:600;color:var(--muted);min-height:42px}
+.seg .sd.on{background:var(--okbg);color:var(--ok)}.seg .sb.on{background:var(--wbg);color:var(--w)}
+.x{border:0;background:none;color:var(--muted);font-size:18px;line-height:1;padding:2px 6px;margin-left:auto}
+.lb{width:100%;border-collapse:collapse;font-size:13.5px;margin:6px 0}.lb th{text-align:left;font-weight:600;color:var(--muted);font-size:12px;padding:6px 8px;border-bottom:1px solid var(--line)}.lb td{padding:8px;border-bottom:1px solid var(--line);vertical-align:top}.lb td.u{font-weight:700;color:var(--teald);width:44px}.lb tr.leeg td{color:var(--muted)}
+.ubar{display:flex;gap:3px;margin:10px 0 4px}.ubar i{flex:1;height:12px;border-radius:3px;background:var(--off)}.ubar i.d{background:var(--done)}.ubar i.w{background:var(--busy)}.ubar i.e{background:#1d2b3a}.ubar i.ex{background:#c9d3d8}.ubar .gap{flex:0 0 8px;background:none}
+.chip{display:inline-flex;align-items:center;gap:6px;background:var(--bg);border:1px solid var(--line);border-radius:99px;padding:3px 6px 3px 10px;font-size:13px;margin:3px 4px 3px 0}.chip button{border:0;background:none;color:var(--muted);padding:0 4px}
+#printarea{display:none}
+@media print{body>*:not(#printarea){display:none!important}#printarea{display:block!important;font:11pt/1.4 Inter,Arial,sans-serif;color:#000}#printarea h1{font-size:16pt;margin:0 0 4px}#printarea h2{font-size:12.5pt;margin:16px 0 4px}#printarea table{width:100%;border-collapse:collapse;margin:6px 0}#printarea td,#printarea th{border:1px solid #000;padding:5px 6px;font-size:9.5pt;text-align:left;vertical-align:top}#printarea .pb{page-break-before:always}#printarea p{font-size:9.5pt;margin:4px 0}}
+.lock{background:var(--bg);border-radius:9px;padding:9px 12px;font-size:13px;color:var(--muted);margin:8px 0}
+.inl{display:flex;gap:8px;margin-top:8px}.inl input{flex:1}
+</style>
+
+<style>
+.ov{position:fixed;inset:0;background:rgba(10,20,28,.45);display:none;align-items:center;justify-content:center;z-index:20;padding:16px}
+.ov.on{display:flex}
+.dlg{background:var(--card);border-radius:14px;max-width:640px;width:100%;max-height:86vh;display:flex;flex-direction:column;box-shadow:0 20px 50px rgba(0,0,0,.25)}
+.dlg .hd{padding:16px 18px;border-bottom:1px solid var(--line);display:flex;align-items:center}
+.dlg .hd h2{font-size:19px}
+.dlg .bd{padding:16px 18px;overflow:auto}
+.dlg .ft{padding:12px 18px;border-top:1px solid var(--line);display:flex;justify-content:flex-end;gap:8px}
+.pick label{display:flex;gap:10px;align-items:flex-start;padding:6px 0;font-size:13.5px;border-top:1px solid var(--line)}
+.pick input{width:18px;height:18px;margin-top:2px;flex:none}
+.pick h3{font-size:15px;margin:12px 0 4px}
+.pick .cn{font-size:12px;font-weight:600;color:var(--muted);margin:8px 0 2px}
+.fld{margin-bottom:12px}.fld span{display:block;font-size:13px;font-weight:600;margin-bottom:4px}
+</style>
+<div class="ov" id="ov"><div class="dlg" role="dialog" aria-modal="true"><div class="hd"><h2 id="dt"></h2><button class="x" id="dx" aria-label="Sluiten">×</button></div><div class="bd" id="db"></div><div class="ft" id="df"></div></div></div>
+<div class="toast" id="toast"></div>
+<div id="printarea"></div>
+
+<style>
+.cls{padding:2px 16px 12px 56px}
+.clr{border-top:1px solid var(--line);padding:10px 0 4px}
+.clt{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.acts{display:flex;gap:6px;align-items:center}
+span.st{display:inline-block}
+.il{margin:4px 0 6px;padding-left:18px;font-size:13px;color:var(--muted)}.il li{margin:3px 0}
+details summary{cursor:pointer;padding:4px 0}
+.coach{background:var(--pale);border-radius:12px;padding:12px 14px;margin:12px 0}
+.coach .lbl{font-size:12px;font-weight:700;color:var(--teald);margin-bottom:8px}
+.cg{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}
+.cg>div{display:flex;gap:9px;align-items:center;font-size:13.5px}
+.av.s{width:30px;height:30px;font-size:11px}.av.alt{background:#1d2b3a}
+.side .cg{grid-template-columns:1fr}.side .coach{margin:6px 0}
+.res{border-radius:9px;padding:9px 12px;margin:8px 0 2px;font-size:13px}.res.done{background:var(--okbg);color:var(--ok)}.res.busy{background:var(--wbg);color:var(--w)}
+.conf{border:1px solid var(--teal);border-radius:9px;padding:10px 12px;margin-top:8px}
+.ms>span:first-child{flex:1}.ms .dt{display:block;font-size:11px;color:var(--muted);text-align:right;margin-top:2px}
+@media(max-width:600px){.cls{padding-left:16px}}
+.prof-t{background:#1d2b3a;color:#fff}.prof-k{background:var(--pale);color:var(--teald)}
+</style>
+<style>
+.kb{text-align:left;cursor:pointer;font:inherit;color:inherit}.kb:hover{border-color:var(--teal)}.kpi .sub{font-size:11.5px;color:var(--muted);margin-top:4px}
+.scroll{overflow-x:auto}
+.mx{border-collapse:collapse;width:100%;background:var(--card);border:1px solid var(--line);border-radius:12px;font-size:12.5px}
+.mx th{font-size:11px;color:var(--muted);text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);white-space:nowrap}.mx th span{display:block;font-weight:400}
+.mx td{padding:6px;border-bottom:1px solid var(--line);vertical-align:top;min-width:104px}.mx td.nm{min-width:150px}
+.mx select{font-size:12.5px;padding:5px 4px;min-height:32px}.mx .loc{font-size:10.5px;color:var(--muted);margin-top:2px}
+.mx .now{background:var(--pale)}.mx td.miss select{border-color:#e8b04a;background:#fff8e8}
+.mx.ld td{text-align:center;min-width:44px}.mx.ld td.nm{text-align:left}.mx.ld td.hot{background:#ffe6c7;font-weight:700}
+.stp{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line)}
+.stp .sn{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:13px;flex:none;background:var(--off);color:var(--muted)}
+.stp.done .sn{background:var(--okbg);color:var(--ok)}.stp.cur .sn{background:var(--teal);color:#fff}.stp.off{opacity:.55}
+</style>
+<script>
+{
+const MOD=[
+{c:'A',t:'Organisatiefase ZC',doel:'Ik kan het watersportprogramma organiseren en aansturen.',beg:'Hoofdinstructeur',afs:'rol',cl:[
+['Veiligheid & nautische besluitvorming',['Houdt overzicht over wat er op de kant en op het water gebeurt en is bereikbaar voor instructeurs.','Maakt een bewuste vaarbeslissing op basis van weer, vaarwater, materiaal, niveau van de staf en beschikbare begeleiding.','Herkent onveilige situaties en grijpt tijdig in.','Stelt bij incidenten de juiste prioriteiten en houdt overzicht.','Kent en past de geldende noodprocedures toe.','Kan leiding nemen tijdens rescue- en noodsituaties en brengt rust in de situatie.','Beschikt over voldoende rescuevaardigheden om veelvoorkomende situaties op te lossen.','Schakelt waar nodig tijdig professionele of externe hulp in.']],
+['Organisatie & logistiek',['Bereidt het watersportprogramma voorafgaand aan de week voor, waaronder planning, groeps-/bakindeling, materiaalverdeling en afstemming over bijzondere omstandigheden.','Maakt een passende groeps- en instructeursindeling op basis van niveau, leerdoelen, veiligheid en beschikbare staf.','Maakt een haalbare planning op dag- en weekniveau en stelt deze waar nodig bij.','Anticipeert op veranderingen in weer, programma, materiaal of beschikbare staf.','Zorgt dat instructeurs tijdig beschikken over de benodigde informatie.','Houdt overzicht over materiaal, gebreken en benodigde reparaties.','Organiseert oplossingen wanneer materiaal niet beschikbaar of defect is.','Organiseert gezamenlijke werkzaamheden zoals in- en uitvaren en nautische oplevering.','Onderhoudt waar nodig passend contact met externen zoals haven, accommodatie, ouders of kantoor.','Bepaalt wat prioriteit heeft, wat gedelegeerd kan worden en wat kan wachten.']],
+['Aansturing watersportprogramma',['Zorgt dat instructeurs weten wat er van hen wordt verwacht.','Verdeelt en delegeert taken passend bij ervaring, niveau en situatie.','Stuurt bij wanneer afspraken of uitvoering onvoldoende zijn voor een goed verloop van het watersportprogramma.','Stimuleert dat instructeurs onderling afstemmen en samenwerken waar dit nodig is voor het programma.','Stemt relevante zaken af met de HI en de overige kaderleden.','Neemt binnen de eigen verantwoordelijkheid zelfstandig besluiten en schakelt de HI in wanneer een beslissing het eigen domein overstijgt.','Houdt zicht op het functioneren van het watersportprogramma en past organisatie of indeling aan wanneer nodig.','Bewaakt de balans tussen veiligheid, leren en plezier op het water.','Stimuleert de ontwikkeling van instructeurs door leerdoelen te bespreken, passende oefenkansen te creëren en waar nodig begeleiding of feedback te organiseren.']]]},
+{c:'B',t:'Organisatiefase SC',doel:'Ik kan de kampstaf aansturen, het kampgedeelte organiseren en een sterke, leuke kampweek neerzetten.',beg:'Hoofdinstructeur',afs:'rol',cl:[
+['Kampgevoel & cursistenzorg',['Houdt zicht op wat de cursistengroep nodig heeft en stemt het kampgedeelte hierop af.','Heeft vóór de week zicht op het medicijngebruik van cursisten en zorgt dat medicijnen veilig worden bewaard, op tijd worden ingenomen en dat dit wordt vastgelegd.','Houdt zicht op de groepsdynamiek en signaleert wanneer de sfeer of het groepsproces aandacht nodig heeft.','Organiseert activiteiten, aankleding en momenten die bijdragen aan het kampgevoel en de week bijzonder maken.','Zet alles op alles om de week zo episch mogelijk te maken, met plezier en Vinea-fun voor cursisten én staf.','Herkent wanneer een cursist of groep minder plezier ervaart en onderzoekt wat er nodig is.','Past activiteit, aanpak of groepsindeling aan wanneer de groep daarom vraagt.','Bewaakt de balans tussen plezier, rust, structuur en veiligheid.','Controleert na een aanpassing of interventie of deze het gewenste effect heeft gehad.']],
+['Eten & voedselveiligheid',['Stelt samen een passend weekmenu op en houdt rekening met programma, budget en praktische uitvoerbaarheid.','Heeft vóór de week zicht op allergieën, dieetwensen en andere relevante voedingsbijzonderheden.','Zorgt voor een passende bestelling en bewaakt gedurende de week de voorraad.','Bewaakt voedselveiligheid, hygiëne en de relevante HACCP-afspraken.','Organiseert maaltijden passend bij de dagplanning, leeftijd en omstandigheden.','Organiseert oplossingen wanneer eten, voorraad of keukenbezetting anders loopt dan gepland.']],
+['Kamporganisatie & materiaal',['Bereidt het kampgedeelte van de week tijdig voor.','Houdt overzicht over kamptechnisch materiaal en inventaris.','Zorgt dat benodigde materialen en middelen op het juiste moment beschikbaar zijn.','Organiseert schoonmaak, hygiëne en andere terugkerende kamptechnische processen.','Organiseert overgangsmomenten zodat maaltijden, activiteiten, corvee en rustmomenten soepel op elkaar aansluiten.','Organiseert oplossingen wanneer materiaal ontbreekt of defect is.']],
+['Aansturing kampstaf',['Maakt duidelijk wat er van de kampstaf wordt verwacht en wie waarvoor verantwoordelijk is.','Verdeelt taken passend bij ervaring, niveau en situatie.','Stuurt de kampstaf aan tijdens onder andere eetmomenten, schoonmaak, activiteiten en andere kampwerkzaamheden.','Stuurt bij wanneer afspraken of uitvoering onvoldoende zijn voor een goed verloop van het kamp.','Zorgt dat de kampstaf tijdig beschikt over de informatie die zij nodig heeft.','Zorgt dat de kampstaf actief bijdraagt aan sfeer, activiteiten en kampgevoel.','Neemt binnen de eigen verantwoordelijkheid zelfstandig besluiten en stemt af met de HI wanneer een situatie de eigen verantwoordelijkheid overstijgt.']]]},
+{c:'C',t:'Gespreksvoering',doel:'Ik kan stafleden begeleiden in hun ontwikkeling.',beg:'Leercoach of hoofdinstructeur',afs:'go',pvb:'PvB 4.4',cl:[
+['Randvoorwaarden',['Hanteert het VOEL-principe en creëert een veilige en open leeromgeving.','Stemt rollen en verwachtingen af met de staf.','Organiseert de planning en begeleidingsmomenten.','Organiseert de beschikbare tijd en middelen.','Kiest een passende situatie om te observeren en te begeleiden.','Maakt duidelijke afspraken en komt deze na.','Gaat vertrouwelijk om met persoonlijke informatie.']],
+['Kennisaspect',['Heeft een duidelijk beeld van het eindniveau van I2 en I3 / KS2 en KS3.','Kent het verschil tussen begeleiden en beoordelen.','Kent verschillende observatievormen.','Kent verschillende begeleidingsvormen.','Heeft kennis van het formuleren van leerdoelen en leervragen.','Kent het zandlopermodel en relevante gesprekstechnieken.','Weet wanneer informatie geven passend is en wanneer de instructeur het zelf laat ontdekken.']],
+['Structuur',['Bereidt een begeleidingsmoment voor.','Observeert, analyseert en stelt prioriteiten.','Stelt vooraf het gespreksdoel vast en bewaakt dit tijdens het gesprek.','Benoemt een korte agenda en bewaakt de structuur.','Verbindt observaties aan een leerdoel en concrete acties.','Stelt een begeleidingstraject op met leerdoelen en evaluatiemomenten.','Verbindt elk begeleidingsmoment aan eerdere leerdoelen en de langere ontwikkellijn.','Evalueert de leerdoelen en stelt het traject waar nodig bij.','Legt de voortgang, afspraken en belangrijke leermomenten vast.','Reflecteert op de eigen begeleiding en verwerkt ontvangen feedback.']],
+['Technieken',['Past verschillende observatievormen bewust toe.','Legt de relatie tussen het handelen van de instructeur en het effect op de les.','Stelt effectieve en doelgerichte vragen.','Luistert, vat samen en vraagt door.','Past het zandlopermodel toe.','Laat de instructeur zelf analyseren en oplossingen formuleren.','Geeft concrete, positieve en ontwikkelingsgerichte feedback.','Maakt bewust gebruik van verschillende begeleidingsvormen.','Past de eigen technieken aan op de persoon, het leerdoel en de situatie.']]]},
+{c:'D',t:'Kampmanagement',doel:'Ik kan mensen en het kader als geheel leiden, laten samenwerken en verantwoordelijkheid laten nemen.',beg:'Leercoach of hoofdinstructeur',afs:'go',pvb:'Kampstaf 4',cl:[
+['Leiderschap & verantwoordelijkheid',['Neemt zichtbaar leiding wanneer de situatie daarom vraagt, zonder alles zelf over te nemen.','Past de manier van aansturen aan op persoon, ervaring en situatie.','Delegeert verantwoordelijkheden en geeft anderen ruimte om hun rol zelfstandig uit te voeren.','Spreekt staf en kaderleden aan wanneer afspraken, gedrag of functioneren onvoldoende zijn.','Stimuleert eigenaarschap en voorkomt dat verantwoordelijkheden onnodig bij zichzelf blijven liggen.','Bewaakt dat gemaakte afspraken en verdeelde verantwoordelijkheden daadwerkelijk worden uitgevoerd.','Neemt verantwoordelijkheid voor het functioneren van het kader als geheel.']],
+['Samenwerking & communicatie',['Zorgt dat binnen het kader duidelijk is wie waarvoor verantwoordelijk is.','Werkt samen met andere kaderleden vanuit één lijn richting staf en cursisten.','Leidt kaderoverleggen doelgericht en zorgt dat afspraken en acties duidelijk zijn.','Zorgt dat relevante informatie tijdig bij de juiste personen terechtkomt.','Zit overlegmomenten efficiënt voor, bewaakt de relevantie en trekt duidelijke conclusies.','Onderhoudt waar nodig passend contact met ouders, kantoor en andere externe betrokkenen.','Bewaakt dat kaderleden elkaar informeren en niet langs elkaar heen werken.']],
+['Mensen, relaties & energie',['Houdt zicht op hoe stafleden erbij zitten en signaleert veranderingen in gedrag, belasting of energie.','Past taken en verantwoordelijkheden aan wanneer belasting, energie of omstandigheden daarom vragen.','Signaleert spanningen en conflicten vroeg en kan hierin passend handelen of bemiddelen.','Motiveert stafleden en stimuleert dat zij zelf verantwoordelijkheid nemen.','Gaat zorgvuldig om met de eigen machts- en vertrouwenspositie.','Gaat vertrouwelijk om met persoonlijke informatie van staf en cursisten.','Is zich bewust van de invloed van de eigen houding en het eigen gedrag op sfeer en samenwerking.','Bewaakt het eigen energieniveau, neemt rust en vraagt tijdig hulp wanneer dat nodig is.']],
+['Besluitvorming & reflectie',['Kan in complexe of onverwachte situaties prioriteiten stellen en handelen.','Weegt verschillende belangen af en durft knopen door te hakken.','Neemt besluiten, kan deze onderbouwen en communiceert duidelijk waarom hiervoor gekozen is.','Herkent wanneer een situatie de eigen verantwoordelijkheid of expertise overstijgt en schakelt passende hulp in.','Evalueert na belangrijke gebeurtenissen of beslissingen wat goed ging en wat een volgende keer anders moet.','Reflecteert op het eigen leiderschap en past het handelen aan op ontvangen feedback.','Blijft ook onder druk rustig, houdt overzicht en brengt structuur in de situatie.']],
+['Plezier & Vinea-fun',['Zorgt dat de week voor cursisten, staf en kader leuk is en bewaakt dat plezier niet ondersneeuwt door organisatie of drukte.','Stimuleert vaarplezier: het watersportprogramma is niet alleen leerzaam, maar ook uitdagend en leuk.','Waarborgt de hele week het plezier en de Vinea-fun voor het kader en de stafgroep, en creëert momenten voor ontspanning, teamgevoel en waardering.','Draagt de Vinea-fun uit met enthousiasme, humor en een positieve sfeer, en is daarin een voorbeeld voor staf en cursisten.','Zorgt samen met het kader voor gezamenlijke momenten die de week voor de hele locatie bijzonder maken.','Waardeert inzet zichtbaar en viert successen samen.']]]},
+{c:'E',t:'Beoordelaar 4',doel:'Ik kan zelfstandig PvB-afnames op niveau 4 beoordelen.',beg:'Opleiders (in opleiding)',afs:'go',pvb:'PvB 4.7',cl:[
+['Meekijken',['Maakt kennis met het beoordelingsproces, herkent waar een beoordelaar op let en heeft inzicht in de opbouw van een PvB-afname.']],['Samen beoordelen en onderdelen uitvoeren',['Observeert zelf, past het toetsplan toe en formuleert een voorlopig oordeel.','Voert in overleg met de beoordelaar onderdelen van het voor- en nagesprek uit.']],['Onder auspiciën afnemen',['Voert een volledige PvB-afname uit, met een bevoegde beoordelaar als eindverantwoordelijke.']],['Portfolio en PvB 4.7',['Verzamelt ervaringen, feedback, onderbouwingen en reflecties in een portfolio.']]]}];
+const CL={};MOD.forEach(m=>m.cl.forEach((c,ci)=>{CL[m.c+(ci+1)]={m:m.c,t:c[0],ind:c[1]}}));
+const mod=c=>MOD.find(m=>m.c===c);
+const HIS=['Joris Bakker','Emma Visser','Ruben Mulder'];
+const COACH=[['Lotte Hendriks','leercoach'],['Laurens Mol','opleider'],['Fleur Smits','leercoach']];
+const LOCS=['De Viking','Us Hiem','De Steven'];
+const KW=[{id:'w1',n:'Week 1',d:'za 3 – za 10 jul',open:false},{id:'w2',n:'Week 2',d:'za 10 – za 17 jul',tot:'ma 19 jul',open:true},{id:'w3',n:'Week 3',d:'za 17 – za 24 jul',tot:'ma 26 jul',open:true}];
+KW.push({id:'w4',n:'Week 4',d:'za 24 – za 31 jul',tot:'ma 2 aug',open:true},{id:'w5',n:'Week 5',d:'za 31 jul – za 7 aug',tot:'ma 9 aug',open:true},{id:'w6',n:'Week 6',d:'za 7 – za 14 aug',tot:'ma 16 aug',open:true},{id:'w7',n:'Week 7',d:'za 14 – za 21 aug',tot:'ma 23 aug',open:true},{id:'w8',n:'Week 8',d:'za 21 – za 28 aug',tot:'ma 30 aug',open:true},{id:'v1',n:'Meivakantie',d:'za 24 apr – za 1 mei',tot:'ma 3 mei',open:false,seiz:'voorseizoen'},{id:'n1',n:'Herfstvakantie',d:'za 16 – za 23 okt',tot:'ma 25 okt',open:true,seiz:'naseizoen'});
+const kw=id=>KW.find(k=>k.id===id);
+const ZOMER=['w1','w2','w3','w4','w5','w6','w7','w8'];
+const P=(loc,hi,coach)=>({loc,hi,coach});
+const PLANK={
+ v1:{sanne:P('De Viking','Joris Bakker','Joris Bakker'),daan:P('Us Hiem','Emma Visser','Emma Visser')},
+ w1:{sanne:P('De Viking','Emma Visser','Emma Visser'),mila:P('De Steven','Ruben Mulder','Ruben Mulder')},
+ w2:{sanne:P('De Viking','Joris Bakker','Lotte Hendriks'),daan:P('Us Hiem','Emma Visser','Laurens Mol'),thijs:P('De Viking','Joris Bakker','Joris Bakker')},
+ w3:{sanne:P('De Viking','Joris Bakker','Joris Bakker'),daan:P('Us Hiem','Emma Visser','Lotte Hendriks'),mila:P('De Steven','Ruben Mulder','Fleur Smits'),thijs:P('De Viking','Joris Bakker',''),noor:P('De Steven','Ruben Mulder','Ruben Mulder')},
+ w4:{thijs:P('De Viking','Joris Bakker','Joris Bakker'),noor:P('De Steven','Ruben Mulder','Fleur Smits')},
+ w5:{daan:P('De Steven','Ruben Mulder','Ruben Mulder')},
+ w6:{sanne:P('Us Hiem','Emma Visser','')},
+ w7:{mila:P('De Viking','Joris Bakker','')},
+ w8:{noor:P('Us Hiem','Emma Visser','')},
+ n1:{sanne:P('Us Hiem','Emma Visser',''),noor:P('De Viking','Joris Bakker','Joris Bakker')}};
+const BEV={'Joris Bakker':['C'],'Emma Visser':[],'Ruben Mulder':[]};
+const shortN=n=>n?n.split(' ')[0]:'';
+const VANDAAG='wo 14 jul';
+let uid=1;const nid=()=>'x'+(uid++);
+const F=(c,o={})=>Object.assign({c,zelf:null,zr:'',bev:null,br:'',door:''},o);
+const KL=[
+{id:'sanne',naam:'Sanne de Vries',fn:'Zeilcoach',st:{A1:'busy',A2:'done',A3:'busy',C1:'done',C2:'busy',C4:'busy'},
+ weken:[{id:'s1',kw:'w1',loc:'De Viking',hi:'Emma Visser',coach:'Emma Visser',dicht:true,
+   focus:[F('A2',{zelf:'done',zr:'Indeling de hele week zelf gemaakt en bijgesteld bij harde wind.',bev:'done',br:'Eens, laat dit structureel zien.',door:'Emma Visser'}),F('A1',{zelf:'busy',zr:'Nog vaak bevestiging gezocht bij de HI.',bev:'busy',br:'',door:'Emma Visser'})],log:[]},
+  {id:'s2',kw:'w2',loc:'De Viking',hi:'Joris Bakker',coach:'Lotte Hendriks',dicht:false,
+   focus:[F('C4'),F('C2')],
+   log:[{d:'di 13 jul',w:'Lotte Hendriks · leercoach',c:'C2',t:'Samen het verschil tussen begeleiden en beoordelen doorgenomen aan de hand van het gesprek met Daan. Morgen: bewust een begeleidingsvorm kiezen.'},{d:'ma 12 jul',w:'Sanne de Vries · kaderlid',c:'C4',t:'Eerste gesprek met een I2 volgens het zandlopermodel gedaan, het afronden ging nog wat snel.'},{d:'ma 12 jul',w:'Lotte Hendriks · leercoach',c:'C4',t:'Goede open vragen. Vat samen voordat je je eigen observatie geeft.'},{d:'zo 11 jul',w:'Lotte Hendriks · leercoach',c:'',t:'Startgesprek: deze week focus op gespreksvoering, elke dag kort na de middagles.'}]}],
+ mijl:[],tl:[{d:'di 13 jul',w:'Joris Bakker · HI',t:'Sterke keuze om bij windkracht 5 de Optimisten binnen te houden en de kielboten wel te laten varen.'},{d:'za 10 jul',w:'Sanne de Vries · kaderlid',t:'Week 2 · De Viking gestart. Coach deze week: leercoach Lotte Hendriks.'},{d:'ma 12 jul',w:'Systeem',t:'Week 1 afgesloten: 1 cluster beheerst, 1 nog bezig. Coach: Emma Visser (HI).'},{d:'za 3 jul',w:'Lotte Hendriks · leercoach',t:'Startgesprek: deze zomer eerst module A, daarna C.'}]},
+{id:'daan',naam:'Daan Smit',fn:'Schipper',b4:{aanm:{d:'ma 22 mrt'},start:{d:'za 3 apr',w:'Laurens Mol · opleider'},stap:[{d:'za 24 apr',w:'Laurens Mol · opleider'},null,null,null]},st:{B1:'done',B2:'done',B3:'done',B4:'done',C1:'busy',D1:'busy',D2:'busy',D3:'done',D4:'busy',D5:'done'},
+ weken:[{id:'d1',kw:'w2',loc:'Us Hiem',hi:'Emma Visser',coach:'Laurens Mol',dicht:false,focus:[F('D4',{zelf:'done',zr:'Twee lastige knopen doorgehakt rond de bezetting en dat goed uitgelegd aan het kader.'}),F('D2')],log:[]}],
+ mijl:[{type:'afgerond',m:'B',d:'ma 12 jul',w:'Emma Visser · HI'}],tl:[{d:'ma 12 jul',w:'Emma Visser · HI',t:'Module B afgerond.',m:1}]},
+{id:'mila',naam:'Mila Jansen',fn:'Zeilcoach',goReq:['C'],b4:{aanm:{d:'za 3 jul'},start:null,stap:[null,null,null,null]},st:{A1:'done',A2:'done',A3:'done',C1:'done',C2:'done',C3:'done',C4:'busy',D1:'busy'},weken:[],
+ mijl:[{type:'afgerond',m:'A',d:'ma 5 jul',w:'Ruben Mulder · HI'}],tl:[{d:'ma 5 jul',w:'Ruben Mulder · HI',t:'Module A afgerond.',m:1}]},
+{id:'thijs',naam:'Thijs de Boer',fn:'Schipper',st:{B1:'busy',B2:'done',B4:'busy'},
+ weken:[{id:'t1',kw:'w2',loc:'De Viking',hi:'Joris Bakker',coach:'Joris Bakker',dicht:false,focus:[F('B1'),F('B4')],log:[{d:'ma 12 jul',w:'Joris Bakker · HI',c:'B4',t:'Corvee liep strak. Spreek morgen zelf de kampstaf aan op de afspraken rond het ontbijt.'}]}],mijl:[],tl:[]},
+{id:'noor',naam:'Noor van Dijk',fn:'Zeilcoach',st:{},weken:[],mijl:[],tl:[]}];
+const kl=id=>KL.find(k=>k.id===id);
+
+
+const ROLES={opleider:{n:'Opleider',who:'Laurens Mol',r:'<b>Opleider:</b> ziet alle kaderleden, maakt vooraf de <b>coachplanning</b> (één coach per kaderlid per week), rondt module A/B af en geeft als enige de <b>go op C, D en E</b>. De <b>coachplanning</b> geldt het hele jaar: zomer, voor- en naseizoen en trainingsweekenden. Onder <b>Trainers &amp; CWO V</b> staan de trainerstrajecten en het CWO V-traject apart.'},
+hi:{n:'HI',who:'Joris Bakker',r:'<b>HI:</b> ziet de kaderleden op jouw locatie deze week (tot en met de maandag na het wisselweekend). Ben jij hun coach, dan begeleid je de organisatiefase (A/B), plus wat de opleiders jou dit seizoen extra toevertrouwen. Onder <b>Mijn HI-traject</b> werk je aan je eigen ontwikkeling; zelfscan en leerpunten zijn zichtbaar voor collega-HI\'s.'},
+kaderlid:{n:'Kaderlid',who:'Sanne de Vries',r:'<b>Kaderlid:</b> jij bent eigenaar van je traject. De opleiders wijzen per week één coach toe. Met je coach kies je de focus, je houdt het dagelijkse gesprek bij en vult aan het eind zelf in hoe het ging. Je coach bevestigt.'},
+tio:{n:'TiO',who:'Bram Koster',r:'<b>Trainer in opleiding (profiel trainer):</b> je ziet alleen je eigen <i>Traject van een trainer</i>, los van het kadertraject. Per opleidingsmoment (trainingsweekend of meiopleiding) heb je één begeleider. Je kiest samen je focus, legt observaties en feedback vast en beoordeelt jezelf na afloop. Je begeleider bevestigt; akkoord op PvB 4.1 en 4.8 geeft een opleider. Je <b>CWO V-logboek</b> vul je zelf in; trainers tekenen je dagdelen af.'},
+trainer:{n:'Trainer',who:'Sem Verbeek',r:'<b>Trainer (I4):</b> je ziet alleen het <b>CWO V-logboek</b> van TiO\'s waarvoor een opleider je op de lijst "mag aftekenen" heeft gezet. Daar teken je de dagdelen af die je hebt getraind. De rest van hun traject zie je niet.'}};
+const S={ptab:'zomer',pact:'n1',tfilter:'alle',role:'opleider',view:'list',lt:'kl',tsel:null,ttab:'traject',tmom:null,tstep:'tijdens',sel:null,tab:'traject',open:{},ind:{},week:null,step:'tijdens',filter:'alle'};
+
+const HIMOD=[
+{c:'A',t:'Samenwerken in de kaderdriehoek',doel:'Ik vorm met zeilcoach en schipper één kader, met mijzelf als eindverantwoordelijke.',cl:[
+['Eén kader',['Bouwt aan het begin van de week bewust aan de samenwerking: werkwijze, rolverdeling en wat je van elkaar verwacht.','Zorgt dat zeilcoach en schipper elkaar opzoeken en het watersport- en kampgedeelte op elkaar laten aansluiten.','Herkent hoe het kader als team functioneert en wat het op dat moment nodig heeft.','Houdt zicht op energie en belasting binnen het kader en waarborgt plezier en Vinea-fun.']],
+['Eén lijn naar buiten',['Zorgt dat het kader richting staf en cursisten één boodschap uitdraagt.','Bespreekt meningsverschillen binnen het kader, niet waar staf of cursisten bij zijn.','Staat achter genomen besluiten, ook als je zelf anders had gekozen.']],
+['Je eigen positie',['Is zich bewust van de dubbele positie: collega in het kader én eindverantwoordelijke.','Kiest bewust wanneer je meedenkt en wanneer je besluit.','Vraagt zeilcoach en schipper om feedback op je eigen rol.','Laat in de eigen houding zien hoe samenwerken binnen het kader eruitziet.']]]},
+{c:'B',t:'Het kader aansturen',doel:'Ik geef leiding aan het kader zonder het werk over te nemen, en neem besluiten waar dat van mij gevraagd wordt.',cl:[
+['Richting geven',['Maakt aan het begin van de week verwachtingen en afspraken binnen het kader duidelijk.','Maakt duidelijk wat je zelf oppakt en wat bij zeilcoach of schipper ligt.','Zit het kader- en stafoverleg doelgericht voor.']],
+['Ruimte geven en bijsturen',['Laat zeilcoach en schipper hun eigen domein zelfstandig aansturen en neemt geen taken over.','Werkt via zeilcoach en schipper richting de staf, niet om hen heen.','Past de mate van sturing aan op de ervaring van het kaderlid.','Stuurt bij wanneer afspraken, kwaliteit of veiligheid onvoldoende zijn en spreekt een kaderlid daarop aan.']],
+['Besluiten',['Neemt een besluit bij keuzes die zowel het watersport- als het kampgedeelte raken.','Houdt in complexe of onverwachte situaties overzicht, stelt prioriteiten en blijft rustig.','Verzamelt eerst een goed beeld, vormt dan een oordeel en neemt pas daarna een besluit.','Legt een besluit uit aan wie het raakt en schakelt tijdig hulp in als een situatie de eigen rol overstijgt.']]]},
+{c:'C',t:'Kaderleden begeleiden',doel:'Ik begeleid zeilcoach en schipper in hun ontwikkeling.',cl:[
+['Ontwikkeling in beeld',['Bepaalt aan het begin van de week met elk kaderlid waar die staat en waaraan die werkt, met het traject van een kaderlid als vertrekpunt.','Observeert gericht: vaart mee met de zeilcoach, kijkt mee bij een avondprogramma of kookmoment en luistert mee bij gesprekken.','Verbindt observaties aan het leerdoel van het kaderlid.']],
+['Coachen',['Voert korte coachgesprekken en kiest bewust tussen sturen en zelf laten ontdekken.','Geeft concrete, ontwikkelingsgerichte feedback.','Draagt verantwoordelijkheid geleidelijk over en laat ruimte om fouten te maken wanneer dat veilig kan.']],
+['Borgen en overdragen',['Legt leerdoelen, voortgang en belangrijke leermomenten vast.','Draagt de ontwikkeling over aan een volgende hoofdinstructeur of leercoach.','Herkent wanneer een begeleidingsvraag de eigen rol overstijgt en schakelt tijdig ondersteuning in.']]]},
+{c:'D',t:'Conflicten en moeilijke gesprekken',doel:'Ik herken spanningen tijdig, voer moeilijke gesprekken en los conflicten binnen het kader op.',cl:[
+['Signaleren',['Herkent spanningen vroeg: tussen zeilcoach en schipper, tussen kader en staf, en tussen een kaderlid en jezelf.','Let op signalen zoals langs elkaar heen werken, terugtrekken of een veranderende sfeer bij de staf.','Maakt onderscheid tussen een meningsverschil en een conflict.']],
+['Het gesprek voeren',['Bereidt een moeilijk gesprek voor: doel, feiten en wat je wilt bereiken.','Kiest een passend moment en een plek buiten het zicht van staf en cursisten.','Luistert naar alle betrokkenen en scheidt feiten van interpretaties.','Benoemt gedrag en effect concreet en maakt afspraken die worden opgevolgd.']],
+['Positie, besluit en herstel',['Is zich bewust van de eigen positie, bemiddelaar óf partij, en vraagt een derde wanneer je zelf partij bent.','Neemt zelf een besluit als het onderling niet lukt.','Herstelt daarna de samenwerking en houdt staf en cursisten buiten het conflict.']]]}];
+const HICL={};HIMOD.forEach(m=>m.cl.forEach((c,ci)=>{HICL[m.c+(ci+1)]={m:m.c,t:c[0],ind:c[1]}}));
+const HIP=[
+{naam:'Joris Bakker',loc:'De Viking',scan:{A1:'sterk',A2:'sterk',A3:'werk',B1:'sterk',B2:'werk',B3:'sterk',C1:'werk',C2:'werk',D2:'werk'},
+ leer:'Ik neem nog te snel werk over van de zeilcoach als het druk wordt. Deze zomer wil ik meer ruimte laten en bewuster coachen in plaats van zelf oplossen.',
+ weken:[{id:'jw1',kw:'w1',loc:'De Viking',let:'Niet zelf de bakindeling maken, ook niet als het sneller gaat.',refl:'Twee keer toch ingegrepen bij de indeling. Achteraf was dat niet nodig. Volgende week eerst vragen wat de zeilcoach zelf van plan is.',fb:'Schipper: fijn dat je de dagstart kort hield. Zeilcoach: soms voelde het alsof je over mijn schouder meekeek.',deel:true},
+ {id:'jw2',kw:'w2',loc:'De Viking',let:'Dagelijks een kort coachgesprek met Thijs, en Sanne bewust overlaten aan haar leercoach.',refl:'',fb:'',deel:false}]},
+{naam:'Emma Visser',loc:'Us Hiem',scan:{A1:'sterk',A3:'sterk',B3:'werk',C1:'sterk',C2:'sterk',C3:'sterk',D1:'werk',D3:'werk'},
+ leer:'Conflicten binnen het kader laat ik soms te lang lopen. Ik wil eerder het gesprek aangaan, ook als ik zelf partij ben.',
+ weken:[{id:'ew1',kw:'w1',loc:'De Viking',let:'Spanning tussen zeilcoach en schipper vroeg benoemen.',refl:'Op dinsdag het gesprek gevoerd in plaats van te wachten tot donderdag. Dat scheelde veel.',fb:'',deel:true},{id:'ew2',kw:'w2',loc:'Us Hiem',let:'Besluiten beter uitleggen aan de staf.',refl:'Privé: lastige week met een kaderlid dat zich terugtrok, besproken met mijn opleider.',fb:'',deel:false}]},
+{naam:'Ruben Mulder',loc:'De Steven',scan:{A2:'werk',B1:'werk',B2:'sterk',D1:'sterk',D2:'sterk',D3:'sterk'},
+ leer:'Mijn eerste zomer als HI. Ik wil vooral leren wanneer ik meedenk en wanneer ik besluit.',weken:[]}];
+const hip=n=>HIP.find(h=>h.naam===n);
+const SCL={sterk:'sterk punt',werk:'wil ik aan werken'};
+
+function hiTabs(){return `<div class="tabs" style="margin-top:0">${[['kl','Kaderleden'],['mijn','Mijn HI-traject'],['coll',"Collega-HI's"]].map(([a,b])=>`<button data-lt="${a}" class="${S.lt===a?'on':''}">${b}</button>`).join('')}</div>`}
+
+function renderMijnHI(){
+ const h=hip(me());
+ return hiTabs()+`<div class="dgrid"><div>
+ <h1 style="font-size:32px">Traject van een hoofdinstructeur</h1><div class="muted small">Groeien in de rol van eindverantwoordelijke · versie 2026–2027</div>
+ <div class="lock" style="margin:12px 0"><b>Geen opleiding, maar een ontwikkelinstrument.</b> Dit traject toetst niets. Je spiegelt je aan het eindbeeld per module en kiest zelf waar je aan werkt. Je zelfscan en leerpunten zijn zichtbaar voor andere HI's, zodat jullie elkaar kunnen helpen.</div>
+ <h2 style="font-size:20px;margin:18px 0 10px">Zelfscan</h2>
+ ${HIMOD.map(m=>{const o=S.open['H'+m.c];const n=m.cl.length,ws=m.cl.filter((c,ci)=>h.scan[m.c+(ci+1)]==='werk').length,sk=m.cl.filter((c,ci)=>h.scan[m.c+(ci+1)]==='sterk').length;return `<div class="mod"><button data-mod="H${m.c}" aria-expanded="${!!o}">${tagC(m.c)}<div><h2>${m.t}</h2><div class="muted small">${m.doel}</div></div><div style="text-align:right;font-size:12.5px">${sk?`<span class="pill p-done">${sk} sterk</span> `:''}${ws?`<span class="pill p-busy">${ws} werkpunt</span>`:''}${!sk&&!ws?'<span class="pill p-off">nog niet ingevuld</span>':''}<div class="muted small" style="margin-top:4px">${o?'▴':'▾'}</div></div></button>
+ ${o?`<div class="cls">${m.cl.map((c,ci)=>{const id=m.c+(ci+1);const v=h.scan[id]||'';return `<div class="clr"><div class="clt"><span style="font-weight:600">${esc(c[0])}</span><span class="seg" style="margin:0;min-width:260px">${[['sterk','Sterk punt'],['werk','Wil ik aan werken']].map(([a,b])=>`<button class="${a==='sterk'?'sd':'sb'} ${v===a?'on':''}" data-scan="${id}|${a}" style="min-height:34px;font-size:12.5px">${b}</button>`).join('')}</span></div>
+  <button class="link small" data-hind="${id}">${S.ind['H'+id]?'▴ verberg':'▾ toon'} eindbeeld</button>${S.ind['H'+id]?`<ul class="il">${c[1].map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`:''}</div>`}).join('')}</div>`:''}</div>`}).join('')}
+ <h2 style="font-size:20px;margin:22px 0 10px">Mijn weken</h2>
+ ${h.weken.slice().reverse().map(w=>{const K=kw(w.kw);return `<div class="it"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><b>${K.n} · ${esc(w.loc)}</b><label class="small" style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-deel="${w.id}" ${w.deel?'checked':''} style="width:18px;height:18px"> reflectie delen met andere HI's</label></div>
+  <div class="fld" style="margin-top:10px"><span>Vóór de week: waar let ik op?</span><textarea rows="2" data-hw="${w.id}|let">${esc(w.let)}</textarea></div>
+  <div class="fld"><span>Na de week: reflectie</span><textarea rows="2" data-hw="${w.id}|refl" placeholder="Wat ging goed, wat neem je mee naar een volgende week?">${esc(w.refl)}</textarea></div>
+  <div class="fld" style="margin-bottom:0"><span>Feedback van zeilcoach en schipper</span><textarea rows="2" data-hw="${w.id}|fb" placeholder="Vraag je kader hoe zij jou ervaren">${esc(w.fb)}</textarea></div></div>`}).join('')}
+ <button class="btn ghost" id="hiweek">+ Week toevoegen</button>
+ </div><aside class="side">
+ <div class="card"><h3>Mijn leerpunten deze zomer</h3><textarea id="leer" rows="5">${esc(h.leer)}</textarea><button class="btn sm" style="margin-top:8px" id="leerSave">Opslaan</button><p class="muted small" style="margin:8px 0 0">Zichtbaar voor andere HI's en de opleiders.</p></div>
+ <div class="card"><h3>Wie kan je helpen?</h3><p class="muted small" style="margin-top:0">Collega's die sterk zijn op jouw werkpunten.</p>${Object.keys(h.scan).filter(c=>h.scan[c]==='werk').map(c=>{const hulp=HIP.filter(x=>x!==h&&x.scan[c]==='sterk').map(x=>x.naam);return `<div class="ind"><span class="t"><b style="font-weight:600">${esc(HICL[c].t)}</b><span class="muted small" style="display:block">${hulp.length?esc(hulp.join(', ')):'nog niemand'}</span></span></div>`}).join('')||'<p class="muted small">Vul eerst je zelfscan in.</p>'}</div>
+ </aside></div>`;
+}
+
+function hiCards(all){return `<div class="rows">${HIP.filter(h=>all||h.naam!==me()).map(h=>{const sterk=Object.keys(h.scan).filter(c=>h.scan[c]==='sterk'),werk=Object.keys(h.scan).filter(c=>h.scan[c]==='werk');const refl=h.weken.filter(w=>w.refl&&(all||w.deel));return `<div class="card"><div style="display:flex;align-items:center;gap:10px"><span class="av">${ini(h.naam)}</span><div><b>${esc(h.naam)}</b><div class="muted small">HI · ${esc(h.loc)}</div></div></div>
+ <div class="note" style="margin-top:10px"><div class="w">leerpunten deze zomer</div>${esc(h.leer)}</div>
+ <div class="small" style="margin:8px 0 4px;font-weight:600">Wil aan werken</div><div style="display:flex;gap:6px;flex-wrap:wrap">${werk.map(c=>`<span class="pill p-busy">${HICL[c].m} · ${esc(HICL[c].t)}</span>`).join('')||'<span class="muted small">–</span>'}</div>
+ <div class="small" style="margin:8px 0 4px;font-weight:600">Sterk punt</div><div style="display:flex;gap:6px;flex-wrap:wrap">${sterk.map(c=>`<span class="pill p-done">${HICL[c].m} · ${esc(HICL[c].t)}</span>`).join('')||'<span class="muted small">–</span>'}</div>
+ ${refl.length?`<div class="small" style="margin:10px 0 0;font-weight:600">Reflecties${all?'':' (gedeeld)'}</div>${refl.map(w=>`<div class="note"><div class="w">${kw(w.kw).n} · ${esc(w.loc)}${!w.deel?' · <b>privé</b>, alleen zichtbaar voor opleiders':''}</div>${esc(w.refl)}${all&&w.fb?`<div class="muted small" style="margin-top:4px">Feedback kader: ${esc(w.fb)}</div>`:''}</div>`).join('')}`:''}</div>`}).join('')}</div>`}
+
+function renderColl(){return hiTabs()+`<h1 style="font-size:32px">Collega-HI's</h1><div class="muted" style="margin-bottom:14px">Open leerklimaat: zie waar je collega's aan werken en waar ze sterk in zijn. Bel elkaar!</div>`+hiCards(false)}
+function renderHIov(){return staffTabs()+`<h1 style="font-size:32px">Hoofdinstructeurs</h1><div class="muted" style="margin-bottom:14px">Traject van een hoofdinstructeur · zelfscan, leerpunten en reflecties. Als opleider zie je ook de reflecties die niet gedeeld zijn.</div>`+hiCards(true)}
+function staffTabs(){return `<div class="tabs" style="margin-top:0">${[['kl','Kaderleden'],['plan','Coachplanning'],['his',"HI's"]].concat(S.role==='opleider'?[['tio','Trainers &amp; CWO V']]:[]).map(([a,b])=>`<button data-lt="${a}" class="${S.lt===a?'on':''}">${b}</button>`).join('')}</div>`}
+
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ini=n=>n.split(' ').filter(w=>w[0]===w[0].toUpperCase()).map(w=>w[0]).slice(0,2).join('');
+const me=()=>ROLES[S.role].who;
+const meLbl=()=>me()+' · '+(S.role==='hi'?'HI':ROLES[S.role].n.toLowerCase());
+const staff=()=>S.role==='opleider'||S.role==='leercoach';
+const canGo=()=>S.role==='opleider';
+const canAfr=()=>staff()||(S.role==='hi'&&S.sel&&(openWeek(kl(S.sel))||{}).coach===me());
+const canConfirm=w=>S.role!=='kaderlid'&&w.coach===me();
+const isHI=n=>HIS.includes(n);
+const hiMods=n=>['A','B'].concat(BEV[n]||[]);
+const allowed=(w,c)=>c[0]!=='E'&&(!isHI(w.coach)||hiMods(w.coach).includes(c[0]));
+const modTxt=a=>a.length>1?a.slice(0,-1).join(', ')+' en '+a[a.length-1]:a.join('');
+const hiBegTxt=n=>{const x=BEV[n]||[];return 'HI · begeleidt '+modTxt(['A','B'].concat(x.map(c=>c+(c==='C'?' (start gespreksvoering)':c==='D'?' (kampmanagement)':''))))+(x.length?' · afronding van '+x.join(' en ')+' door een opleider':'')};
+const coachRole=n=>{const c=COACH.find(x=>x[0]===n);return c?c[1]:HIS.includes(n)?'HI':''};
+const openWeek=k=>k.weken.find(w=>!w.dicht);
+const visible=()=>S.role==='hi'?KL.filter(k=>k.weken.some(w=>w.hi===me()&&kw(w.kw).open)):S.role==='kaderlid'?[kl('sanne')]:KL;
+const iBeg=k=>{const w=openWeek(k);return w&&w.coach===me()};
+const STL={none:'nog niet',busy:'mee bezig',done:'beheerst'};
+function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>e.classList.remove('on'),2400)}
+function counts(k,c){if(c==='E'){const b=k.b4,n=b&&b.stap?b.stap.filter(Boolean).length:0;return{d:n,b:b&&b.start&&n<4?1:0,n:4}}const ids=Object.keys(CL).filter(x=>CL[x].m===c);let d=0,b=0;ids.forEach(x=>{if(k.st[x]==='done')d++;else if(k.st[x]==='busy')b++});return{d,b,n:ids.length}}
+const bar=r=>`<div class="bar"><i class="d" style="width:${r.d/r.n*100}%"></i><i class="b" style="width:${r.b/r.n*100}%"></i></div>`;
+const tagC=c=>`<span class="tag" aria-hidden="true" style="background:var(--${c}b);border-color:var(--${c})">${c}</span>`;
+function modState(k,c){if(c==='E')return '<span class="pill '+(k.mijl.some(x=>x.m==='E')?'p-done':k.b4&&k.b4.start?'p-busy':k.b4?'p-go':'p-off')+'">'+b4Txt(k)+'</span>';const m=k.mijl.filter(x=>x.m===c);if(m.length)return m[0].type==='go'?'<span class="pill p-go">go gegeven</span>':'<span class="pill p-done">afgerond</span>';const r=counts(k,c);if(c==='E'&&!k.mijl.some(x=>x.m==='C'))return'<span class="pill p-off">na Leercoach 4</span>';return r.d+r.b?'<span class="pill p-busy">mee bezig</span>':'<span class="pill p-off">nog niet gestart</span>'}
+function log(k,t,m){k.tl.unshift({d:VANDAAG,w:meLbl(),t,m})}
+const coachTxt=n=>n?n+' · '+coachRole(n):'nog niet toegewezen';
+
+function renderTop(){
+ $('roles').innerHTML='<span class="muted small" style="align-self:center;padding:0 6px 0 4px">Bekijk als</span>'+Object.entries(ROLES).map(([k,v])=>`<button data-role="${k}" class="${S.role===k?'on':''}">${v.n}</button>`).join('');
+ $('who').innerHTML=`<span>${esc(me())}</span><span class="av">${ini(me())}</span>`;
+ $('rights').innerHTML=ROLES[S.role].r;
+}
+
+function renderList(){
+ const L=visible(),all=KL,hi=S.role==='hi';
+ const wachtK=k=>{const w=openWeek(k);return w?w.focus.filter(f=>f.zelf&&!f.bev).length:0};
+ const wachtT=t=>{const o=tOpen(t);return o?o.focus.filter(f=>f.zelf&&!f.bev).length:0};
+ const ikK=all.filter(iBeg).length,ikT=TL.filter(t=>{const o=tOpen(t);return o&&o.beg===me()}).length;
+ const opK=all.filter(openWeek).length,opT=TL.filter(tOpen).length;
+ const zcK=Object.values(PLANK.w3).filter(p=>!p.coach).length,zcT=Object.values(PLANT.t3||{}).filter(p=>!p.beg).length;
+ const wacht=all.reduce((a,k)=>a+wachtK(k),0)+TL.reduce((a,t)=>a+wachtT(t),0);
+ const gr=all.filter(k=>(k.goReq||[]).length).length;
+ const nTio=TL.filter(t=>t.tio!==false).length,nCwo=TL.filter(t=>t.tio===false||t.cwo.dd.length).length;
+ const f=S.filter;const rows=L.filter(k=>f==='alle'||(f==='week'&&openWeek(k))||(f==='mij'&&iBeg(k))||(f==='wacht'&&wachtK(k))||(f==='go'&&(k.goReq||[]).length)||(f==='zc'&&k.fn==='Zeilcoach')||(f==='sc'&&k.fn==='Schipper'));
+ const kp=(n,k,sub,act,col)=>`<button class="card kpi kb" data-kpi="${act}"><div class="n"${col?` style="color:${col}"`:''}>${n}</div><div class="k">${k}</div>${sub?`<div class="sub">${sub}</div>`:''}</button>`;
+ return `${hi?hiTabs():staffTabs()}<h1 style="font-size:34px">${hi?'Kaderleden op jouw locatie':'Kaderleden'}</h1>
+ <div class="muted">${hi?'Deze week op De Viking. Bij wie jij coach bent, voer je het eindgesprek.':'Traject van een kaderlid · zomer 2027 · vandaag is het '+VANDAAG}</div>
+ ${hi?'':`<div class="kpis">${kp(ikK+ikT,'ik begeleid nu',ikK+' kaderlid'+(ikK===1?'':'en')+' · '+ikT+' TiO','mij')}${kp(opK+opT,'nu actief',opK+' op kamp · '+opT+' TiO op opleiding','week')}${kp(zcK+zcT,'zonder coach','week 3: '+zcK+' · Pinksterweekend: '+zcT,'plan',zcK+zcT?'var(--w)':'')}${kp(wacht,'wachten op bevestiging','eindgesprekken open','wacht',wacht?'var(--w)':'')}${kp(gr,'go-gesprek gevraagd','door kaderleden','go',gr?'var(--teald)':'')}</div>
+ <div class="muted small" style="margin:-6px 0 12px">In traject: ${all.length} kaderleden · ${nTio} TiO's · ${nCwo} met een CWO V-logboek</div>
+ <div class="chips">${[['alle','Alle'],['mij','Ik begeleid nu'],['week','Nu op kamp'],['wacht','Wacht op bevestiging'],['go','Go-gesprek gevraagd'],['zc','Zeilcoaches'],['sc','Schippers']].map(([a,b])=>`<button data-f="${a}" class="${f===a?'on':''}">${b}</button>`).join('')}</div>`}
+ <div class="rows" style="${hi?'margin-top:16px':''}">${rows.map(k=>{const w=openWeek(k);const wt=wachtK(k);return `<button class="row" data-open="${k.id}">
+  <div><div style="font-weight:600">${esc(k.naam)}</div><div class="muted small">${k.fn}${iBeg(k)?' · <span style="color:var(--teald);font-weight:600">jij begeleidt</span>':''}</div></div>
+  <div class="mods">${MOD.map(m=>`<div><div class="l">${m.c}</div>${bar(counts(k,m.c))}</div>`).join('')}</div>
+  <div class="small">${w?`${kw(w.kw).n} · ${esc(w.loc)}<div class="${w.coach===me()?'':'muted'}" style="${w.coach===me()?'color:var(--teald);font-weight:600':''}">coach ${esc(w.coach)}${isHI(w.coach)?' (HI)':''}</div>`:'<span class="muted">niet op kamp</span>'}</div>
+  <div>${wt?`<span class="pill p-busy">${wt} ter bevestiging</span> `:''}${(k.goReq||[]).map(c=>`<span class="pill p-go">go-gesprek ${c} gevraagd</span>`).join(' ')} ${k.mijl.map(m=>`<span class="pill ${m.type==='go'?'p-go':'p-done'}">${m.type==='go'?'go '+m.m:m.m+' afgerond'}</span>`).join(' ')}${k.b4&&!k.mijl.some(x=>x.m==='E')?` <span class="pill p-off">B4: ${b4Txt(k)}</span>`:''}</div></button>`}).join('')||'<div class="card muted">Geen kaderleden in deze selectie.</div>'}</div>`;
+}
+
+function renderTraject(k){
+ const w=openWeek(k);const inW=c=>w&&w.focus.some(f=>f.c===c);
+ return `<p class="muted small" style="margin-top:0">Per cluster zie je waar ${S.role==='kaderlid'?'je':'het kaderlid'} staat. De indicatoren eronder zijn houvast voor het gesprek, geen afvinklijst.</p>`+MOD.map(m=>{const r=counts(k,m.c);const o=S.open[m.c];return `<div class="mod"><button data-mod="${m.c}" aria-expanded="${!!o}">${tagC(m.c)}<div><h2>${m.t}</h2><div class="muted small">${m.doel}</div><div style="max-width:320px;margin-top:6px">${bar(r)}</div></div><div style="text-align:right">${modState(k,m.c)}<div class="muted small" style="margin-top:4px">${r.d}/${r.n} ${m.c==='E'?'stappen':'clusters'} ${o?'▴':'▾'}</div></div></button>
+ ${o&&m.c==='E'?renderB4(k):o?`<div class="cls">${m.cl.map((c,ci)=>{const id=m.c+(ci+1);const s=k.st[id]||'none';const oi=S.ind[id];return `<div class="clr"><div class="clt"><span style="font-weight:600">${esc(c[0])}</span><span class="acts">${w&&!w.dicht?(inW(id)?'<span class="pill p-go">focus deze week</span>':(allowed(w,id)&&(S.role==='kaderlid'||w.coach===me())?`<button class="addw" data-addw="${id}">+ focus</button>`:'')):''}${staff()?`<button class="st ${s}" data-cyc="${id}" title="Klik om de stand te wijzigen">${STL[s]}</button>`:`<span class="st ${s}">${STL[s]}</span>`}</span></div>
+  <button class="link small" data-ind="${id}">${oi?'▴ verberg':'▾ toon'} ${c[1].length} indicatoren</button>${oi?`<ul class="il">${c[1].map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`:''}</div>`}).join('')}</div>`:''}</div>`}).join('');
+}
+
+function renderWeken(k){
+ if(S.week){const w=k.weken.find(x=>x.id===S.week);if(w)return renderWeek(k,w)}
+ const p=PLANK.w3[k.id]||{loc:'niet ingeroosterd',coach:''};
+ return `<div class="wk">${S.role==='kaderlid'?`<div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><div><div style="font-weight:600">Volgende week: Week 3 · ${esc(p.loc)}</div><div class="muted small">Coach (vastgesteld door de opleiders): ${esc(coachTxt(p.coach))}</div></div><button class="btn" id="newweek" ${openWeek(k)?'disabled title="Rond eerst je open week af"':''}>Week starten</button></div>`:''}
+ ${k.weken.slice().reverse().map(w=>{const K=kw(w.kw);return `<button class="wkc" data-week="${w.id}"><div><div style="font-weight:600">${K.n} · ${esc(w.loc)}</div><div class="muted small">${K.d} · coach ${esc(coachTxt(w.coach))} · ${w.focus.length} focusclusters</div></div>${w.dicht?'<span class="pill p-off">afgesloten</span>':`<span class="pill p-go">open t/m ${K.tot}</span>`}</button>`}).join('')||'<div class="card muted">Nog geen weken.</div>'}</div>`;
+}
+
+function begBox(w){const hi=isHI(w.coach);return `<div class="coach"><div class="lbl">Jouw coach deze week</div>
+ <div class="cg"><div><span class="av s ${hi?'':'alt'}">${ini(w.coach)}</span><div><b>${esc(w.coach)}</b><div class="muted small">${hi?hiBegTxt(w.coach):coachRole(w.coach)+' · kan A tot en met D begeleiden'}</div></div></div></div>
+ <div class="muted small" style="margin-top:8px">Vooraf vastgesteld door de opleiders. ${hi?'':'HI deze week: '+esc(w.hi)+' (leest mee).'}</div></div>`}
+
+function renderWeek(k,w){
+ const K=kw(w.kw),st=S.step,edit=!w.dicht,self=S.role==='kaderlid';
+ const head=`<button class="link" data-back="weken">‹ Alle weken</button><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:4px"><div><h2 style="font-size:24px">${K.n} · ${esc(w.loc)}</h2><div class="muted small">${K.d}</div></div>${w.dicht?'<span class="pill p-off">afgesloten</span>':`<span class="pill p-go">open t/m ${K.tot}</span>`}</div>
+ ${begBox(w)}
+ <div class="steps">${[['begin','Begin'],['tijdens','Dagelijks gesprek'],['eind','Eindgesprek']].map(([a,b])=>`<button data-step="${a}" class="${st===a?'on':''}">${b}</button>`).join('')}</div>`;
+ const fh=f=>`<div class="h">${tagC(CL[f.c].m)}<div style="flex:1"><div style="font-weight:600">${esc(CL[f.c].t)}</div><div class="muted small">${mod(CL[f.c].m).t}</div></div>${st==='begin'&&edit&&!f.zelf&&(self||w.coach===me())?`<button class="x" data-rm="${f.c}" aria-label="Verwijderen">×</button>`:''}</div>`;
+ const mayEdit=self||w.coach===me();
+ let body='';
+ if(st==='begin'){body=`<p class="muted small">Aan het begin van de week kies je samen met je coach één tot drie clusters als focus.${isHI(w.coach)?' Je coach is HI, dus de focus ligt deze week op de organisatiefase (module A of B).':''} ${w.focus.length>3?'<b style="color:var(--w)">Let op: meer dan drie focusclusters is veel voor één week.</b>':''}</p>
+ ${w.focus.map(f=>`<div class="it">${fh(f)}<details style="margin:8px 0 0 34px"><summary class="small muted">Indicatoren als houvast</summary><ul class="il">${CL[f.c].ind.map(t=>`<li>${esc(t)}</li>`).join('')}</ul></details></div>`).join('')||'<p class="muted">Nog geen focus gekozen.</p>'}
+ ${edit&&mayEdit?'<button class="btn ghost" id="pick">+ Focuscluster kiezen</button>':edit?'<div class="lock">Het kaderlid en de coach kiezen de focus.</div>':''}`}
+ if(st==='tijdens'){body=`<p class="muted small">Elke dag een kort gesprek met je coach: wat ging goed, wat pak je morgen op? Zet het hier in een paar zinnen neer. Anderen (zoals de HI) kunnen ook een notitie achterlaten.</p>
+ ${edit?`<div class="card" style="margin-bottom:12px"><div class="inl" style="margin:0;flex-wrap:wrap"><select id="lc" style="flex:0 1 220px">${w.focus.map(f=>`<option value="${f.c}">${f.c} · ${esc(CL[f.c].t)}</option>`).join('')}<option value="">algemeen</option></select><input id="lt" placeholder="Kort verslag van het gesprek van vandaag…" style="flex:1 1 240px"><button class="btn sm" id="logAdd">Plaats</button></div></div>`:''}
+ ${w.log.map(n=>`<div class="note"><div class="w">${esc(n.d)} · ${esc(n.w)}${n.c?' · '+n.c+' '+esc(CL[n.c].t):''}</div>${esc(n.t)}</div>`).join('')||'<p class="muted">Nog geen gesprekken vastgelegd.</p>'}`}
+ if(st==='eind'){const cc0=canConfirm(w);body=`<p class="muted small"><b>Stap 1:</b> het kaderlid vult per focuscluster zelf in of het beheerst is of nog bezig, met een korte reflectie. <b>Stap 2:</b> in het eindgesprek bevestigt de coach of past het aan. Zijn alle clusters bevestigd, dan sluit de week.</p>
+ ${w.focus.map(f=>{const me_=self&&edit&&!f.bev;const cc=cc0&&edit&&f.zelf&&!f.bev;
+  let bev='';if(f.bev)bev=`<div class="res ${f.bev}"><b>${STL[f.bev][0].toUpperCase()+STL[f.bev].slice(1)}</b> · bevestigd door ${esc(f.door)}${f.bev!==f.zelf?' (aangepast)':''}${f.br?`<div style="margin-top:3px">${esc(f.br)}</div>`:''}</div>`;
+  else if(!f.zelf)bev=`<div class="lock">Wacht op de zelfbeoordeling van het kaderlid.</div>`;
+  else if(cc)bev=`<div class="conf"><div class="small" style="font-weight:600;margin-bottom:6px">Jij bent coach: bevestigen?</div><input data-br="${f.c}" placeholder="Opmerking (optioneel)"><div class="inl"><button class="btn sm" data-ok="${f.c}">Akkoord: ${STL[f.zelf]}</button><button class="btn sm ghost" data-adj="${f.c}">Aanpassen naar ${STL[f.zelf==='done'?'busy':'done']}</button></div></div>`;
+  else bev=`<div class="lock">Ter bevestiging bij coach ${esc(w.coach)}.</div>`;
+  return `<div class="it">${fh(f)}<div style="margin-left:34px"><div class="small muted" style="margin-top:8px">Zelfbeoordeling ${self?'':'van het kaderlid'}</div>
+  <div class="seg"><button class="sd ${f.zelf==='done'?'on':''}" data-z="${f.c}|done" ${me_?'':'disabled'}>✓ Beheerst</button><button class="sb ${f.zelf==='busy'?'on':''}" data-z="${f.c}|busy" ${me_?'':'disabled'}>Nog bezig</button></div>
+  ${me_?`<textarea rows="2" data-zr="${f.c}" placeholder="Waarom? Wat laat je zien, wat wil je nog oefenen?">${esc(f.zr)}</textarea>`:f.zr?`<div class="note"><div class="w">reflectie kaderlid</div>${esc(f.zr)}</div>`:''}
+  ${bev}</div></div>`}).join('')||'<p class="muted">Nog geen focus gekozen.</p>'}`}
+ return head+body;
+}
+
+function renderPlan(){
+ const tabs=`<div class="chips" style="margin:0 0 14px">${[['zomer','Zomer · week 1–8'],['overig','Voor- en naseizoen &amp; weekenden'],['bev','Bevoegdheden HI\'s 2027']].map(([a,b])=>`<button data-ptab="${a}" class="${S.ptab===a?'on':''}">${b}</button>`).join('')}</div>`;
+ const h=S.ptab==='zomer'?planZomer():S.ptab==='overig'?planOverig():planBev();
+ return staffTabs()+`<h1 style="font-size:34px">Coachplanning 2027</h1><div class="muted">Eén coach per kaderlid per activiteit en één begeleider per TiO per opleidingsmoment, vooraf vastgesteld door de opleiders.</div><div style="margin-top:14px">${tabs}${h}</div>`;
+}
+const coachOpts=(p,sel)=>{const ppl=[[p.hi,'HI']].concat(COACH.map(c=>[c[0],c[1]==='leercoach'?'LC':'opl.']));return `<option value="">– geen coach –</option>`+ppl.map(x=>`<option value="${esc(x[0])}" ${x[0]===sel?'selected':''}>${esc(shortN(x[0]))} (${x[1]})</option>`).join('')};
+function planZomer(){
+ const load={};ZOMER.forEach(w=>{Object.values(PLANK[w]||{}).forEach(p=>{if(p.coach){load[p.coach]=load[p.coach]||{};load[p.coach][w]=(load[p.coach][w]||0)+1}})});
+ const missing=ZOMER.reduce((a,w)=>a+Object.values(PLANK[w]||{}).filter(p=>!p.coach).length,0);
+ return `<div class="lock" style="margin:0 0 12px">Wie op kamp is, volgt uit het zomerrooster. De opleiders kiezen per vakje alleen de coach. Een HI kan alleen coach zijn op de eigen locatie en begeleidt de organisatiefase (A/B), plus de extra bevoegdheden van dit seizoen. Week 1 is voorbij, week 2 is nu. ${missing?`<b style="color:var(--w)">${missing}× nog geen coach.</b>`:''}</div>
+ <div class="scroll"><table class="mx"><tr><th>Kaderlid</th>${ZOMER.map(w=>`<th class="${w==='w2'?'now':''}">${kw(w).n.replace('Week ','W')}<span>${{w1:'3 jul',w2:'10 jul',w3:'17 jul',w4:'24 jul',w5:'31 jul',w6:'7 aug',w7:'14 aug',w8:'21 aug'}[w]}</span></th>`).join('')}</tr>
+ ${KL.map(k=>`<tr><td class="nm"><b>${esc(k.naam)}</b><div class="muted small">${k.fn}</div></td>${ZOMER.map(w=>{const p=(PLANK[w]||{})[k.id];if(!p)return `<td class="${w==='w2'?'now':''}"><span class="muted">–</span></td>`;return `<td class="${w==='w2'?'now':''} ${p.coach?'':'miss'}"><select data-plk="${w}|${k.id}" ${staff()&&w!=='w1'?'':'disabled'} aria-label="Coach ${esc(k.naam)} ${kw(w).n}">${coachOpts(p,p.coach)}</select><div class="loc">${esc(p.loc)}</div></td>`}).join('')}</tr>`).join('')}</table></div>
+ <h3 style="margin:22px 0 8px;font-size:17px">Belasting per coach</h3>
+ <div class="scroll"><table class="mx ld"><tr><th>Coach</th>${ZOMER.map(w=>`<th class="${w==='w2'?'now':''}">${kw(w).n.replace('Week ','W')}</th>`).join('')}</tr>
+ ${Object.keys(load).map(c=>`<tr><td class="nm">${esc(c)} <span class="muted small">· ${coachRole(c)}</span></td>${ZOMER.map(w=>{const n=(load[c]||{})[w]||0;return `<td class="${n>=3?'hot':''} ${w==='w2'?'now':''}">${n||''}</td>`}).join('')}</tr>`).join('')}</table></div>
+ <p class="muted small">Oranje: drie of meer kaderleden in één week bij dezelfde coach.</p>`;
+}
+function planOverig(){
+ const acts=[['v1','kader'],['n1','kader']].concat(TMOM.map(m=>[m.id,'trainer']));
+ const lab=(id,kd)=>kd==='kader'?kw(id).n+' · cursistenweek':tmom(id).n;
+ const cur=acts.find(a=>a[0]===S.pact)?S.pact:'n1';const kd=acts.find(a=>a[0]===cur)[1];
+ const sel=`<div class="fld" style="max-width:520px"><span>Activiteit</span><select id="pact">${['kader','trainer'].map(g=>`<optgroup label="${g==='kader'?'Kader · cursistenweken voor- en naseizoen':'Trainers · trainingsweekenden en meiopleiding'}">${acts.filter(a=>a[1]===g).map(a=>`<option value="${a[0]}" ${a[0]===cur?'selected':''}>${esc(lab(a[0],a[1]))}</option>`).join('')}</optgroup>`).join('')}</select></div>`;
+ let h='';
+ if(kd==='kader'){const K=kw(cur),rows=Object.entries(PLANK[cur]||{});
+  h=`<div class="muted small" style="margin:-4px 0 10px">${K.d} · ${K.seiz} · kader dat draait volgens het rooster</div><div class="rows">${rows.map(([id,p])=>{const k=kl(id);return `<div class="row" style="grid-template-columns:minmax(150px,1fr) minmax(140px,.8fr) minmax(200px,1.2fr) minmax(150px,1fr)"><div><b>${esc(k.naam)}</b><div class="muted small">${k.fn}</div></div><div class="small">${esc(p.loc)}<div class="muted">HI ${esc(p.hi)}</div></div><div><select data-plk="${cur}|${id}" ${staff()&&K.open?'':'disabled'}>${coachOpts(p,p.coach)}</select></div><div class="small">${!p.coach?'<span class="pill p-busy">coach nodig</span>':isHI(p.coach)?'<span class="muted">'+esc(modTxt(hiMods(p.coach)))+'</span>':'<span class="muted">A tot en met D</span>'}</div></div>`}).join('')||'<div class="card muted">Geen kader ingeroosterd.</div>'}</div>`}
+ else{const M=tmom(cur),rows=Object.entries(PLANT[cur]||{});
+  h=`<div class="muted small" style="margin:-4px 0 10px">${M.d}${M.loc?' · '+esc(M.loc):''}${M.vast===false?' · nog niet vast':''}${M.mods?' · alleen module '+M.mods.join(', ')+' (geen eigen training)':''}</div>
+  <div class="lock" style="margin:0 0 12px">Begeleider passend bij de module: I4-trainer voor A (en het CWO V-logboek), HI voor B en C, examinator voor D; een opleider kan alles.</div>
+  <div class="rows">${rows.map(([id,p])=>{const t=tl(id);return `<div class="row" style="grid-template-columns:minmax(150px,1fr) minmax(120px,.7fr) minmax(220px,1.3fr) minmax(150px,1fr)"><div><b>${esc(t.naam)}</b><div class="muted small">${t.tio===false?'CWO V':'TiO'}</div></div><div class="small muted">${t.tio===false?'logboek':'traject + logboek'}</div><div><select data-plt="${cur}|${id}" ${staff()?'':'disabled'}><option value="">– geen begeleider –</option>${Object.keys(TBEG).map(n=>`<option value="${esc(n)}" ${n===p.beg?'selected':''}>${esc(n)} (${TBEG[n]})</option>`).join('')}</select></div><div class="small">${p.beg?'<span class="muted">'+esc(tRoleTxt[TBEG[p.beg]]||'')+'</span>':'<span class="pill p-busy">begeleider nodig</span>'}</div></div>`}).join('')||'<div class="card muted">Nog niemand ingepland voor dit moment.</div>'}</div>`}
+ return sel+h;
+}
+function planBev(){
+ return `<div class="lock" style="margin:0 0 12px">Standaard begeleidt een HI als coach de organisatiefase (A en B). De opleiders kunnen een HI per seizoen extra toevertrouwen, bijvoorbeeld de start van gespreksvoering. <b>De afronding van C en D en de go blijven altijd bij de opleiders.</b> Beoordelaar 4 (E) begeleiden HI's niet. Wat een HI mag, staat bij elke week bij het kaderlid.</div>
+ <div class="rows">${HIS.map(n=>`<div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><div><b>${esc(n)}</b><div class="muted small">${esc(hiBegTxt(n))}</div></div><div class="chips" style="margin:0"><button class="on" disabled>A</button><button class="on" disabled>B</button>${[['C','C · start gespreksvoering'],['D','D · kampmanagement']].map(([c,l])=>`<button data-bev="${n}|${c}" class="${(BEV[n]||[]).includes(c)?'on':''}" ${staff()?'':'disabled'}>${l}</button>`).join('')}</div></div>`).join('')}</div>`;
+}
+
+const B4ST=['Meekijken','Samen beoordelen en onderdelen uitvoeren','Onder auspiciën afnemen','Portfolio en PvB 4.7 afronden'];
+const B4D=['Kennismaken met het beoordelingsproces: waar let een beoordelaar op en hoe is een PvB-afname opgebouwd?','Zelf observeren, het toetsplan toepassen en een voorlopig oordeel formuleren; in overleg onderdelen van het voor- en nagesprek uitvoeren.','Een volledige PvB-afname uitvoeren. Een bevoegde beoordelaar, aangewezen door de opleiders, blijft eindverantwoordelijk en rapporteert achteraf.','Ervaringen, feedback, onderbouwingen en reflecties verzamelen in een portfolio.'];
+function b4Txt(k){const b=k.b4;if(k.mijl.some(x=>x.m==='E'))return 'afgerond';if(!b)return 'niet aangemeld';if(!b.start)return 'wacht op start-go';const n=b.stap.filter(Boolean).length;return n<4?'stap '+(n+1)+' van 4':'klaar voor afronding'}
+const l4=k=>k.mijl.some(x=>x.m==='A')&&k.mijl.some(x=>x.m==='C');
+function renderB4(k){
+ const b=k.b4,self=S.role==='kaderlid',op=S.role==='opleider',done=k.mijl.find(x=>x.m==='E');
+ let h=`<div class="cls"><div class="lock" style="margin:6px 0 10px">Beoordelaar 4 werkt anders dan de andere modules: <b>eerst aanmelden en een start-go van de opleiders</b>, daarna vier stappen in vaste volgorde. Geen weekfocus en geen clusters. Voorwaarde voor Beoordelaar 4 (CWO): Leercoach 4. Voor KS Beoordelaar 4: ervaring met coachen. Aanmelden vóór het voorseizoen. <span style="display:block;margin-top:4px">Leercoach 4: <b>${l4(k)?'behaald':'nog niet behaald'}</b></span></div>`;
+ if(!b){h+=self?`<button class="btn" data-b4="aanm">Aanmelden voor het B4-traject</button>`:'<p class="muted small">Nog niet aangemeld.</p>';return h+'</div>'}
+ h+=`<div class="stp done"><span class="sn">✓</span><div><b>Aangemeld</b><div class="muted small">${esc(b.aanm.d)}</div></div></div>`;
+ if(!b.start){h+=`<div class="stp cur"><span class="sn">!</span><div style="flex:1"><b>Start-go van de opleiders</b><div class="muted small">De opleiders bepalen of je klaar bent om te beginnen.</div></div>${op?'<button class="btn sm" data-b4="start">Start-go geven</button>':'<span class="pill p-busy">wacht op opleiders</span>'}</div>`+B4ST.map((t,i)=>`<div class="stp off"><span class="sn">${i+1}</span><div><b>${t}</b><div class="muted small">${B4D[i]}</div></div></div>`).join('');return h+'</div>'}
+ h+=`<div class="stp done"><span class="sn">✓</span><div><b>Start-go gegeven</b><div class="muted small">${esc(b.start.d)} · ${esc(b.start.w)} · vanaf nu B4-iO</div></div></div>`;
+ const cur=b.stap.findIndex(x=>!x);
+ h+=B4ST.map((t,i)=>{const x=b.stap[i],st=x?'done':i===cur?'cur':'off';return `<div class="stp ${st}"><span class="sn">${x?'✓':i+1}</span><div style="flex:1"><b>${t}</b><div class="muted small">${B4D[i]}</div>${x?`<div class="muted small">afgetekend ${esc(x.d)} · ${esc(x.w)}</div>`:''}</div>${i===cur&&op?'<button class="btn sm ghost" data-b4="stap">Aftekenen</button>':i===cur?'<span class="pill p-busy">bezig</span>':''}</div>`}).join('');
+ if(cur===-1&&!done)h+=`<div class="stp cur"><span class="sn">★</span><div style="flex:1"><b>Afronden</b><div class="muted small">Portfolio voldoende beoordeeld én positief advies van de eindverantwoordelijke beoordelaar. Daarna PvB 4.7 aanvragen bij het CWO (bij KS Beoordelaar 4 niet).</div></div>${op?'<button class="btn sm" data-b4="af">Afronden</button>':'<span class="pill p-go">bij de opleiders</span>'}</div>`;
+ if(done)h+=`<div class="stp done"><span class="sn">★</span><div><b>B4-traject afgerond</b><div class="muted small">${esc(done.d)} · ${esc(done.w)}</div></div></div>`;
+ return h+'</div>';
+}
+function b4Act(k,a){
+ if(a==='aanm'){k.b4={aanm:{d:VANDAAG},start:null,stap:[null,null,null,null]};log(k,'Aangemeld voor het B4-traject.');toast('Aangemeld, de opleiders beslissen over de start')}
+ if(a==='start'){modal('Start-go B4-traject',`<p>${esc(k.naam)} mag beginnen aan het traject naar Beoordelaar 4 en is vanaf nu B4-iO.${l4(k)?'':' <b>Let op:</b> Leercoach 4 is nog niet behaald. Voor Beoordelaar 4 (CWO) is dat een voorwaarde, voor KS Beoordelaar 4 niet.'}</p><div class="fld"><span>Toelichting</span><textarea id="mt" rows="2"></textarea></div>`,'Start-go geven',()=>{k.b4.start={d:VANDAAG,w:meLbl()};log(k,'Start-go voor het B4-traject.'+($('mt').value?' '+$('mt').value:''),1);toast('Start-go gegeven');render()});return}
+ if(a==='stap'){const i=k.b4.stap.findIndex(x=>!x);k.b4.stap[i]={d:VANDAAG,w:meLbl()};log(k,'B4-traject: stap '+(i+1)+' ('+B4ST[i]+') afgetekend.');toast('Stap afgetekend')}
+ if(a==='af'){k.mijl.push({type:'go',m:'E',d:VANDAAG,w:meLbl()});log(k,'B4-traject afgerond. PvB 4.7 kan worden aangevraagd.',1);toast('B4-traject afgerond')}
+ render();
+}
+
+function renderTL(k){return `<div class="tl">${k.tl.map(e=>`<div class="tli ${e.m?'m':''}"><div class="muted small">${esc(e.d)} · ${esc(e.w)}</div><div>${esc(e.t)}</div></div>`).join('')||'<p class="muted">Nog niets op de tijdlijn.</p>'}</div>`}
+
+function renderDetail(){
+ const k=kl(S.sel),w=openWeek(k),self=S.role==='kaderlid';
+ const main=S.tab==='traject'?renderTraject(k):S.tab==='weken'?renderWeken(k):renderTL(k);
+ const ms=MOD.map(m=>{const has=k.mijl.filter(x=>x.m===m.c);let act='';
+  if(m.c==='E'&&!has.length)return `<div class="ms"><span>${tagC('E')} <span style="margin-left:6px">Beoordelaar 4 (stappen)</span></span><span style="flex:none;text-align:right"><span class="muted small">${b4Txt(k)}</span></span></div>`;
+  const gr=(k.goReq||[]).includes(m.c);
+  if(!has.length){if(m.afs==='rol'&&canAfr())act=`<button class="btn sm ghost" data-afr="${m.c}">Afronden</button>`;else if(m.afs==='go'&&canGo())act=`${gr?'<span class="pill p-busy" style="margin-right:6px">gevraagd</span>':''}<button class="btn sm ghost" data-go="${m.c}">Go geven</button>`;else if(m.afs==='go'&&S.role==='kaderlid')act=gr?'<span class="pill p-busy">go-gesprek gevraagd</span>':`<button class="btn sm ghost" data-goreq="${m.c}">Go-gesprek aanvragen</button>`;else act=`<span class="muted small">${m.afs==='go'?(gr?'go-gesprek gevraagd':'go door opleider'):'door coach'}</span>`}
+  return `<div class="ms"><span>${tagC(m.c)} <span style="margin-left:6px">${m.afs==='go'?'Go op '+m.t+(m.pvb?' ('+m.pvb+')':''):m.t+' afgerond'}</span></span><span style="flex:none;text-align:right">${has.length?`<span class="pill ${has[0].type==='go'?'p-go':'p-done'}">${has[0].type==='go'?'go gegeven':'afgerond'}</span><span class="dt">${esc(has[0].d)}</span>`:act}</span></div>`}).join('');
+ const wt=w?w.focus.filter(f=>f.zelf&&!f.bev):[];
+ return `${self?'':`<button class="link" data-back="list">‹ ${S.role==='hi'?'Mijn kaderleden':'Alle kaderleden'}</button>`}
+ <div class="dgrid"><div>
+ <div style="display:flex;align-items:center;gap:12px;margin-top:4px;flex-wrap:wrap"><span class="av" style="width:44px;height:44px;font-size:15px">${ini(k.naam)}</span><div><h1 style="font-size:30px">${self?'Mijn traject':esc(k.naam)}</h1><div class="muted small">${k.fn} · Traject van een kaderlid 2026–2027</div></div><span style="margin-left:auto">${profPill('kader')}</span></div>
+ <div class="tabs">${[['traject','Traject'],['weken','Weken'],['tijdlijn','Tijdlijn']].map(([a,b])=>`<button data-tab="${a}" class="${S.tab===a?'on':''}">${b}</button>`).join('')}</div>${main}</div>
+ <aside class="side">
+ <div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h3 style="margin:0">Deze week</h3>${w?`<span class="pill p-go">open t/m ${kw(w.kw).tot}</span>`:''}</div>
+ ${w?`<div class="muted small" style="margin:4px 0 4px">${kw(w.kw).n} · ${esc(w.loc)}</div>${begBox(w)}<div class="small" style="font-weight:600;margin:10px 0 2px">Focus</div>${w.focus.map(f=>`<div class="ind">${tagC(CL[f.c].m)}<span class="t">${esc(CL[f.c].t)}<span class="muted small" style="display:block">${f.bev?'bevestigd: '+STL[f.bev]:f.zelf?'ter bevestiging bij de coach':'mee bezig deze week'}</span></span></div>`).join('')||'<p class="muted small">Nog geen focus gekozen.</p>'}
+ ${wt.length&&!self?`<div class="lock" style="color:var(--w)">${wt.length} cluster(s) wachten op bevestiging</div>`:''}<button class="btn" style="margin-top:10px;width:100%" data-gow="${w.id}">Week openen</button>`:`<p class="muted small">Geen open week.</p>${self?`<p class="small">Volgende week: coach ${esc(coachTxt((PLANK.w3[k.id]||{}).coach))}</p><button class="btn" id="newweek">Week starten</button>`:''}`}</div>
+ <div class="card"><h3>Mijlpalen</h3>${ms}</div>
+ <div class="card"><h3>Opmerking plaatsen</h3><textarea id="opm" rows="3" placeholder="${self?'Bijv. reflectie of vraag aan je begeleider':'Opmerking voor '+esc(k.naam.split(' ')[0])+', zichtbaar voor het kaderlid'}"></textarea><button class="btn" style="margin-top:8px" id="opmSave">Plaatsen</button><p class="muted small" style="margin:8px 0 0">Komt op de tijdlijn. Het kaderlid ziet alles wat over hem of haar geschreven wordt.</p></div>
+ </aside></div>`;
+}
+
+function render(){renderTop();let h;if(S.view==='tdetail')h=renderTDetail();else if(S.role==='trainer')h=renderTrList();else if(S.view!=='list')h=renderDetail();else if(S.role==='hi')h=S.lt==='mijn'?renderMijnHI():S.lt==='coll'?renderColl():renderList();else h=S.lt==='plan'?renderPlan():S.lt==='his'?renderHIov():S.lt==='tio'?renderTList():renderList();$('app').innerHTML=h}
+
+function modal(title,body,okTxt,onOk){$('dt').textContent=title;$('db').innerHTML=body;$('df').innerHTML=`<button class="btn ghost" id="mc">Annuleren</button><button class="btn" id="mo">${okTxt}</button>`;$('ov').classList.add('on');$('mc').onclick=close;$('mo').onclick=()=>{if(onOk()!==false)close()}}
+function close(){$('ov').classList.remove('on')}
+$('dx').onclick=close;$('ov').addEventListener('click',e=>{if(e.target.id==='ov')close()});document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
+
+function picker(k,w){const has=new Set(w.focus.map(f=>f.c));const busy=Object.keys(k.st).filter(c=>k.st[c]==='busy'&&!has.has(c)&&allowed(w,c));
+ const lab=c=>`<label><input type="checkbox" value="${c}">${tagC(CL[c].m)}<span><b style="font-weight:600">${esc(CL[c].t)}</b><span class="muted small" style="display:block">${mod(CL[c].m).t} · ${STL[k.st[c]||'none']}</span></span></label>`;
+ let h=busy.length?`<h3>Suggesties: nog mee bezig</h3>${busy.map(lab).join('')}`:'';
+ h+=MOD.map(m=>{if(m.c==='E'||!allowed(w,m.c+'1'))return'';const l=m.cl.map((c,ci)=>m.c+(ci+1)).filter(c=>!has.has(c)&&!busy.includes(c)&&k.st[c]!=='done');return l.length?`<h3>${m.c} · ${m.t}</h3>${l.map(lab).join('')}`:''}).join('');
+ if(isHI(w.coach))h+=`<div class="lock">Je coach is HI en begeleidt deze week: ${modTxt(hiMods(w.coach))}. De andere modules kies je in een week met een leercoach of opleider als coach. Beoordelaar 4 loopt apart, via stappen.</div>`;
+ modal('Focus kiezen voor deze week',`<p class="muted small" style="margin-top:0">Kies samen met je coach (${esc(w.coach)}) één tot drie clusters.</p><div class="pick">${h}</div>`,'Toevoegen',()=>{const sel=[...$('db').querySelectorAll('input:checked')].map(x=>x.value);if(!sel.length){toast('Kies minstens één cluster');return false}sel.forEach(c=>{w.focus.push(F(c));if(!k.st[c])k.st[c]='busy'});log(k,'Focus voor '+kw(w.kw).n+': '+sel.map(c=>CL[c].t).join(', ')+'.');toast(sel.length+' focuscluster(s) toegevoegd');render()})}
+
+function newWeek(k){const p=PLANK.w3[k.id];if(!p){toast('Je staat niet ingeroosterd in week 3');return}if(!p.coach){toast('Nog geen coach toegewezen: vraag het je opleider');return}
+ modal('Week 3 starten',`<div class="coach" style="margin-top:0"><div class="lbl">Jouw coach in week 3</div><div class="cg"><div><span class="av s ${isHI(p.coach)?'':'alt'}">${ini(p.coach)}</span><div><b>${esc(p.coach)}</b><div class="muted small">${isHI(p.coach)?hiBegTxt(p.coach):coachRole(p.coach)+' · A tot en met D'}</div></div></div></div><div class="muted small" style="margin-top:8px">Vastgesteld door de opleiders · ${esc(p.loc)} · HI ${esc(p.hi)}</div></div><p class="small">Je coach en de HI van ${esc(p.loc)} krijgen toegang tot je traject tot en met de maandag na het wisselweekend. Daarna kies je samen met je coach je focus.</p>`,'Week starten',()=>{const w={id:nid(),kw:'w3',loc:p.loc,hi:p.hi,coach:p.coach,dicht:false,focus:[],log:[]};k.weken.push(w);log(k,'Week 3 · '+w.loc+' gestart. Coach: '+coachTxt(w.coach)+'.');S.tab='weken';S.week=w.id;S.step='begin';render();toast('Week gestart, kies nu met je coach je focus')})}
+
+function closeIfDone(k,w){if(w.focus.length&&w.focus.every(f=>f.bev)){w.dicht=true;const d=w.focus.filter(f=>f.bev==='done').length;k.tl.unshift({d:VANDAAG,w:'Systeem',t:kw(w.kw).n+' afgesloten: '+d+' cluster(s) beheerst, '+(w.focus.length-d)+' nog bezig.'});toast('Alle clusters bevestigd, week afgesloten')}}
+
+document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const d=t.dataset;const k=S.sel&&kl(S.sel);const W=()=>k.weken.find(x=>x.id===S.week);
+ if(d.role){S.role=d.role;S.lt='kl';S.week=null;S.tab='traject';S.filter='alle';if(S.role==='kaderlid'){S.view='detail';S.sel='sanne'}else if(S.role==='tio'){S.view='tdetail';S.tsel='bram';S.ttab='traject';S.tmom=null}else if(S.role==='trainer'){S.view='list';S.lt='ttr';S.tsel=null}else{S.view='list';S.sel=null}render();return}
+ if(d.f){S.filter=d.f;render();return}
+ if(d.lt){S.lt=d.lt;render();return}
+ if(d.open){S.view='detail';S.sel=d.open;S.tab='traject';S.week=null;S.open={};render();scrollTo(0,0);return}
+ if(d.back==='list'){S.view='list';S.sel=null;render();return}
+ if(d.back==='weken'){S.week=null;render();return}
+ if(d.tab){S.tab=d.tab;S.week=null;render();return}
+ if(d.mod){S.open[d.mod]=!S.open[d.mod];render();return}
+ if(d.ind){S.ind[d.ind]=!S.ind[d.ind];render();return}
+ if(d.hind){S.ind['H'+d.hind]=!S.ind['H'+d.hind];render();return}
+ if(d.scan){const[c,v]=d.scan.split('|');const h=hip(me());if(h.scan[c]===v)delete h.scan[c];else h.scan[c]=v;render();return}
+ if(t.id==='leerSave'){hip(me()).leer=$('leer').value;toast('Leerpunten opgeslagen');return}
+ if(t.id==='hiweek'){const h=hip(me());if(h.weken.some(w=>w.kw==='w3')){toast('Week 3 staat er al');return}h.weken.push({id:nid(),kw:'w3',loc:'De Viking',let:'',refl:'',fb:'',deel:false});toast('Week 3 toegevoegd');render();return}
+ if(d.week){S.week=d.week;const w=W();S.step=w.dicht?'eind':'tijdens';render();return}
+ if(d.gow){S.tab='weken';S.week=d.gow;S.step='tijdens';render();return}
+ if(d.step){S.step=d.step;render();return}
+ if(d.cyc&&staff()){const c={none:'busy',busy:'done',done:'none'}[k.st[d.cyc]||'none'];if(c==='none')delete k.st[d.cyc];else k.st[d.cyc]=c;log(k,CL[d.cyc].t+' op "'+STL[c]+'" gezet.');toast('Stand bijgewerkt');render();return}
+ if(d.addw){const w=openWeek(k);if(!allowed(w,d.addw)){toast('Deze module begeleidt je coach deze week niet');return}w.focus.push(F(d.addw));if(!k.st[d.addw])k.st[d.addw]='busy';toast(CL[d.addw].t+' is focus deze week');render();return}
+ if(d.rm){const w=W();w.focus=w.focus.filter(f=>f.c!==d.rm);render();return}
+ if(d.z){const[c,v]=d.z.split('|');const f=W().focus.find(x=>x.c===c);f.zelf=v;render();return}
+ if(d.ok||d.adj){const c=d.ok||d.adj;const w=W();const f=w.focus.find(x=>x.c===c);const inp=document.querySelector(`[data-br="${c}"]`);f.bev=d.ok?f.zelf:(f.zelf==='done'?'busy':'done');f.br=inp?inp.value.trim():'';f.door=me();k.st[c]=f.bev;log(k,CL[c].t+': '+STL[f.bev]+(d.adj?' (aangepast)':'')+'.'+(f.br?' '+f.br:''));toast('Bevestigd');closeIfDone(k,w);render();return}
+ if(d.afr){const m=mod(d.afr);modal('Module '+m.c+' afronden',`<p>Je rondt <b>${m.t}</b> af voor ${esc(k.naam)}. Dat kan ook als niet alle clusters op "beheerst" staan: het oordeel ligt bij jou.</p><div class="fld"><span>Toelichting</span><textarea id="mt" rows="3"></textarea></div>`,'Afronden',()=>{k.mijl.push({type:'afgerond',m:m.c,d:VANDAAG,w:meLbl()});log(k,'Module '+m.c+' afgerond.'+($('mt').value?' '+$('mt').value:''),1);toast('Module '+m.c+' afgerond');render()});return}
+ if(d.go){const m=mod(d.go);modal('Go geven op module '+m.c,`<p>Met de go mag ${esc(k.naam)} verder richting <b>${m.pvb}</b>. Alleen opleiders en OiO's kunnen dit.</p><div class="fld"><span>Toelichting</span><textarea id="mt" rows="3"></textarea></div>`,'Go geven',()=>{k.mijl.push({type:'go',m:m.c,d:VANDAAG,w:meLbl()});k.goReq=(k.goReq||[]).filter(x=>x!==m.c);log(k,'Go gegeven op module '+m.c+' ('+m.pvb+').'+($('mt').value?' '+$('mt').value:''),1);toast('Go gegeven');render()});return}
+ if(d.goreq){k.goReq=(k.goReq||[]).concat(d.goreq);log(k,'Go-gesprek aangevraagd voor module '+d.goreq+'.');toast('Go-gesprek aangevraagd bij de opleiders');render();return}
+ if(d.b4){b4Act(k,d.b4);return}
+ if(d.ptab){S.ptab=d.ptab;render();return}
+ if(d.bev){const[n,c]=d.bev.split('|');const x=BEV[n]||(BEV[n]=[]);if(x.includes(c))BEV[n]=x.filter(y=>y!==c);else x.push(c);toast(n+': '+modTxt(hiMods(n)));render();return}
+ if(d.kpi){if(d.kpi==='plan'){S.lt='plan';S.ptab='zomer'}else{S.lt='kl';S.filter=d.kpi}render();return}
+ if(t.id==='pick'){picker(k,W());return}
+ if(t.id==='newweek'){newWeek(k);return}
+ if(t.id==='logAdd'){const v=$('lt').value.trim();if(!v)return;W().log.unshift({d:VANDAAG,w:meLbl(),c:$('lc').value,t:v});toast('Gesprek vastgelegd');render();return}
+ if(t.id==='opmSave'){const v=$('opm').value.trim();if(!v)return;log(k,v);toast('Opmerking geplaatst');S.tab='tijdlijn';S.week=null;render();return}
+});
+document.addEventListener('input',e=>{const a=e.target;if(!a.dataset)return;if(a.dataset.hw){const[id,f]=a.dataset.hw.split('|');hip(me()).weken.find(w=>w.id===id)[f]=a.value;return}const k=S.sel&&kl(S.sel);if(a.dataset.zr){k.weken.find(x=>x.id===S.week).focus.find(f=>f.c===a.dataset.zr).zr=a.value}});
+document.addEventListener('change',e=>{const a=e.target;if(a.dataset&&a.dataset.deel){const w=hip(me()).weken.find(x=>x.id===a.dataset.deel);w.deel=a.checked;toast(a.checked?"Reflectie gedeeld met andere HI's":'Reflectie is nu privé');return}if(a.dataset&&a.dataset.plk){const[ac,id]=a.dataset.plk.split('|');PLANK[ac][id].coach=a.value;toast('Coach voor '+kl(id).naam+' ('+kw(ac).n+'): '+(a.value?coachTxt(a.value):'geen coach'));render();return}if(a.dataset&&a.dataset.plt){const[ac,id]=a.dataset.plt.split('|');PLANT[ac][id].beg=a.value;toast('Begeleider voor '+tl(id).naam+': '+(a.value||'geen'));render();return}if(a.id==='pact'){S.pact=a.value;render()}});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='lt')$('logAdd').click()});
+
+const TMOD=[
+{c:'A',t:'Eigen vaardigheid',doel:'Ik beheers mijn eigen discipline op CWO V-niveau en sta technisch en theoretisch voldoende boven de stof om vaardigheden over te brengen.',beg:'I4- of I5-trainer',afs:'Afgesloten met het CWO V-diploma (logboek: 36 uur intern + 12 uur extern)',mijl:'CWO V-diploma behaald',cl:[
+['Boven de stof staan',['Begrijpt en kan verklaren waarom een boot op een bepaalde manier reageert.','Kan theorie vertalen naar wat er in de praktijk gebeurt.','Kan voorspellen welk effect een technische keuze heeft.','Kan fouten analyseren vanuit het gedrag van de boot en de handelingen van de zeiler.','Kan meerdere oplossingen voor eenzelfde situatie herkennen en vergelijken.','Kan technische keuzes onderbouwen.','Kan vaardigheden ook op andere boten en onder andere omstandigheden toepassen.','Kan de mogelijkheden van boot, tuigage en omstandigheden bewust benutten.']],
+['Theoriekennis en trainerschap',['Gebruikt theorie om praktijksituaties te begrijpen en te verklaren.','Herkent waarom iemand vastloopt en welke oefening of aanwijzing daarbij past.']]]},
+{c:'B',t:'Geven van trainingen',doel:'Ik kan doelgerichte trainingen voorbereiden, uitvoeren, differentiëren en evalueren, passend bij niveau en leerbehoefte van de zeilers.',beg:'Hoofdinstructeur of opleider',afs:'PvB 4.1 · akkoord van een opleider (in opleiding)',mijl:'Akkoord PvB 4.1',cl:[
+['Randvoorwaarden & professioneel handelen',['Hanteert het VOEL-principe en creëert een veilige en open leeromgeving.','Beheerst de relevante aandachtspunten uit het I3-traject.','Beschikt over voldoende eigen vaardigheid en theoretische kennis voor het niveau waarop training wordt gegeven.','Neemt verantwoordelijkheid voor voorbereiding, uitvoering en evaluatie van de training.','Neemt een actieve houding aan en vervult een voorbeeldfunctie.','Heeft oog voor de fysieke en mentale belastbaarheid van de zeilers.','Reflecteert op het eigen handelen en vraagt gericht om feedback.']],
+['Trainingsprogramma & processchetsing',['Stelt vanuit beginsituatie, leerbehoefte en omstandigheden een samenhangend trainingsprogramma op.','Formuleert logische, concrete en meetbare leerdoelen.','Verbindt verschillende trainingsonderdelen logisch met elkaar.','Legt uit waarom bepaalde kennis of vaardigheden relevant zijn.','Koppelt theorie aan praktijksituaties.','Stelt het trainingsprogramma bij op basis van voortgang en observaties.']],
+['Observeren & analyseren',['Observeert gericht vanuit het doel van de training.','Past verschillende observatietechnieken bewust toe.','Legt de relatie tussen het handelen van de zeiler en het resultaat.','Bepaalt welke observaties prioriteit hebben.','Vertaalt observaties naar analyse, feedback en passende vervolgstappen.']],
+['Niveau inschatten & doelstellingen bepalen',['Bepaalt de beginsituatie en het niveau van de zeilers.','Maakt duidelijk wat de zeilers gaan leren en waarom.','Formuleert haalbare en meetbare doelen.','Past doelen aan wanneer omstandigheden of voortgang daarom vragen.']],
+['Instructie geven',['Geeft een korte en duidelijke instructie.','Benoemt wat, hoe en waarom wordt geoefend.','Demonstreert een oefening correct of gebruikt een passend voorbeeld.','Controleert of de opdracht door de zeilers is begrepen.']],
+['Oefenen & feedback',['Werkt met meerdere korte instructie- en oefencycli.','Zorgt voor zoveel mogelijk effectieve oefentijd.','Geeft tijdens het oefenen korte, concrete en gerichte feedback.','Verhoogt de moeilijkheid wanneer een vaardigheid voldoende wordt beheerst.','Herkent signalen van onder- en overbelasting en past intensiteit, oefenduur of rustmomenten aan.','Zoekt bewust nieuwe leersituaties en omstandigheden op.','Laat vaardigheden toepassen in verschillende en steeds complexere situaties.','Past oefeningen aan wanneer deze onvoldoende leereffect opleveren.']],
+['Tempo & model van Van Gelder',['Bewaakt tempo, belasting en uitdaging, zodat zoveel mogelijk effectief geoefend wordt.','Bewaakt de samenhang tussen doelstelling, beginsituatie, instructie, oefenen en evaluatie.']],
+['Differentiëren',['Differentieert binnen alle fasen van het model van Van Gelder.','Kan binnen één training verschillende niveaus en leerdoelen bedienen.','Past oefeningen aan in bijvoorbeeld afstand, snelheid, ruimte, omstandigheden en zelfstandigheid.','Kiest verschillende oefenvormen voor verschillende niveaus.','Varieert bewust tussen voordoen, uitleggen, vragen stellen en zelf laten ontdekken.','Herkent verschillende leerstijlen en verschillen in analytisch vermogen.','Past instructievorm en feedback aan op persoon, niveau en situatie.']],
+['Evalueren',['Evalueert de training aan de hand van het gestelde doel.','Laat de zeilers zelf terugkijken op hun handelen en leerproces.','Voert waar relevant een foutenanalyse uit.','Bepaalt wat een logische volgende leerstap is.','Gebruikt de evaluatie als input voor een volgend trainingsmoment.']]]},
+{c:'C',t:'Geven van opleidingen',doel:'Ik kan nieuwe stafleden opleiden tot zelfstandig functionerende instructeurs en daarbij kennis, vaardigheden, houding en de kernwaarden van Vinea overbrengen.',beg:'Hoofdinstructeur of opleider',afs:'Geen onderdeel van de kwalificatie, wel van de inzet binnen Vinea',mijl:'Afgerond (inzet binnen Vinea)',cl:[
+['Voorbeeldfunctie & professioneel handelen',['Handelt zichtbaar volgens het VOEL-principe en draagt de kernwaarden van Vinea uit.','Vervult een duidelijke voorbeeldfunctie in houding, gedrag, materiaalgebruik en omgang met anderen.','Houdt voldoende professionele afstand tot de PI-groep.','Maakt vanaf het begin duidelijk welke verwachtingen, afspraken en grenzen gelden.','Is consequent in afspraken en spreekt PI\'s aan wanneer dat nodig is.','Zorgt dat aanspreken passend gebeurt en herstelt daarna de normale samenwerking.','Is zich bewust van de invloed van het eigen gedrag en van de trainersgroep op sfeer en ontwikkeling.']],
+['Opleidingsproces & zelfstandigheid',['Heeft een duidelijk beeld van het einddoel: PI\'s voorbereiden om het kamp zelfstandig te draaien.','Bouwt uitleg, sturing en controle bewust af en vergroot de verantwoordelijkheid van de PI\'s.','Past de begeleiding aan op de ontwikkelfase van de PI.','Gebruikt het OBBO-model bewust.','Laat PI\'s eerst zelf nadenken, proberen en oplossingen formuleren.','Geeft ruimte om fouten te maken wanneer dat veilig kan.','Bespreekt fouten achteraf en geeft concrete handvatten.','Voorkomt zowel te vroeg loslaten als onnodig blijven sturen.']],
+['Kennis, vaardigheden & Vinea-werkwijze overbrengen',['Brengt naast watersporttechnische kennis ook de kennis over om als staflid binnen Vinea te functioneren.','Maakt duidelijk waarom afspraken, werkwijzen en verantwoordelijkheden bestaan.','Leert PI\'s zorgvuldig omgaan met materiaal.','Laat PI\'s waar mogelijk zelf materiaalproblemen herkennen en oplossen.','Brengt kamp-, instructie- en organisatorische kennis op een logisch moment over.']],
+['Leiderschap & groepsontwikkeling',['Houdt overzicht over de ontwikkeling van individuele PI\'s en de groep.','Herkent wie veel of weinig verantwoordelijkheid pakt en stuurt daarop bij.','Stimuleert dat PI\'s steeds meer eigenaarschap nemen.','Zorgt dat de trainersgroep eenduidig handelt.','Bepaalt met de overige trainers wat de PI-groep op een moment nodig heeft.','Bewaakt dat streng zijn geen doel op zichzelf wordt.']],
+['Observeren, feedback & ontwikkeling',['Observeert gericht hoe PI\'s zich ontwikkelen.','Geeft concrete feedback op gedrag en handelen.','Benoemt tijdig wanneer een PI achterblijft.','Geeft een PI gelegenheid om na feedback verbetering te laten zien.','Houdt aandachtspunten bij en stemt af binnen het trainersteam.','Past de eigen aanpak aan wanneer een PI onvoldoende leert.']],
+['Selectie & verantwoordelijkheid',['Kent de selectiecriteria en het verwachte niveau op verschillende momenten.','Kan onderbouwen waarom een PI wel of niet klaar is voor een volgende stap.','Bespreekt twijfelgevallen tijdig met trainers, zeilcoach, opleiders of kantoor.','Durft een moeilijke beslissing te nemen wanneer iemand onvoldoende ontwikkeling laat zien.','Zorgt dat zo\'n beslissing niet als verrassing komt.']],
+['Afronding van de opleiding',['Bouwt richting het einde de verantwoordelijkheid zoveel mogelijk over naar de PI\'s.','Laat PI\'s ervaren dat zij het kamp zelf moeten kunnen dragen.','Evalueert samen met de PI\'s hun ontwikkeling.','Sluit de opleiding ondersteunend en positief af.','Reflecteert met het trainersteam op het verloop en de eigen rol.']]]},
+{c:'D',t:'Examineren',doel:'Ik kan een vaardigheidsexamen zelfstandig voorbereiden, organiseren en afnemen, kandidaten objectief beoordelen en mijn oordeel onderbouwen.',beg:'Examinator of opleider',afs:'PvB 4.8 · akkoord van een opleider (in opleiding)',mijl:'Akkoord PvB 4.8',cl:[
+['Randvoorwaarden & professioneel handelen',['Kent de procedures rondom aanmelden, voorbereiden en afnemen van examens.','Kent het toetsplan, de diploma-eisen en de beoordelingscriteria.','Neemt verantwoordelijkheid voor het volledige examenproces.','Behandelt kandidaten gelijkwaardig en gaat onbevooroordeeld het examen in.','Gaat correct en respectvol om met alle betrokkenen.','Gaat zorgvuldig om met de eigen voorbeeld- en vertrouwenspositie.','Bewaakt de veiligheid en grijpt tijdig in.']],
+['Voorbereiden van het examen',['Bereidt een logisch en uitvoerbaar examenprogramma voor.','Bepaalt welke onderdelen worden getoetst en hoeveel tijd beschikbaar is.','Houdt rekening met vaarwater, weer, materiaal en tijd.','Bepaalt vooraf waar en hoe onderdelen worden afgenomen.','Maakt optimaal gebruik van het beschikbare vaarwater.','Plant ruimte in voor herkansingen en onverwachte omstandigheden.','Bereidt het voorgesprek voor.']],
+['Structuur & organisatie van het examen',['Maakt doel, opbouw en verloop van het examen duidelijk.','Maakt vooraf afspraken over beurten, tijd en aantal kansen.','Verdeelt de tijd evenredig over de kandidaten.','Bouwt het examen logisch op, van eenvoudig naar moeilijker.','Zorgt voor variatie in opdrachten en situaties.','Bewaakt de planning zonder de eerlijkheid aan te tasten.','Zorgt dat iedere kandidaat voldoende gelegenheid krijgt.']],
+['Opdrachten & oefeningen',['Geeft opdrachten die meetbaar, haalbaar en passend zijn bij het niveau.','Geeft opdrachten die maar voor één interpretatie vatbaar zijn.','Controleert of kandidaten begrijpen wat van hen wordt verwacht.','Kiest opdrachten waarmee de beoordelingscriteria zichtbaar worden.','Past opdrachten aan de omstandigheden en het vaarwater aan.','Brengt voldoende variatie aan voor een betrouwbaar beeld.','Biedt voldoende kansen en waar nodig een herkansing.']],
+['Voorgesprek',['Creëert vooraf duidelijkheid over wat kandidaten kunnen verwachten.','Legt doel, structuur, beoordelingscriteria en afspraken uit.','Maakt duidelijk waarop wordt gelet.','Geeft ruimte om vragen te stellen.','Past taalgebruik aan op leeftijd, niveau en belevingswereld.','Stelt zich toegankelijk en rustig op.']],
+['Observeren & objectief beoordelen',['Observeert gericht aan de hand van diploma-eisen en beoordelingscriteria.','Scheidt observatie van interpretatie en oordeel.','Laat eerdere kennis over een kandidaat het oordeel niet beïnvloeden.','Beoordeelt uitsluitend op wat tijdens het examen aantoonbaar wordt.','Geeft kandidaten ruimte om hun handelen toe te lichten.','Verzamelt voldoende waarnemingen voor een oordeel.','Kan per kandidaat concreet onderbouwen waarom het niveau wel of niet is aangetoond.']],
+['Nagesprek & uitslag',['Geeft duidelijk en zonder omwegen het eindoordeel.','Onderbouwt het oordeel met concrete observaties en criteria.','Kan kort per kandidaat uitleggen waarop het oordeel is gebaseerd.','Geeft ruimte om de uitslag te verwerken en vragen te stellen.','Geeft waar passend een concreet trainingsadvies.','Houdt het nagesprek respectvol, ook wanneer de kandidaat niet slaagt.']],
+['Evaluatie & eigen ontwikkeling',['Evalueert inhoud en proces van het examen.','Analyseert of de opdrachten voldoende informatie opleverden.','Herkent wat een volgende keer beter kan.','Reflecteert kritisch op het eigen handelen als examinator.','Formuleert concrete leerdoelen voor een volgende afname.']]]}];
+const TCL={};TMOD.forEach(m=>m.cl.forEach((c,ci)=>{TCL[m.c+(ci+1)]={m:m.c,t:c[0],ind:c[1]}}));
+const tmod=c=>TMOD.find(m=>m.c===c);
+const TBEG={'Laurens Mol':'opleider','Sem Verbeek':'I4-trainer','Anouk Peters':'examinator','Joris Bakker':'HI'};
+const tAllowed=(beg,c)=>{const r=TBEG[beg];return r==='opleider'||(r==='I4-trainer'&&c[0]==='A')||(r==='examinator'&&c[0]==='D')||(r==='HI'&&['B','C'].includes(c[0]))};
+const tRoleTxt={opleider:'kan alle modules begeleiden','I4-trainer':'begeleidt eigen vaardigheid (A)',examinator:'begeleidt examineren (D)',HI:'begeleidt trainingen en opleidingen (B/C)'};
+const TMOM=[
+{id:'t1',n:'Paasweekend',d:'25 – 29 mrt 2027',loc:'Us Hiem',act:'Trainingsweekend',vast:true},
+{id:'t2',n:'Pre summer weekend',d:'16 – 18 apr 2027',loc:'Us Hiem / De Steven',act:'Trainingsweekend',vast:false},
+{id:'m2',n:'Meiopleiding 2027',d:'24 apr – 1 mei 2027',act:'Opleiding',mods:['B','C','D'],noot:'alleen B, C en D: geen eigen training'},
+{id:'t3',n:'Pinksterweekend',d:'14 – 17 mei 2027',noot:'met maandag 17 mei',loc:'Us Hiem',act:'Trainingsweekend',vast:false},
+{id:'t4',n:'After summer weekend',d:'17 – 19 sep 2027',loc:'Us Hiem',act:'Trainingsweekend',vast:true},
+{id:'t5',n:'Najaarsweekend',d:'1 – 3 okt 2027',loc:'Us Hiem / De Steven',act:'Trainingsweekend',vast:false}];
+const tmom=id=>TMOM.find(x=>x.id===id);
+const momOk=(id,c)=>{const m=tmom(id);return !m.mods||m.mods.includes(c[0])};
+
+const DD=(d,m,leer,tr,af)=>({id:nid(),d,m,leer,tr,af:af===false?null:{d:af||d,w:tr}});
+const CWO_BRAM={opl:'Laurens Mol',mag:['Laurens Mol','Sem Verbeek'],intAkk:null,ext:[],verstuurd:null,dd:[
+ DD('za 14 nov','Trainingsweekend november','Hoogaan bij 4–5 Bft: trimmen op snelheid vs. hoogte.','Sem Verbeek'),
+ DD('za 14 nov','Trainingsweekend november','Starten: positie kiezen en op tijd vol snelheid over de lijn.','Sem Verbeek'),
+ DD('zo 15 nov','Trainingsweekend november','Rondingen boven- en benedenboei, zonder snelheidsverlies.','Sem Verbeek'),
+ DD('za 27 mrt','Paasweekend','Vlagerige wind: verschil tussen twee trimstanden benoemen.','Sem Verbeek'),
+ DD('za 27 mrt','Paasweekend','Gijpen in harde wind, ook met spinnaker.','Sem Verbeek'),
+ DD('zo 28 mrt','Paasweekend','Theorie toepassen: waarom loeft de boot in een vlaag op?','Sem Verbeek'),
+ DD('zo 28 mrt','Paasweekend','Andere boot (Laser): stuur- en zitpositie aanpassen.','Laurens Mol'),
+ DD('za 17 apr','Pre summer weekend','Havenmanoeuvres met weinig ruimte, onder zeil.','Sem Verbeek',false)]};
+const CWO_LISA={opl:'Laurens Mol',mag:['Laurens Mol','Sem Verbeek'],intAkk:{d:'aug 2026',w:'Laurens Mol · opleider'},verstuurd:{d:'sep 2026',w:'Laurens Mol · opleider'},
+ ext:[{d:'5 – 6 sep 2026',tr:['Externe trainer 1','Externe trainer 2'],uit:'ok',vs:'Verslag externe training L. Hoekstra.pdf',tk:'',w:'Laurens Mol · opleider'}],
+ dd:Array.from({length:12},(_,i)=>DD(['za 6 jun','zo 7 jun','za 4 jul','zo 5 jul','za 18 jul','zo 19 jul','za 1 aug','zo 2 aug','za 8 aug','zo 9 aug','za 15 aug','zo 16 aug'][i],i<4?'Trainingsweekend':'Zomer 2026',['Hoogaan en snelheid','Starten','Rondingen','Gijpen harde wind','Spinnaker hijsen/strijken','Vlagerige wind','Theorie: stroming en profiel','Andere boottypen','Wedstrijdtactiek','Zeilen bij weinig wind','Manoeuvres op snelheid','Herhaling en eigen leervraag'][i]+'.',i%3===2?'Laurens Mol':'Sem Verbeek'))};
+const TR_POOL=['Sem Verbeek','Joris Bakker','Anouk Peters','Lotte Hendriks','Fleur Smits'];
+const TL=[
+{id:'bram',naam:'Bram Koster',st:{A1:'busy',A2:'done',B1:'done',B3:'busy',B5:'done',C1:'busy'},
+ mom:[{id:'bm1',m:'t1',beg:'Sem Verbeek',dicht:true,focus:[F('A1',{zelf:'busy',zr:'Kan de meeste trimkeuzes verklaren, voorspellen gaat nog lastig bij vlagerige wind.',bev:'busy',br:'Herkenbaar. Volgend weekend bewust varen met twee trimstanden en verschillen benoemen.',door:'Sem Verbeek'}),F('A2',{zelf:'done',zr:'',bev:'done',br:'',door:'Sem Verbeek'})],log:[]},
+  {id:'bm2',m:'m2',beg:'Laurens Mol',dicht:false,focus:[F('C2'),F('C5')],log:[{d:'di 27 apr',w:'Laurens Mol · opleider',c:'C2',t:'Goed dat je de PI\'s bij het optuigen zelf liet zoeken. Bij de havenmanoeuvre gaf je het antwoord nog te snel.'},{d:'za 24 apr',w:'Bram Koster · TiO',c:'',t:'Startgesprek: deze opleiding focus op het afbouwen van sturing (OBBO) en gerichte feedback aan PI\'s.'}]}],
+ cwo:CWO_BRAM,mijl:[],tl:[{d:'za 24 apr',w:'Bram Koster · TiO',t:'Meiopleiding 2027 gestart. Begeleider: Laurens Mol (opleider).'},{d:'ma 29 mrt',w:'Systeem',t:'Paasweekend afgesloten: 1 cluster beheerst, 1 nog bezig. Begeleider: Sem Verbeek.'}]},
+{id:'lisa',naam:'Lisa Hoekstra',st:{A1:'done',A2:'done',B1:'done',B2:'done',B3:'done',B4:'done',B5:'done',B6:'done',B7:'done',B8:'busy',B9:'done',D2:'busy',D3:'busy'},
+ mom:[{id:'lm1',m:'m2',beg:'Anouk Peters',dicht:false,focus:[F('D2',{zelf:'done',zr:'Examenprogramma voor drie kandidaten zelf gemaakt en uitgevoerd, met een reserve bij weinig wind.'}),F('D3')],log:[]}],
+ cwo:CWO_LISA,mijl:[{type:'afgerond',m:'A',d:'okt 2026',w:'Laurens Mol · opleider'},{type:'go',m:'B',d:'mrt 2027',w:'Laurens Mol · opleider'}],tl:[{d:'mrt 2027',w:'Laurens Mol · opleider',t:'Akkoord PvB 4.1 (module B).',m:1}]},
+{id:'fenna',naam:'Fenna Vos',tio:false,st:{},mom:[],cwo:{opl:'Laurens Mol',mag:['Laurens Mol','Sem Verbeek'],intAkk:null,ext:[],verstuurd:null,dd:[DD('za 27 mrt','Paasweekend','Hoogaan en snelheid in de Laser.','Sem Verbeek'),DD('zo 28 mrt','Paasweekend','Gijpen bij meer wind.','Sem Verbeek'),DD('za 17 apr','Pre summer weekend','Starten en eerste kruisrak.','Sem Verbeek',false)]},mijl:[],tl:[{d:'zo 28 mrt',w:'Sem Verbeek · trainer',t:'Twee dagdelen afgetekend in het CWO V-logboek.'}]},
+{id:'mees',naam:'Mees de Graaf',st:{A1:'busy',B1:'busy',B4:'busy'},mom:[],cwo:{opl:'Laurens Mol',mag:['Laurens Mol'],dd:[],intAkk:null,ext:[],verstuurd:null},mijl:[],tl:[]}];
+const tl=id=>TL.find(x=>x.id===id);
+const tOpen=t=>t.mom.find(x=>!x.dicht);
+const tCanConf=m=>S.role!=='kaderlid'&&S.role!=='tio'&&m.beg===me();
+function tCounts(t,c){const ids=Object.keys(TCL).filter(x=>TCL[x].m===c);let d=0,b=0;ids.forEach(x=>{if(t.st[x]==='done')d++;else if(t.st[x]==='busy')b++});return{d,b,n:ids.length}}
+function tModState(t,c){const m=t.mijl.find(x=>x.m===c);if(m)return'<span class="pill p-done">'+esc(tmod(c).mijl)+'</span>';const r=tCounts(t,c);return r.d+r.b?'<span class="pill p-busy">mee bezig</span>':'<span class="pill p-off">nog niet gestart</span>'}
+const tQual=t=>['A','B','D'].every(c=>t.mijl.some(x=>x.m===c));
+function tlog(t,x,m){t.tl.unshift({d:VANDAAG_T,w:meLbl(),t:x,m})}
+const VANDAAG_T='wo 28 apr';
+const profPill=p=>p==='cwo'?'<span class="pill prof-t">Profiel: CWO V</span>':p==='trainer'?'<span class="pill prof-t">Profiel: trainer in opleiding</span>':'<span class="pill prof-k">Profiel: kaderlid</span>';
+
+function renderTList(){
+ const f=S.tfilter;const L=TL.filter(t=>f==='alle'||(f==='tio'&&t.tio!==false)||(f==='cwo'&&(t.tio===false||t.cwo.dd.length)));
+ return staffTabs()+`<h1 style="font-size:34px">Trainers &amp; CWO V</h1><div class="muted">Traject van een trainer en het CWO V-traject · los van het kadertraject · vandaag is het ${VANDAAG_T}</div>
+ <div class="lock" style="margin:14px 0">Kwalificatie trainer = module A (CWO V-diploma), B (PvB 4.1) en D (PvB 4.8). Module C hoort bij de inzet binnen Vinea. <b>CWO V is een eigen traject:</b> ook wie geen TiO is, kan eraan beginnen. Bij een TiO telt het mee voor module A.</div>
+ <div class="chips">${[['alle','Alle'],['tio','TiO'],['cwo','CWO V']].map(([a,b])=>`<button data-tf="${a}" class="${f===a?'on':''}">${b}</button>`).join('')}</div>
+ <div class="rows">${L.map(t=>{if(t.tio===false)return `<button class="row" data-t-open="${t.id}"><div><div style="font-weight:600">${esc(t.naam)}</div><div class="muted small">CWO V · geen TiO</div></div><div>${cBar(t.cwo)}</div><div class="small muted">alleen het CWO V-logboek</div><div><span class="pill p-busy">${esc(cStatus(t.cwo))}</span></div></button>`;const o=tOpen(t);return `<button class="row" data-t-open="${t.id}"><div><div style="font-weight:600">${esc(t.naam)}</div><div class="muted small">CWO V: ${esc(cStatus(t.cwo))}</div><div class="muted small">TiO${tQual(t)?' · <b style="color:var(--ok)">kwalificatie trainer</b>':''}</div></div>
+ <div class="mods" style="grid-template-columns:repeat(4,1fr)">${TMOD.map(m=>`<div><div class="l">${m.c}</div>${bar(tCounts(t,m.c))}</div>`).join('')}</div>
+ <div class="small">${o?`${esc(tmom(o.m).n)}<div class="muted">begeleider ${esc(o.beg)}</div>`:'<span class="muted">geen open moment</span>'}</div>
+ <div>${t.mijl.map(m=>`<span class="pill p-done">${esc(tmod(m.m).mijl)}</span>`).join(' ')||'<span class="muted small">–</span>'}</div></button>`}).join('')}</div>`;
+}
+
+function renderTDetail(){
+ const t=tl(S.tsel),o=tOpen(t),self=S.role==='tio';
+ if(t.tio===false&&S.role!=='trainer'){const tab=S.ttab==='tl'?'tl':'cwo';return `<button class="link" data-t-back="1">‹ Trainers &amp; CWO V</button><div style="display:flex;align-items:center;gap:12px;margin-top:4px;flex-wrap:wrap"><span class="av alt" style="width:44px;height:44px;font-size:15px">${ini(t.naam)}</span><div><h1 style="font-size:30px">${esc(t.naam)}</h1><div class="muted small">CWO V-traject · los van het traject van een trainer</div></div><span style="margin-left:auto">${profPill('cwo')}</span></div><div class="lock" style="margin:12px 0 0">Iedereen kan aan CWO V beginnen, ook wie geen trainer in opleiding is. Wordt ${esc(t.naam.split(' ')[0])} later TiO, dan telt dit logboek mee voor module A (eigen vaardigheid).</div><div class="tabs">${[['cwo','CWO V-logboek'],['tl','Tijdlijn']].map(([a,b])=>`<button data-t-tab="${a}" class="${tab===a?'on':''}">${b}</button>`).join('')}</div>`+(tab==='cwo'?renderCWO(t):`<div class="tl">${t.tl.map(e=>`<div class="tli"><div class="muted small">${esc(e.d)} · ${esc(e.w)}</div><div>${esc(e.t)}</div></div>`).join('')||'<p class="muted">Nog niets op de tijdlijn.</p>'}</div>`)}
+ if(S.role==='trainer')return `<button class="link" data-t-back="1">‹ Af te tekenen</button><div style="display:flex;align-items:center;gap:12px;margin:4px 0 14px"><span class="av alt" style="width:44px;height:44px;font-size:15px">${ini(t.naam)}</span><div><h1 style="font-size:30px">${esc(t.naam)}</h1><div class="muted small">Trainer in opleiding · alleen het CWO V-logboek</div></div></div>`+renderCWO(t);
+ const tab=S.ttab;let main='';
+ if(tab==='cwo')main=renderCWO(t);
+ if(tab==='traject')main=`<p class="muted small" style="margin-top:0">Geen afvinklijst en geen vaste route: per cluster zie je waar je staat, de indicatoren zijn houvast voor het gesprek met je begeleider.</p><div class="lock" style="margin-bottom:12px"><b>Module A koppelt aan het CWO V-traject.</b> Dat is een eigen traject dat ook mensen volgen die geen TiO zijn. Stand: ${esc(cStatus(t.cwo))}.</div>`+TMOD.map(m=>{const r=tCounts(t,m.c),op=S.open['T'+m.c];return `<div class="mod"><button data-t-mod="${m.c}" aria-expanded="${!!op}">${tagC(m.c)}<div><h2>${m.t}</h2><div class="muted small">${m.doel}</div><div class="muted small" style="margin-top:4px">Begeleider: ${m.beg} · ${m.afs}</div><div style="max-width:320px;margin-top:6px">${bar(r)}</div></div><div style="text-align:right">${tModState(t,m.c)}<div class="muted small" style="margin-top:4px">${r.d}/${r.n} clusters ${op?'▴':'▾'}</div></div></button>
+ ${op?`<div class="cls">${m.cl.map((c,ci)=>{const id=m.c+(ci+1),s=t.st[id]||'none',oi=S.ind['T'+id];const inM=o&&o.focus.some(f=>f.c===id);return `<div class="clr"><div class="clt"><span style="font-weight:600">${esc(c[0])}</span><span class="acts">${o?(inM?'<span class="pill p-go">focus nu</span>':(tAllowed(o.beg,id)&&momOk(o.m,id)&&(self||o.beg===me())?`<button class="addw" data-t-addw="${id}">+ focus</button>`:'')):''}<span class="st ${s}">${STL[s]}</span></span></div><button class="link small" data-t-ind="${id}">${oi?'▴ verberg':'▾ toon'} ${c[1].length} indicatoren</button>${oi?`<ul class="il">${c[1].map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}</div>`}).join('')}</div>`:''}</div>`}).join('');
+ if(tab==='mom')main=S.tmom?renderTMom(t,t.mom.find(x=>x.id===S.tmom)):tKal()+`<div class="wk">${self?`<div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><div><div style="font-weight:600">Volgende: Pinksterweekend (14 – 17 mei)</div><div class="muted small">Begeleider (vastgesteld door de opleiders): ${esc(((PLANT.t3||{})[t.id]||{}).beg||'nog niet toegewezen')}${((PLANT.t3||{})[t.id]||{}).beg?' · '+TBEG[PLANT.t3[t.id].beg]:''}</div></div><button class="btn" id="tnew" ${o?'disabled title="Rond eerst je open moment af"':''}>Moment starten</button></div>`:''}${t.mom.slice().reverse().map(m=>`<button class="wkc" data-t-mom="${m.id}"><div><div style="font-weight:600">${esc(tmom(m.m).n)}</div><div class="muted small">${tmom(m.m).d} · begeleider ${esc(m.beg)} · ${m.focus.length} focusclusters</div></div>${m.dicht?'<span class="pill p-off">afgesloten</span>':'<span class="pill p-go">open</span>'}</button>`).join('')||'<div class="card muted">Nog geen opleidingsmomenten.</div>'}</div>`;
+ if(tab==='tl')main=`<div class="tl">${t.tl.map(e=>`<div class="tli ${e.m?'m':''}"><div class="muted small">${esc(e.d)} · ${esc(e.w)}</div><div>${esc(e.t)}</div></div>`).join('')||'<p class="muted">Nog niets op de tijdlijn.</p>'}</div>`;
+ const ms=TMOD.map(m=>{const h=t.mijl.find(x=>x.m===m.c);return `<div class="ms"><span>${tagC(m.c)} <span style="margin-left:6px">${esc(m.mijl)}</span></span><span style="flex:none;text-align:right">${h?`<span class="pill p-done">✓</span><span class="dt">${esc(h.d)}</span>`:m.c==='A'&&!cReady(t.cwo)?`<span class="muted small">${esc(cStatus(t.cwo))}</span>`:S.role==='opleider'?`<button class="btn sm ghost" data-t-afr="${m.c}">${m.c==='A'?'Registreren':'Akkoord'}</button>`:'<span class="muted small">door opleider</span>'}</span></div>`}).join('');
+ return `${self?'':`<button class="link" data-t-back="1">‹ Alle trainers in opleiding</button>`}
+ <div class="dgrid"><div><div style="display:flex;align-items:center;gap:12px;margin-top:4px;flex-wrap:wrap"><span class="av alt" style="width:44px;height:44px;font-size:15px">${ini(t.naam)}</span><div><h1 style="font-size:30px">${self?'Mijn traject':esc(t.naam)}</h1><div class="muted small">Trainer in opleiding (TiO) · Traject van een trainer 2026–2027</div></div><span style="margin-left:auto">${profPill('trainer')}</span></div>
+ <div class="tabs">${[['traject','Traject'],['mom','Opleidingsmomenten'],['cwo','CWO V-logboek'],['tl','Tijdlijn']].map(([a,b])=>`<button data-t-tab="${a}" class="${tab===a?'on':''}">${b}</button>`).join('')}</div>${main}</div>
+ <aside class="side"><div class="card"><h3>Nu</h3>${o?`<div class="muted small" style="margin:-4px 0 6px">${esc(tmom(o.m).n)} · ${tmom(o.m).d}</div><div class="coach" style="margin:6px 0"><div class="lbl">Jouw begeleider</div><div class="cg"><div><span class="av s alt">${ini(o.beg)}</span><div><b>${esc(o.beg)}</b><div class="muted small">${TBEG[o.beg]} · ${tRoleTxt[TBEG[o.beg]]}</div></div></div></div></div>${o.focus.map(f=>`<div class="ind">${tagC(f.c[0])}<span class="t">${esc(TCL[f.c].t)}<span class="muted small" style="display:block">${f.bev?'bevestigd: '+STL[f.bev]:f.zelf?'ter bevestiging bij de begeleider':'mee bezig'}</span></span></div>`).join('')}<button class="btn" style="margin-top:10px;width:100%" data-t-gom="${o.id}">Moment openen</button>`:'<p class="muted small">Geen open opleidingsmoment.</p>'}</div>
+ <div class="card"><h3>Kwalificatie trainer</h3>${ms}<div class="lock" style="margin-top:10px">${tQual(t)?'<b style="color:var(--ok)">Kwalificatie trainer behaald.</b>':'Trainer na A, B en D. C hoort bij de inzet binnen Vinea.'}</div></div>
+ <div class="card"><h3>Opmerking plaatsen</h3><textarea id="topm" rows="3" placeholder="Komt op de tijdlijn"></textarea><button class="btn" style="margin-top:8px" id="topmSave">Plaatsen</button></div></aside></div>`;
+}
+
+
+function tKal(){const vt=m=>m.vast===undefined?'':m.vast?'<span class="pill p-done">staat vast</span>':'<span class="pill p-busy">nog niet vast</span>';
+ return `<div class="card" style="margin-bottom:14px"><h3>Opleidingsmomenten 2027</h3><p class="muted small" style="margin-top:0">Planning van de trainingsweekenden, aangevuld met de meiopleiding. In de meiopleiding werk je alleen aan B, C en D; eigen vaardigheid (A) en het CWO V-logboek horen bij de trainingsweekenden. Per moment stellen de opleiders één begeleider vast.</p><div style="overflow-x:auto"><table class="lb"><thead><tr><th>Datum</th><th>Moment</th><th>Locatie</th><th></th></tr></thead><tbody>${TMOM.map(m=>`<tr><td style="white-space:nowrap">${esc(m.d)}${m.noot?`<div class="muted small">${esc(m.noot)}</div>`:''}</td><td><b style="font-weight:600">${esc(m.n)}</b><div class="muted small">${esc(m.act)}</div></td><td>${esc(m.loc||'–')}</td><td>${vt(m)}</td></tr>`).join('')}</tbody></table></div></div>`}
+function renderTMom(t,m){
+ const M=tmom(m.m),st=S.tstep,edit=!m.dicht,self=S.role==='tio',r=TBEG[m.beg];
+ const fh=f=>`<div class="h">${tagC(f.c[0])}<div style="flex:1"><div style="font-weight:600">${esc(TCL[f.c].t)}</div><div class="muted small">${tmod(f.c[0]).t}</div></div>${st==='begin'&&edit&&!f.zelf&&(self||m.beg===me())?`<button class="x" data-t-rm="${f.c}" aria-label="Verwijderen">×</button>`:''}</div>`;
+ let body='';
+ if(st==='begin')body=`<p class="muted small">Bij de start bepaal je met je begeleider waar je staat en kies je één of meer onderdelen.${r!=='opleider'?' Je begeleider is '+r+', dus je kiest uit de modules die hij of zij begeleidt.':''}${M.mods?' In de '+M.n+' werk je alleen aan '+M.mods.join(', ')+': geen eigen training.':''}</p>${m.focus.map(f=>`<div class="it">${fh(f)}<details style="margin:8px 0 0 34px"><summary class="small muted">Indicatoren als houvast</summary><ul class="il">${TCL[f.c].ind.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></details></div>`).join('')||'<p class="muted">Nog geen focus gekozen.</p>'}${edit&&(self||m.beg===me())?'<button class="btn ghost" id="tpick">+ Focuscluster kiezen</button>':''}`;
+ if(st==='tijdens')body=`<p class="muted small">Tijdens het werken verzamel je observaties en feedback. Leg ze hier kort vast.</p>${edit?`<div class="card" style="margin-bottom:12px"><div class="inl" style="margin:0;flex-wrap:wrap"><select id="tlc" style="flex:0 1 220px">${m.focus.map(f=>`<option value="${f.c}">${f.c} · ${esc(TCL[f.c].t)}</option>`).join('')}<option value="">algemeen</option></select><input id="tlt" placeholder="Observatie of feedback…" style="flex:1 1 240px"><button class="btn sm" id="tlogAdd">Plaats</button></div></div>`:''}${m.log.map(n=>`<div class="note"><div class="w">${esc(n.d)} · ${esc(n.w)}${n.c?' · '+n.c+' '+esc(TCL[n.c].t):''}</div>${esc(n.t)}</div>`).join('')||'<p class="muted">Nog niets vastgelegd.</p>'}`;
+ if(st==='eind'){const cc0=tCanConf(m);body=`<p class="muted small"><b>Na afloop:</b> de TiO beoordeelt zichzelf per focuscluster, de begeleider bevestigt of past aan. Zijn alle clusters bevestigd, dan sluit het moment.</p>${m.focus.map(f=>{const me_=self&&edit&&!f.bev,cc=cc0&&edit&&f.zelf&&!f.bev;let b='';
+  if(f.bev)b=`<div class="res ${f.bev}"><b>${STL[f.bev][0].toUpperCase()+STL[f.bev].slice(1)}</b> · bevestigd door ${esc(f.door)}${f.bev!==f.zelf?' (aangepast)':''}${f.br?`<div style="margin-top:3px">${esc(f.br)}</div>`:''}</div>`;
+  else if(!f.zelf)b='<div class="lock">Wacht op de zelfbeoordeling van de TiO.</div>';
+  else if(cc)b=`<div class="conf"><div class="small" style="font-weight:600;margin-bottom:6px">Jij bent begeleider: bevestigen?</div><input data-t-br="${f.c}" placeholder="Opmerking (optioneel)"><div class="inl"><button class="btn sm" data-t-ok="${f.c}">Akkoord: ${STL[f.zelf]}</button><button class="btn sm ghost" data-t-adj="${f.c}">Aanpassen naar ${STL[f.zelf==='done'?'busy':'done']}</button></div></div>`;
+  else b=`<div class="lock">Ter bevestiging bij ${esc(m.beg)}.</div>`;
+  return `<div class="it">${fh(f)}<div style="margin-left:34px"><div class="seg"><button class="sd ${f.zelf==='done'?'on':''}" data-t-z="${f.c}|done" ${me_?'':'disabled'}>✓ Beheerst</button><button class="sb ${f.zelf==='busy'?'on':''}" data-t-z="${f.c}|busy" ${me_?'':'disabled'}>Nog bezig</button></div>${me_?`<textarea rows="2" data-t-zr="${f.c}" placeholder="Waarom? Wat laat je zien, wat wil je nog oefenen?">${esc(f.zr)}</textarea>`:f.zr?`<div class="note"><div class="w">reflectie TiO</div>${esc(f.zr)}</div>`:''}${b}</div></div>`}).join('')}`}
+ return `<button class="link" data-t-mback="1">‹ Alle opleidingsmomenten</button><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:4px"><div><h2 style="font-size:24px">${esc(M.n)}</h2><div class="muted small">${M.d}</div></div>${m.dicht?'<span class="pill p-off">afgesloten</span>':'<span class="pill p-go">open</span>'}</div>
+ <div class="coach"><div class="lbl">Jouw begeleider</div><div class="cg"><div><span class="av s alt">${ini(m.beg)}</span><div><b>${esc(m.beg)}</b><div class="muted small">${r} · ${tRoleTxt[r]}</div></div></div></div></div>
+ <div class="steps">${[['begin','Bij de start'],['tijdens','Tijdens het werken'],['eind','Na afloop']].map(([a,b])=>`<button data-t-step="${a}" class="${st===a?'on':''}">${b}</button>`).join('')}</div>${body}`;
+}
+
+function tPicker(t,m){const has=new Set(m.focus.map(f=>f.c));const lab=c=>`<label><input type="checkbox" value="${c}">${tagC(c[0])}<span><b style="font-weight:600">${esc(TCL[c].t)}</b><span class="muted small" style="display:block">${tmod(c[0]).t} · ${STL[t.st[c]||'none']}</span></span></label>`;
+ const h=TMOD.map(md=>{if(!tAllowed(m.beg,md.c)||!momOk(m.m,md.c))return'';const l=md.cl.map((c,ci)=>md.c+(ci+1)).filter(c=>!has.has(c)&&t.st[c]!=='done');return l.length?`<h3>${md.c} · ${md.t}</h3>${l.map(lab).join('')}`:''}).join('');
+ modal('Focus kiezen',`<p class="muted small" style="margin-top:0">Begeleider: ${esc(m.beg)} (${TBEG[m.beg]}). Je ziet de modules die deze begeleider begeleidt.</p><div class="pick">${h}</div>`,'Toevoegen',()=>{const sel=[...$('db').querySelectorAll('input:checked')].map(x=>x.value);if(!sel.length){toast('Kies minstens één cluster');return false}sel.forEach(c=>{m.focus.push(F(c));if(!t.st[c])t.st[c]='busy'});tlog(t,'Focus voor '+tmom(m.m).n+': '+sel.map(c=>TCL[c].t).join(', ')+'.');render()})}
+
+
+// ===== CWO V-logboek =====
+const cAf=c=>c.dd.filter(x=>x.af).length;
+const cExtOk=c=>c.ext.some(x=>x.uit==='ok');
+const cReady=c=>!!(c.intAkk&&cExtOk(c)&&c.verstuurd);
+function cStatus(c){if(c.verstuurd)return'logboek verstuurd naar CWO';if(cExtOk(c))return'externe training afgetekend · nog versturen';if(c.intAkk)return c.ext.length?'extern niet afgetekend · opnieuw plannen':'36 uur intern klaar · externe training plannen';return (cAf(c)*3)+'/36 uur intern'}
+function cBar(c){const a=cAf(c),w=c.dd.length-a,ex=cExtOk(c);let h='';for(let i=0;i<12;i++)h+=`<i class="${i<a?'d':i<a+w?'w':''}"></i>`;h+='<i class="gap"></i>';for(let i=0;i<4;i++)h+=`<i class="${ex?'e':c.intAkk?'ex':''}"></i>`;return `<div class="ubar" aria-label="${a*3} van 36 uur intern afgetekend">${h}</div><div class="muted small" style="display:flex;justify-content:space-between"><span>Intern · 36 uur (12 dagdelen)</span><span>Extern · 12 uur</span></div>`}
+const canSign=(c,x)=>!x.af&&(S.role==='opleider'||(S.role==='trainer'&&x.tr===me()&&c.mag.includes(me())));
+function renderCWO(t){
+ const c=t.cwo,op=S.role==='opleider',self=S.role==='tio',tr=S.role==='trainer',a=cAf(c);
+ const rows=c.dd.map((x,i)=>`<tr><td class="u">${(i+1)*3}</td><td>${esc(x.d)}<div class="muted small">${esc(x.m)}</div></td><td>${esc(x.leer)}</td><td>${esc(x.tr)}</td><td style="white-space:nowrap">${x.af?`<span class="pill p-done">✓ afgetekend</span>`:canSign(c,x)?`<button class="btn sm" data-c-sign="${x.id}">Aftekenen</button>`:`<span class="pill p-busy">wacht op ${esc(x.tr.split(' ')[0])}</span>`}${!x.af&&(self||op)?` <button class="x" data-c-rm="${x.id}" aria-label="Verwijderen">×</button>`:''}</td></tr>`).join('');
+ const leeg=Array.from({length:Math.max(0,12-c.dd.length)},(_,i)=>`<tr class="leeg"><td class="u">${(c.dd.length+i+1)*3}</td><td colspan="4">–</td></tr>`).join('');
+ const canAdd=!c.intAkk&&c.dd.length<12&&(self||op);
+ const add=canAdd?`<div class="card" style="margin-top:10px"><div style="font-weight:600;margin-bottom:6px">Dagdeel toevoegen (3 uur)</div><div class="inl" style="margin:0;flex-wrap:wrap;gap:8px"><input id="cd" placeholder="Datum, bijv. za 8 mei" style="flex:0 1 170px"><select id="cm" style="flex:0 1 220px">${TMOM.filter(m=>momOk(m.id,'A')).map(m=>`<option>${esc(m.n)}</option>`).join('')}<option>Los trainingsmoment</option></select><select id="ct" style="flex:0 1 200px">${c.mag.map(n=>`<option>${esc(n)}</option>`).join('')}</select></div><input id="cl" placeholder="Leervraag / leerdoel: wat is er geleerd?" style="margin-top:8px"><button class="btn sm" id="cAdd" style="margin-top:8px">Toevoegen</button><div class="muted small" style="margin-top:6px">Je kiest een trainer van de lijst "mag aftekenen". Die tekent daarna af.</div></div>`:'';
+ const akk=c.intAkk?`<div class="ms"><span>Akkoord 36 uur intern</span><span><span class="pill p-done">✓</span><span class="dt">${esc(c.intAkk.d)} · ${esc(c.intAkk.w.split(' · ')[0])}</span></span></div>`:`<div class="ms"><span>Akkoord 36 uur intern</span><span>${op&&a===12?'<button class="btn sm" id="cIntAkk">Akkoord geven</button>':`<span class="muted small">door opleider, na 12 afgetekende dagdelen</span>`}</span></div>`;
+ const magH=`<div class="card"><h3>Mag aftekenen</h3><p class="muted small" style="margin-top:0">De opleider bepaalt wie dagdelen voor ${esc(t.naam.split(' ')[0])} mag aftekenen. Het CWO laat iedereen trainen als de opleider akkoord is; de opleider blijft verantwoordelijk voor de kwaliteit.</p>${c.mag.map(n=>`<span class="chip">${esc(n)}${op&&n!==c.opl?`<button data-c-unmag="${esc(n)}" aria-label="Verwijderen">×</button>`:''}</span>`).join('')}${op?`<div class="inl" style="margin-top:8px"><select id="cmag">${TR_POOL.filter(n=>!c.mag.includes(n)).map(n=>`<option>${esc(n)}</option>`).join('')}</select><button class="btn sm ghost" id="cMagAdd">Toevoegen</button></div>`:''}</div>`;
+ const ext=c.ext.slice().reverse().map(x=>`<div class="note"><div class="w">${esc(x.d)} · geregistreerd door ${esc(x.w)}</div><b>${x.uit==='ok'?'Afgetekend: gemiddeld boven niveau IV':'Niet afgetekend'}</b> · trainers: ${x.tr.map(esc).join(', ')}${x.vs?`<div class="small">Verslag: ${esc(x.vs)}</div>`:''}${x.tk?`<div class="small">Terugkoppeling: ${esc(x.tk)}</div>`:''}</div>`).join('');
+ const extH=`<div class="card" style="margin-top:14px"><h3>Deel 2 · Externe training (12 uur)</h3><p class="muted small" style="margin-top:0">Aaneengesloten, met minimaal twee externe trainers van de externe trainerslijst. Zij controleren vooraf het logboek en schrijven een verslag per kandidaat. Externe trainers hebben geen account: de opleider registreert de uitkomst.</p>${c.intAkk?ext+(op&&!cExtOk(c)?'<button class="btn" id="cExt">Externe training registreren</button>':''):'<div class="lock">Gaat open na het akkoord op de 36 uur intern.</div>'}</div>`;
+ const afr=`<div class="card" style="margin-top:14px"><h3>Afronden</h3><div class="ms"><span>Logboek met verslag naar het CWO</span><span>${c.verstuurd?`<span class="pill p-done">✓</span><span class="dt">${esc(c.verstuurd.d)}</span>`:op&&cExtOk(c)?'<button class="btn sm" id="cSend">Verstuurd</button>':'<span class="muted small">door opleider, na externe training</span>'}</span></div><div class="ms"><span>CWO V-diploma geregistreerd (module A)</span><span>${t.mijl.some(x=>x.m==='A')?'<span class="pill p-done">✓</span>':cReady(c)?(op?'<button class="btn sm" data-t-afr="A">Registreren</button>':'<span class="muted small">door opleider</span>'):'<span class="muted small">na versturen</span>'}</span></div></div>`;
+ return `<div class="card"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:flex-start"><div><h3 style="margin-bottom:2px">Logboek doortrainen niveau V</h3><div class="muted small">Verantwoordelijk opleider: ${esc(c.opl)} · ${esc(cStatus(c))}</div></div>${tr?'':'<button class="btn sm ghost" id="cPrint">Logboek afdrukken</button>'}</div>${cBar(c)}
+ <div class="lock" style="margin-top:12px">Dit is de urentelling die het CWO verplicht stelt. Het staat los van de clusters van module A: die blijven houvast voor het gesprek. Handtekeningen zet je op het papieren logboek. Pasnummer, geboortedatum en geboorteplaats slaat de site niet op: die vul je met de hand in op de afdruk.</div></div>
+ <div class="card" style="margin-top:14px"><h3>Deel 1 · Intern (36 uur)</h3><p class="muted small" style="margin-top:0">Onder verantwoordelijkheid van de opleider. ${self?'Jij vult per dagdeel in wat je hebt geleerd; de trainer tekent af.':'De TiO vult per dagdeel in wat er geleerd is; de trainer tekent af.'}</p><div style="overflow-x:auto"><table class="lb"><thead><tr><th>Uur</th><th>Datum</th><th>Leervraag / wat is er geleerd?</th><th>Trainer</th><th></th></tr></thead><tbody>${rows}${leeg}</tbody></table></div>${add}${akk}</div>
+ ${tr?'':magH.replace('<div class="card">','<div class="card" style="margin-top:14px">')}${extH}${tr?'':afr}`;
+}
+const PLANT={t2:{bram:{beg:'Sem Verbeek'},lisa:{beg:'Anouk Peters'},fenna:{beg:'Sem Verbeek'}},m2:{bram:{beg:'Laurens Mol'},lisa:{beg:'Anouk Peters'}},t3:{bram:{beg:'Joris Bakker'},mees:{beg:''},fenna:{beg:'Sem Verbeek'}},t4:{bram:{beg:''},lisa:{beg:''},mees:{beg:''},fenna:{beg:''}},t5:{}};
+TBEG['Fleur Smits']=TBEG['Fleur Smits']||'I4-trainer';TBEG['Lotte Hendriks']=TBEG['Lotte Hendriks']||'I4-trainer';
+function renderTrList(){
+ const L=TL.filter(t=>t.cwo.mag.includes(me())&&!t.cwo.intAkk);
+ return `<h1 style="font-size:34px">Af te tekenen</h1><div class="muted">CWO V-logboeken waarvoor een opleider jou heeft toegevoegd aan "mag aftekenen" · vandaag is het ${VANDAAG_T}</div>
+ <div class="rows" style="margin-top:14px">${L.map(t=>{const w=t.cwo.dd.filter(x=>!x.af&&x.tr===me()).length;return `<button class="row" data-c-open="${t.id}" style="grid-template-columns:1fr 1.4fr auto"><div><div style="font-weight:600">${esc(t.naam)}</div><div class="muted small">${t.tio===false?'CWO V':'TiO'} · opleider ${esc(t.cwo.opl)}</div></div><div>${cBar(t.cwo)}</div><div>${w?`<span class="pill p-busy">${w} dagdeel wacht op jou</span>`:'<span class="pill p-off">niets af te tekenen</span>'}</div></button>`}).join('')||'<div class="card muted">Je staat bij geen enkele TiO op de lijst.</div>'}</div>`;
+}
+function cPrint(t){const c=t.cwo;const row=(x,i)=>`<tr><td>${(i+1)*3}</td><td>${x?esc(x.d):''}</td><td>${x?esc(x.leer):''}</td><td>${x?esc(x.tr)+'<br>pasnr.:':''}</td><td></td></tr>`;
+ const e=c.ext.find(x=>x.uit==='ok');
+ $('printarea').innerHTML=`<h1>Logboek doortrainen niveau V</h1><p>Vooraf ingevuld vanuit het trajectplatform van Vinea Zeilscholen. Handtekeningen en persoonsgegevens met de hand invullen.</p>
+ <h2>36 uur doortrainen na behalen CWO-IV</h2><table><tr><td>Voor- en achternaam: ${esc(t.naam)}</td><td>Pasnummer:</td></tr><tr><td>Opleidingslocatie: Vinea Zeilscholen</td><td>Geboorteplaats:</td></tr><tr><td>Discipline V training:</td><td>Geboortedatum:</td></tr></table><p>□ Ik ga ermee akkoord dat de gegevens zoals hierboven vermeld, worden opgenomen in de CWO-database</p>
+ <table><tr><th>Uur</th><th>Datum dagdeel</th><th>Leervraag / leerdoelen: wat is er geleerd?</th><th>Naam trainer en pasnummer</th><th>Handtekening trainer</th></tr>${Array.from({length:12},(_,i)=>row(c.dd[i],i)).join('')}</table>
+ <table><tr><td>Verantwoordelijk opleider: ${esc(c.opl)}</td><td>Opleidingslocatie: Vinea Zeilscholen</td></tr><tr><td>Handtekening voor akkoord afronding V:</td><td>Datum:</td></tr></table>
+ <h2 class="pb">Laatste 12 uur externe training</h2><table><tr><th>Uur</th><th>Datum dagdeel</th><th>Leervraag / leerdoelen: wat is er geleerd?</th><th>Naam trainer en pasnummer</th><th>Handtekening trainer</th></tr>${[39,42,45,48].map(u=>`<tr><td>${u}</td><td>${u===39&&e?esc(e.d):''}</td><td></td><td></td><td></td></tr>`).join('')}</table>
+ <table><tr><td>Verantwoordelijk opleider: ${esc(c.opl)}</td><td>Opleidingslocatie: Vinea Zeilscholen</td></tr><tr><td>Handtekening voor akkoord afronding V:</td><td>Datum:</td></tr></table>`;
+ try{window.print()}catch(_){toast('Afdrukken is hier niet beschikbaar')}}
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;const t=S.tsel&&tl(S.tsel);const c=t&&t.cwo;
+ if(d.cOpen){S.view='tdetail';S.tsel=d.cOpen;S.ttab='cwo';render();scrollTo(0,0);return}
+ if(d.cSign){const x=c.dd.find(y=>y.id===d.cSign);x.af={d:VANDAAG_T,w:me()};tlog(t,'CWO V-logboek: dagdeel '+x.d+' afgetekend ('+(cAf(c)*3)+'/36 uur).');toast('Dagdeel afgetekend');render();return}
+ if(d.cRm){c.dd=c.dd.filter(y=>y.id!==d.cRm);render();return}
+ if(d.cUnmag){c.mag=c.mag.filter(n=>n!==d.cUnmag);tlog(t,d.cUnmag+' mag geen dagdelen meer aftekenen.');render();return}
+ if(b.id==='cMagAdd'){const n=$('cmag').value;if(!n)return;c.mag.push(n);tlog(t,n+' mag dagdelen in het CWO V-logboek aftekenen.');toast(n+' toegevoegd');render();return}
+ if(b.id==='cAdd'){const dd=$('cd').value.trim(),l=$('cl').value.trim();if(!dd||!l){toast('Vul datum en leervraag in');return}c.dd.push({id:nid(),d:dd,m:$('cm').value,leer:l,tr:$('ct').value,af:null});toast('Dagdeel toegevoegd, wacht op aftekenen');render();return}
+ if(b.id==='cIntAkk'){modal('Akkoord 36 uur intern',`<p>Je geeft als verantwoordelijk opleider akkoord op de 36 uur interne training van ${esc(t.naam)}. Daarna kan de externe training gepland worden.</p><p class="muted small">Teken ook het papieren logboek (deel 1).</p>`,'Akkoord',()=>{c.intAkk={d:VANDAAG_T,w:meLbl()};tlog(t,'Akkoord op 36 uur interne training (CWO V).',1);toast('Akkoord gegeven');render()});return}
+ if(b.id==='cExt'){modal('Externe training registreren',`<div class="fld"><span>Data (aaneengesloten)</span><input id="xd" placeholder="bijv. 5 – 6 jun 2027"></div><div class="fld"><span>Externe trainer 1</span><input id="x1"></div><div class="fld"><span>Externe trainer 2</span><input id="x2"></div><div class="fld"><span>Externe trainer 3 (optioneel)</span><input id="x3"></div><div class="fld"><span>Uitkomst</span><select id="xu"><option value="ok">Afgetekend: gemiddeld boven niveau IV</option><option value="niet">Niet afgetekend</option></select></div><div class="fld"><span>Verslag (bestand)</span><input id="xv" placeholder="bijv. Verslag externe training.pdf"></div><div class="fld"><span>Terugkoppeling aan kandidaat (bij niet afgetekend)</span><textarea id="xt" rows="2"></textarea></div>`,'Registreren',()=>{const tr=['x1','x2','x3'].map(i=>$(i).value.trim()).filter(Boolean);if(!$('xd').value.trim()||tr.length<2){toast('Vul de data en minimaal twee externe trainers in');return false}const u=$('xu').value;c.ext.push({d:$('xd').value.trim(),tr,uit:u,vs:$('xv').value.trim(),tk:$('xt').value.trim(),w:meLbl()});tlog(t,u==='ok'?'Externe training (12 uur) afgetekend.':'Externe training niet afgetekend. Module A blijft open.'+($('xt').value.trim()?' '+$('xt').value.trim():''),1);toast(u==='ok'?'Externe training afgetekend':'Geregistreerd: niet afgetekend');render()});return}
+ if(b.id==='cSend'){modal('Logboek verstuurd',`<p>Bevestig dat het ondertekende logboek, samen met het verslag en de beoordeling van de externe trainers, naar het CWO is gestuurd.</p>`,'Bevestigen',()=>{c.verstuurd={d:VANDAAG_T,w:meLbl()};tlog(t,'CWO V-logboek met verslag verstuurd naar het CWO.',1);toast('Gemarkeerd als verstuurd');render()});return}
+ if(b.id==='cPrint'){cPrint(t);return}
+});
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;const t=S.tsel&&tl(S.tsel);const M=()=>t.mom.find(x=>x.id===S.tmom);
+ if(d.tOpen){S.view='tdetail';S.tsel=d.tOpen;S.ttab='traject';S.tmom=null;render();scrollTo(0,0);return}
+ if(d.tBack){S.view='list';S.lt=S.role==='trainer'?'ttr':'tio';render();return}
+ if(d.tf){S.tfilter=d.tf;render();return}
+ if(d.tTab){S.ttab=d.tTab;S.tmom=null;render();return}
+ if(d.tMod){S.open['T'+d.tMod]=!S.open['T'+d.tMod];render();return}
+ if(d.tInd){S.ind['T'+d.tInd]=!S.ind['T'+d.tInd];render();return}
+ if(d.tMom){S.tmom=d.tMom;S.tstep=M().dicht?'eind':'tijdens';render();return}
+ if(d.tGom){S.ttab='mom';S.tmom=d.tGom;S.tstep='tijdens';render();return}
+ if(d.tMback){S.tmom=null;render();return}
+ if(d.tStep){S.tstep=d.tStep;render();return}
+ if(d.tAddw){const o=tOpen(t);o.focus.push(F(d.tAddw));if(!t.st[d.tAddw])t.st[d.tAddw]='busy';toast(TCL[d.tAddw].t+' is nu focus');render();return}
+ if(d.tRm){const m=M();m.focus=m.focus.filter(f=>f.c!==d.tRm);render();return}
+ if(d.tZ){const[c,v]=d.tZ.split('|');M().focus.find(f=>f.c===c).zelf=v;render();return}
+ if(d.tOk||d.tAdj){const c=d.tOk||d.tAdj,m=M(),f=m.focus.find(x=>x.c===c),inp=document.querySelector(`[data-t-br="${c}"]`);f.bev=d.tOk?f.zelf:(f.zelf==='done'?'busy':'done');f.br=inp?inp.value.trim():'';f.door=me();t.st[c]=f.bev;tlog(t,TCL[c].t+': '+STL[f.bev]+(d.tAdj?' (aangepast)':'')+'.');if(m.focus.every(x=>x.bev)){m.dicht=true;t.tl.unshift({d:VANDAAG_T,w:'Systeem',t:tmom(m.m).n+' afgesloten.'});toast('Alle clusters bevestigd, moment afgesloten')}else toast('Bevestigd');render();return}
+ if(d.tAfr){const md=tmod(d.tAfr);modal(md.mijl,`<p>${md.c==='A'?'Registreer dat '+esc(t.naam)+' het CWO V-diploma heeft behaald.':md.c==='C'?'Rond module C af voor '+esc(t.naam)+'. Dit is geen onderdeel van de kwalificatie, wel van de inzet binnen Vinea.':'Geef als opleider akkoord op de afsluiting van module '+md.c+' ('+esc(md.afs)+').'}</p><div class="fld"><span>Toelichting</span><textarea id="tmt" rows="3"></textarea></div>`,'Bevestigen',()=>{t.mijl.push({type:'afgerond',m:md.c,d:VANDAAG_T,w:meLbl()});tlog(t,md.mijl+'.'+($('tmt').value?' '+$('tmt').value:''),1);if(tQual(t))t.tl.unshift({d:VANDAAG_T,w:'Systeem',t:'Kwalificatie trainer behaald (A, B en D).',m:1});toast(md.mijl);render()});return}
+ if(b.id==='tpick'){tPicker(t,M());return}
+ if(b.id==='tnew'){const bg=((PLANT.t3||{})[t.id]||{}).beg;if(!bg){toast('Nog geen begeleider toegewezen: vraag het je opleider');return}const m={id:nid(),m:'t3',beg:bg,dicht:false,focus:[],log:[]};t.mom.push(m);tlog(t,'Pinksterweekend gestart. Begeleider: '+bg+' ('+TBEG[bg]+').');S.ttab='mom';S.tmom=m.id;S.tstep='begin';render();toast('Moment gestart');return}
+ if(b.id==='tlogAdd'){const v=$('tlt').value.trim();if(!v)return;M().log.unshift({d:VANDAAG_T,w:meLbl(),c:$('tlc').value,t:v});render();return}
+ if(b.id==='topmSave'){const v=$('topm').value.trim();if(!v)return;tlog(t,v);S.ttab='tl';S.tmom=null;toast('Opmerking geplaatst');render();return}
+});
+document.addEventListener('input',e=>{const a=e.target;if(a.dataset&&a.dataset.tZr){const t=tl(S.tsel);t.mom.find(x=>x.id===S.tmom).focus.find(f=>f.c===a.dataset.tZr).zr=a.value}});
+
+render();
+}
+</script>
+</body>
+</html>
