@@ -1,0 +1,39 @@
+<svg width="433" height="103" viewBox="0 0 433 103" fill="none" xmlns="http://www.w3.org/2000/svg">
+<mask id="mask0_15_104" style="mask-type:luminance" maskUnits="userSpaceOnUse" x="0" y="0" width="96" height="103">
+<path d="M0 0H95.9535V102.818H0V0Z" fill="white"/>
+</mask>
+<g mask="url(#mask0_15_104)">
+<path d="M0 0.0300293L33.06 102.576H62.7488L95.5361 0.0300293H64.5189L47.769 51.3028L30.8469 0.0300293H0Z" fill="#00B2BF"/>
+</g>
+<path d="M104.401 0.0300293V24.5147L133.647 16.0821V0.0300293H104.401Z" fill="#00B2BF"/>
+<mask id="mask1_15_104" style="mask-type:luminance" maskUnits="userSpaceOnUse" x="104" y="37" width="30" height="66">
+<path d="M104.276 37.7712H133.725V102.818H104.276V37.7712Z" fill="white"/>
+</mask>
+<g mask="url(#mask1_15_104)">
+<path d="M104.401 38.259H133.647V102.576H104.401V38.259Z" fill="#00B2BF"/>
+</g>
+<mask id="mask2_15_104" style="mask-type:luminance" maskUnits="userSpaceOnUse" x="152" y="0" width="94" height="103">
+<path d="M152.29 0H245.118V102.818H152.29V0Z" fill="white"/>
+</mask>
+<g mask="url(#mask2_15_104)">
+<path d="M152.703 102.576H180.178V34.7155L210.297 102.576H244.867V0.0300293H218.277L218.72 65.7647L188.146 0.0300293H152.703V102.576Z" fill="#00B2BF"/>
+</g>
+<mask id="mask3_15_104" style="mask-type:luminance" maskUnits="userSpaceOnUse" x="263" y="0" width="79" height="103">
+<path d="M263.043 0H341.146V102.818H263.043V0Z" fill="white"/>
+</mask>
+<g mask="url(#mask3_15_104)">
+<path d="M263.481 0.0300293V102.576H325.514L332.153 80.8411L290.944 81.2841L291.386 62.2084L325.059 62.6508L325.514 38.2589H291.829V24.5147H341.016V0.0300293H263.481Z" fill="#00B2BF"/>
+</g>
+<mask id="mask4_15_104" style="mask-type:luminance" maskUnits="userSpaceOnUse" x="336" y="0" width="76" height="103">
+<path d="M336.024 0H411.567V102.818H336.024V0Z" fill="white"/>
+</mask>
+<g mask="url(#mask4_15_104)">
+<path d="M336.592 102.576H366.711L387.535 38.2589H411.029L398.625 0.0300293H369.38L336.592 102.576Z" fill="#00B2BF"/>
+</g>
+<mask id="mask5_15_104" style="mask-type:luminance" maskUnits="userSpaceOnUse" x="389" y="63" width="44" height="40">
+<path d="M389.16 63.3788H432.128V102.818H389.16V63.3788Z" fill="white"/>
+</mask>
+<g mask="url(#mask5_15_104)">
+<path d="M389.318 63.994L399.953 102.576H432.128L418.109 63.994H389.318Z" fill="#00B2BF"/>
+</g>
+</svg>
