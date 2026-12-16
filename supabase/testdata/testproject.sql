@@ -6,8 +6,8 @@
 -- Create new user, "Auto Confirm User" aan) deze accounts aan:
 --   tobias.verspeek+kaderlid@gmail.com     → Sanne de Vries (kaderlid)
 --   tobias.verspeek+kaderlid2@gmail.com    → Daan Smit (kaderlid)
---   tobias.verspeek+hi@gmail.com           → Joris Bakker (HI)
---   tobias.verspeek+hi2@gmail.com          → Emma Visser (HI)
+--   tobias.verspeek+hi@gmail.com           → Joris Bakker (HI, met HI-traject)
+--   tobias.verspeek+hi2@gmail.com          → Emma Visser (HI, met HI-traject)
 --   tobias.verspeek+opleider@gmail.com     → Laurens Mol (opleider)
 --   tobias.verspeek+beheerder@gmail.com    → Merel Kok (beheerder)
 --   tobias.verspeek+tio@gmail.com          → Bram Koster (TiO)          (mag nog ontbreken)
@@ -23,6 +23,7 @@ declare
   v_ontbreekt text;
   k1 uuid; k2 uuid; h1 uuid; h2 uuid; op uuid; bh uuid; t1 uuid; t2 uuid; c1 uuid;
   d1 uuid; d2 uuid; d_t1 uuid; lb uuid; v_extra int := 0;
+  hj uuid; he uuid; sc uuid; r1 uuid;
 begin
   -- 1. Bestaan de accounts? (dit faalt ook in een project zonder deze testaccounts)
   select string_agg(e, ', ') into v_ontbreekt
@@ -78,6 +79,7 @@ begin
   select id into d_t1 from public.deelnames where profiel_id = t1 and traject_id = 'trainer';
 
   -- 4. Opruimen wat er al stond
+  delete from public.registraties where deelname_id in (d1, d2, d_t1) and reactie_op is null;
   delete from public.registraties where deelname_id in (d1, d2, d_t1);
   delete from public.voortgang    where deelname_id in (d1, d2, d_t1);
   delete from public.clusterstand where deelname_id in (d1, d2, d_t1);
@@ -127,7 +129,46 @@ begin
   insert into public.b4_traject (deelname_id, vrijgegeven_door, vrijgegeven_op) values (d2, op, now() - interval '30 days');
   insert into public.b4_stappen (deelname_id, stap, afgetekend_door, afgetekend_op) values (d2, 1, op, now() - interval '10 days');
 
-  -- 7. Bram (TiO) en Fenna (CWO C): alleen als de accounts al bestaan
+  -- 7. HI-traject van Joris en Emma: zelfscans op datum (groei zichtbaar), waar let ik op, reflectie, reactie
+  select id into hj from public.deelnames where profiel_id = h1 and traject_id = 'hi';
+  select id into he from public.deelnames where profiel_id = h2 and traject_id = 'hi';
+  delete from public.hi_scans where deelname_id in (hj, he);
+  delete from public.registraties where deelname_id in (hj, he);
+
+  insert into public.hi_scans (deelname_id, datum, eerste_stap, door, op)
+  values (hj, current_date - 60, 'Aan het begin van de week samen met zeilcoach en schipper de rolverdeling afspreken.', h1, now() - interval '60 days')
+  returning id into sc;
+  insert into public.hi_scan_modules (scan_id, module_id, niveau, focus)
+  select sc, m.id, v.niveau::public.hi_niveau, v.focus
+  from (values ('A', 'nieuw', true), ('B', 'ontwikkeling', true), ('C', 'goed', false), ('D', 'ontwikkeling', false)) v(code, niveau, focus)
+  join public.modules m on m.traject_id = 'hi' and m.code = v.code;
+  insert into public.hi_scans (deelname_id, datum, eerste_stap, door, op)
+  values (hj, current_date - 3, 'Meer ruimte laten aan de schipper bij het kampgedeelte.', h1, now() - interval '3 days')
+  returning id into sc;
+  insert into public.hi_scan_modules (scan_id, module_id, niveau, focus)
+  select sc, m.id, v.niveau::public.hi_niveau, v.focus
+  from (values ('A', 'ontwikkeling', false), ('B', 'goed', true), ('C', 'goed', false), ('D', 'ontwikkeling', true)) v(code, niveau, focus)
+  join public.modules m on m.traject_id = 'hi' and m.code = v.code;
+
+  insert into public.hi_scans (deelname_id, datum, eerste_stap, door, op)
+  values (he, current_date - 20, 'Moeilijke gesprekken eerst voorbereiden: doel, feiten, wat wil ik bereiken.', h2, now() - interval '20 days')
+  returning id into sc;
+  insert into public.hi_scan_modules (scan_id, module_id, niveau, focus)
+  select sc, m.id, v.niveau::public.hi_niveau, v.focus
+  from (values ('A', 'helpen', false), ('B', 'goed', false), ('C', 'ontwikkeling', false), ('D', 'nieuw', true)) v(code, niveau, focus)
+  join public.modules m on m.traject_id = 'hi' and m.code = v.code;
+
+  insert into public.registraties (deelname_id, soort, datum, tekst, auteur_id)
+  values (hj, 'let_op', current_date - 2, 'Deze week let ik op: niet het werk van de schipper overnemen, maar vragen wat hij nodig heeft.', h1)
+  returning id into r1;
+  insert into public.registraties (deelname_id, soort, datum, tekst, auteur_id) values
+    (hj, 'reflectie', current_date - 1, 'Bij de avondactiviteit liet ik het aan de schipper. Dat ging goed, al voelde het spannend.', h1);
+  insert into public.registraties (deelname_id, soort, datum, tekst, auteur_id, reactie_op) values
+    (hj, 'opmerking', current_date - 1, 'Herkenbaar. Wat hielp mij: vooraf samen afspreken wanneer ik wel ingrijp. Bel me als je wilt sparren.', h2, r1);
+  insert into public.registraties (deelname_id, soort, datum, tekst, auteur_id) values
+    (he, 'let_op', current_date - 2, 'Spanning tussen zeilcoach en schipper vroeg benoemen, buiten het zicht van de staf.', h2);
+
+  -- 8. Bram (TiO) en Fenna (CWO C): alleen als de accounts al bestaan
   if t1 is not null then
     v_extra := v_extra + 1;
     insert into public.clusterstand (deelname_id, cluster_id, stand, gewijzigd_door, bevestigd_door, bevestigd_op, bevestigd_toelichting)

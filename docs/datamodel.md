@@ -58,7 +58,7 @@ Namen: stafleden (HI, trainer, opleider, OiO) kent iedereen; deelnemers alleen w
 | `open_cwo5_logboek(profiel?, opleider?)`, `zet_cwo5_opleider`, `bewaar_dagdeel`, `verwijder_dagdeel`, `teken_dagdeel_af(dagdeel, opmerking?)`, `trek_aftekening_in`, `cwo5_stap`, `registreer_extern`, `cwo5_tijdlijn` | CWO C-logboek. |
 
 ## Testen
-`supabase test db` draait de tests in `supabase/tests/` (`rechten_v2`, `cwo_c`: 119 tests). Dat gebeurt ook automatisch in GitHub bij elke wijziging (workflow "Controle").
+`supabase test db` draait de tests in `supabase/tests/` (`rechten_v2`, `cwo_c`, `hi_traject`: 143 tests). Dat gebeurt ook automatisch in GitHub bij elke wijziging (workflow "Controle").
 
 ## Feedbackronde 2 (17 december 2026)
 Migratie `20261217100000_feedback_ronde_2.sql`.
@@ -67,3 +67,12 @@ Migratie `20261217100000_feedback_ronde_2.sql`.
 - Eén CWO C-traject tegelijk per persoon (geen wijziging). Voor een trainer heet het "CWO C-traject openen voor een nieuwe sectie".
 - In het overzicht: teller en filter "dagdelen af te tekenen" en per persoon "n dagdeel wacht op jou".
 - Weghalen (registratie, dagdeel) vraagt om bevestiging: "Weet je zeker dat je dit wilt verwijderen? Let op: deze actie kan niet ongedaan worden gemaakt."
+
+## HI-traject (17 december 2026)
+Migraties `20261217110000_hi_keuzelijsten.sql`, `20261217110100_inhoud_traject_hi.sql`, `20261217110200_hi_traject.sql`, tests in `supabase/tests/hi_traject.test.sql`. Besluiten Tobias 16 december 2026; bron: *Traject van een hoofdinstructeur* (oktober 2026).
+- Ontwikkelinstrument: niets getoetst. Modules A–D met clusters en indicatoren als houvast, afsluiting `geen`: geen stand per cluster, geen mijlpalen, `module_status` slaat het traject over.
+- Iedereen met de functie HI krijgt het traject (trigger, ook bestaande HI's).
+- **Zelfscan** (`hi_scans`, `hi_scan_modules`): per module *nieuw voor mij / in ontwikkeling / gaat goed / kan anderen helpen*, hooguit twee focusmodules en een eerste stap. Elke scan op datum; de nieuwste is de huidige stand, de oudere laten de groei zien. Alleen de HI zelf (`bewaar_zelfscan`, `verwijder_zelfscan`).
+- **Vastleggen**: `registraties` met soort `let_op` ("Waar let ik op?") en `reflectie`, alleen door de HI zelf; anderen plaatsen een opmerking, eventueel als reactie (`reactie_op`).
+- **Zien**: de HI zelf, alle andere HI's en opleiders zien alles. Kaderleden, trainers en TiO's zien niets. Feedback van het kader op de HI komt niet in de site.
+- App: pagina **HI's** (wie kan anderen helpen per module, zelfscan per HI) en het HI-traject (`#/hi/<deelname>`) met groeilijn per module.

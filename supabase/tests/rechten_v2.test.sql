@@ -41,8 +41,9 @@ insert into public.activiteiten (id, seizoen, soort, naam, start, eind) values
   ('a0000000-0000-0000-0000-000000000003', 2027, 'trainingsweekend', 'Testweekend',    current_date - 20, current_date - 18);
 
 create temp table dn as
-select case p.naam when 'Sanne de Vries' then 'sanne' when 'Daan Smit' then 'daan' else 'bram' end
-       || case d.traject_id when 'trainer' then '_t' else '' end as wie, d.id
+select case p.naam when 'Sanne de Vries' then 'sanne' when 'Daan Smit' then 'daan' when 'Bram Koster' then 'bram'
+                   when 'Joris Bakker' then 'joris' else 'emma' end
+       || case d.traject_id when 'trainer' then '_t' when 'hi' then '_hi' else '' end as wie, d.id
 from public.deelnames d join public.profielen p on p.id = d.profiel_id;
 create temp table cl as
 select m.traject_id, m.code, c.volgorde, c.id from public.clusters c join public.modules m on m.id = c.module_id;
@@ -57,7 +58,7 @@ create function pg_temp.d(w text) returns uuid language sql as $$ select id from
 create function pg_temp.c(t text, k text, n int) returns uuid language sql as $$ select id from cl where traject_id = t and code = k and volgorde = n $$;
 create function pg_temp.m(t text, k text) returns uuid language sql as $$ select id from mo where traject_id = t and code = k $$;
 
-select is((select count(*) from dn)::int, 4, 'Kaderlid en TiO krijgen automatisch hun traject');
+select is((select count(*) from dn)::int, 6, 'Kaderlid, TiO en HI krijgen automatisch hun traject');
 
 -- ---------------------------------------------------------------------
 -- Niet ingelogd
@@ -203,7 +204,7 @@ select is((select count(*) from public.deelnames)::int, 2, 'Bram (kaderlid en Ti
 -- Opleider Laurens
 -- ---------------------------------------------------------------------
 select pg_temp.als('00000000-0000-0000-0000-000000000005');
-select is((select count(*) from public.deelnames)::int, 4, 'Opleider ziet alle trajecten');
+select is((select count(*) from public.deelnames)::int, 6, 'Opleider ziet alle trajecten');
 select lives_ok($$ select public.sluit_module_af(pg_temp.d('sanne'), pg_temp.m('kader', 'C'), 'Go voor PvB 4.4.') $$, 'Opleider geeft de go op C');
 select is((select status::text from public.go_aanvragen where deelname_id = pg_temp.d('sanne')), 'afgehandeld', 'De go handelt de go-aanvraag af');
 select ok((select status = 'afgerond' and procent = 100 from public.module_status(pg_temp.d('sanne')) where code = 'C'),

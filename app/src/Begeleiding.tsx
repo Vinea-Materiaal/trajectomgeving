@@ -18,7 +18,7 @@ type Rij = {
 }
 type Persoon = { id: string; naam: string }
 
-const TRAJECT: Record<string, string> = { kader: 'kadertraject', trainer: 'trainerstraject', cwo: 'CWO C' }
+const TRAJECT: Record<string, string> = { kader: 'kadertraject', trainer: 'trainerstraject', hi: 'HI-traject', cwo: 'CWO C' }
 
 // Alleen voor opleiders: achteraf zien welke begeleiding er is geweest.
 // Wie heeft iets vastgelegd, voor wie, wanneer, bij welke activiteit en wat er staat.
@@ -121,7 +121,7 @@ export default function Begeleiding() {
                   <td className="small">{r.activiteit ?? '–'}</td>
                   <td>{r.auteur ?? 'Onbekend'}</td>
                   <td>
-                    {r.deelname_id ? <button className="link" style={{ padding: 0 }} onClick={() => ga('/traject/' + r.deelname_id)}>{r.persoon}</button> : r.persoon}
+                    {r.deelname_id ? <button className="link" style={{ padding: 0 }} onClick={() => ga((r.traject === 'hi' ? '/hi/' : '/traject/') + r.deelname_id)}>{r.persoon}</button> : r.persoon}
                     <div className="muted small">{TRAJECT[r.traject] ?? r.traject}</div>
                   </td>
                   <td>
