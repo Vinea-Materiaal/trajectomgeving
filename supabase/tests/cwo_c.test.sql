@@ -5,7 +5,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(32);
+select plan(33);
 
 insert into auth.users (id, email, raw_user_meta_data) values
   ('00000000-0000-0000-0000-000000000001', 'sanne@voorbeeld.test',   '{"naam":"Sanne de Vries"}'),
@@ -108,7 +108,9 @@ insert into public.cwo5_extern (logboek_id, data, trainers, uitkomst, geregistre
 values (pg_temp.lb('00000000-0000-0000-0000-000000000011'), '5-6 jun', 'A, B', 'boven_niveau', '00000000-0000-0000-0000-000000000005');
 set local role authenticated;
 select pg_temp.als('00000000-0000-0000-0000-000000000005');
-select lives_ok($$ select public.cwo5_stap(pg_temp.lb('00000000-0000-0000-0000-000000000011'), 'intern');
+select throws_ok($$ select public.cwo5_stap(pg_temp.lb('00000000-0000-0000-0000-000000000011'), 'intern') $$, 'P0001', null,
+                 'Akkoord intern vraagt eerst de verantwoordelijk opleider');
+select lives_ok($$ select public.cwo5_stap(pg_temp.lb('00000000-0000-0000-0000-000000000011'), 'intern', '00000000-0000-0000-0000-000000000005');
                    select public.cwo5_stap(pg_temp.lb('00000000-0000-0000-0000-000000000011'), 'verstuurd');
                    select public.cwo5_stap(pg_temp.lb('00000000-0000-0000-0000-000000000011'), 'diploma') $$,
                 'Opleider rondt het logboek van een TiO af');

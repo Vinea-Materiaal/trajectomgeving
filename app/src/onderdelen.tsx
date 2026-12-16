@@ -98,3 +98,13 @@ export function Venster(p: {
     </div>
   )
 }
+
+// Bevestiging bij definitief weghalen
+export function Weghalen({ wat, opOk, sluit }: { wat: string; opOk: () => void; sluit: () => void }) {
+  return (
+    <Venster titel={wat + ' verwijderen'} ok="Verwijderen" opOk={opOk} sluit={sluit}>
+      <p style={{ marginTop: 0 }}>Weet je zeker dat je dit wilt verwijderen?</p>
+      <p style={{ margin: 0 }}><b>Let op:</b> deze actie kan niet ongedaan worden gemaakt.</p>
+    </Venster>
+  )
+}

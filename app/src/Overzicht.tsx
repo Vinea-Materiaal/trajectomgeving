@@ -73,6 +73,9 @@ export default function Overzicht({ ik, kModules, tModules, filter }: Props) {
   const actief = (d: Deelname) => (info.get(d.id)?.laatste_activiteit ?? '') >= week
   const wacht = (d: Deelname) => (info.get(d.id)?.niet_bevestigd ?? 0) > 0
   const go = (d: Deelname) => (info.get(d.id)?.go_gevraagd ?? 0) > 0
+  // Dagdelen die op aftekenen wachten: voor een trainer de dagdelen die hij gaf, voor een opleider alle
+  const wachtAf = (l: Logboek | undefined) => (l ? l.dagdelen.filter((x) => !x.afgetekend_op && (ik.opleider || x.trainer_id === ik.id)).length : 0)
+  const nAf = logboeken.filter((l) => l.profiel_id !== ik.id).reduce((n, l) => n + wachtAf(l), 0)
 
   const z = zoek.trim().toLowerCase()
   const naamPast = (n: string | undefined | null) => !z || (n ?? '').toLowerCase().includes(z)
@@ -85,10 +88,13 @@ export default function Overzicht({ ik, kModules, tModules, filter }: Props) {
       case 'wacht': return wacht(d)
       case 'go': return go(d)
       case 'actief': return actief(d)
+      case 'aftekenen': return d.traject_id === 'trainer' && wachtAf(lbVan(d.profiel_id)) > 0
       default: return true
     }
   })
-  const cwoRijen = filter === 'alle' || filter === 'cwo' ? alleenCwo.filter((l) => naamPast(l.eigenaar?.naam)) : []
+  const cwoRijen = filter === 'alle' || filter === 'cwo' || filter === 'aftekenen'
+    ? alleenCwo.filter((l) => naamPast(l.eigenaar?.naam) && (filter !== 'aftekenen' || wachtAf(l) > 0))
+    : []
 
   const heeftKader = anderen.some((d) => d.traject_id === 'kader')
   const heeftTio = anderen.some((d) => d.traject_id === 'trainer')
@@ -96,7 +102,7 @@ export default function Overzicht({ ik, kModules, tModules, filter }: Props) {
     ['alle', 'Alle'],
     ...(heeftKader ? [['kader', 'Kaderleden'] as [string, string]] : []),
     ...(heeftTio ? [['tio', "TiO's"] as [string, string]] : []),
-    ...(logboeken.length ? [['cwo', 'CWO C'] as [string, string]] : []),
+    ...(logboeken.length ? [['cwo', 'CWO C'] as [string, string], ['aftekenen', 'Af te tekenen'] as [string, string]] : []),
     ['actief', 'Nu actief'],
     ['wacht', 'Wacht op bevestiging'],
     ['go', 'Go-gesprek gevraagd'],
@@ -135,6 +141,7 @@ export default function Overzicht({ ik, kModules, tModules, filter }: Props) {
         {kpi(anderen.filter(actief).length, 'nu actief', 'iets vastgelegd in de laatste 7 dagen', '/?filter=actief')}
         {kpi(anderen.filter(wacht).length, 'wachten op bevestiging', 'stand zelf gezet, nog niet bevestigd', '/?filter=wacht', 'var(--w)')}
         {kpi(anderen.filter(go).length, 'go-gesprek gevraagd', 'door kaderleden', '/?filter=go', 'var(--teald)')}
+        {(ik.trainer || ik.opleider) && kpi(nAf, ik.opleider ? 'dagdelen wachten op aftekenen' : 'dagdelen wachten op jou', 'CWO C-logboeken', '/?filter=aftekenen', 'var(--w)')}
       </div>
       <div className="muted small" style={{ margin: '-6px 0 12px' }}>
         In traject: {anderen.filter((d) => d.traject_id === 'kader').length} kaderleden · {anderen.filter((d) => d.traject_id === 'trainer').length} TiO's
@@ -160,10 +167,8 @@ export default function Overzicht({ ik, kModules, tModules, filter }: Props) {
             <button className="row" key={d.id} onClick={() => ga('/traject/' + d.id)}>
               <div>
                 <div style={{ fontWeight: 600 }}>{d.profielen?.naam ?? 'Onbekend'}</div>
-                <div className="muted small">
-                  {d.traject_id === 'kader' ? 'Kaderlid' : 'TiO'}
-                  {l ? ' · CWO C: ' + cwoStatus(l) : ''}
-                </div>
+                <div className="muted small">{d.traject_id === 'kader' ? 'Kaderlid' : 'TiO'}</div>
+                {l && <div className="muted small">CWO C: {cwoStatus(l)}</div>}
               </div>
               <div className="mods" style={d.traject_id === 'trainer' ? { gridTemplateColumns: 'repeat(4,1fr)' } : undefined}>
                 {mods.map((m) => (
@@ -186,11 +191,12 @@ export default function Overzicht({ ik, kModules, tModules, filter }: Props) {
               </div>
               <div>
                 {(i?.niet_bevestigd ?? 0) > 0 && <><span className="pill p-busy">{i!.niet_bevestigd} niet bevestigd</span> </>}
+                {wachtAf(l) > 0 && <><span className="pill p-busy">{wachtAf(l)} dagdeel {ik.opleider ? 'af te tekenen' : 'wacht op jou'}</span> </>}
                 {mods.map((m) => {
                   const s = st(d.id, m.id)
                   if (s?.acties.includes('go_gevraagd')) return <span key={m.id}><span className="pill p-go">go-gesprek {m.code} gevraagd</span> </span>
                   if (s?.status !== 'afgerond') return null
-                  const tekst = d.traject_id === 'trainer' ? TRAINER_MODULE[m.code]?.mijl ?? m.code + ' afgerond' : s.mijlpaal_soort === 'go' ? 'go ' + m.code : m.code + ' afgerond'
+                  const tekst = d.traject_id === 'trainer' ? TRAINER_MODULE[m.code]?.mijl ?? m.code + ' afgerond' : s.mijlpaal_soort === 'go' ? m.code + ' afgerond (go)' : m.code + ' afgerond'
                   return <span key={m.id}><span className={'pill ' + (s.mijlpaal_soort === 'go' ? 'p-go' : 'p-done')}>{tekst}</span> </span>
                 })}
               </div>
@@ -205,7 +211,10 @@ export default function Overzicht({ ik, kModules, tModules, filter }: Props) {
             </div>
             <div><Ubar l={l} /></div>
             <div className="small muted">alleen het CWO C-logboek</div>
-            <div><span className="pill p-busy">{cwoStatus(l)}</span></div>
+            <div>
+              <span className="pill p-off">{cwoStatus(l)}</span>{' '}
+              {wachtAf(l) > 0 && <span className="pill p-busy">{wachtAf(l)} dagdeel {ik.opleider ? 'af te tekenen' : 'wacht op jou'}</span>}
+            </div>
           </button>
         ))}
         {!rijen.length && !cwoRijen.length && <div className="card muted">Niemand in deze selectie.</div>}

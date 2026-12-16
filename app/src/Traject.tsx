@@ -7,7 +7,7 @@ import {
 import { ga, type Route } from './lib/route'
 import { GEEN_FILTER, balkVan, useTijdlijn, useTraject, type Filter, type ModuleStatus, type TrajectData } from './lib/traject'
 import { status as cwoStatus, useLogboek } from './lib/cwo5'
-import { Balk, Tag, Venster, toast } from './onderdelen'
+import { Balk, Tag, Venster, Weghalen, toast } from './onderdelen'
 import B4, { b4Tekst } from './B4'
 import { LogboekScherm, Openen } from './Cwo5'
 
@@ -177,7 +177,7 @@ function TrajectTab(p: { data: TrajectData; ik: Ik; modules: Module[]; zelf: boo
               </div>
               <div style={{ textAlign: 'right' }}>
                 <span className={'pill ' + (s?.mijlpaal_soort === 'go' ? 'p-go' : stKl)}>
-                  {m.afsluiting === 'stappen' ? b4Tekst(data, s?.status === 'afgerond') : s?.mijlpaal_soort === 'go' ? 'go gegeven' : stTxt}
+                  {m.afsluiting === 'stappen' ? b4Tekst(data, s?.status === 'afgerond') : s?.mijlpaal_soort === 'go' ? 'afgerond met go' : stTxt}
                 </span>
                 <div className="muted small" style={{ marginTop: 4 }}>
                   {s?.procent ?? 0}% · {s?.beheerst ?? 0}/{s?.totaal ?? 0} {m.afsluiting === 'stappen' ? 'stappen' : 'beheerst'} {o ? '▴' : '▾'}
@@ -302,11 +302,13 @@ function Tijdlijn({ data, versie, opnieuw }: { data: TrajectData; versie: number
     toast('Bijgewerkt')
     opnieuw()
   }
-  async function weg(id: string) {
-    if (!window.confirm('Deze registratie weghalen?')) return
-    const { error } = await supabase!.from('registraties').delete().eq('id', id)
+  const [weg, setWeg] = useState<string | null>(null)
+  async function verwijder() {
+    if (!weg) return
+    const { error } = await supabase!.from('registraties').delete().eq('id', weg)
+    setWeg(null)
     if (error) return toast(melding(error))
-    toast('Weggehaald')
+    toast('Verwijderd')
     opnieuw()
   }
 
@@ -348,7 +350,7 @@ function Tijdlijn({ data, versie, opnieuw }: { data: TrajectData; versie: number
                     {' · '}
                     <button className="link small" style={{ padding: 0 }} onClick={() => setBewerk({ id: e.registratie_id!, tekst: e.tekst, datum: e.datum })}>bewerk</button>
                     {' · '}
-                    <button className="link small" style={{ padding: 0 }} onClick={() => weg(e.registratie_id!)}>weghalen</button>
+                    <button className="link small" style={{ padding: 0 }} onClick={() => setWeg(e.registratie_id!)}>weghalen</button>
                   </>
                 )}
               </div>
@@ -371,6 +373,7 @@ function Tijdlijn({ data, versie, opnieuw }: { data: TrajectData; versie: number
           ))}
         </div>
       )}
+      {weg && <Weghalen wat="Registratie" opOk={verwijder} sluit={() => setWeg(null)} />}
     </>
   )
 }
@@ -460,7 +463,7 @@ function Afronding({ data, modules, zelf, opnieuw }: { data: TrajectData; module
     const { error } = await supabase!.rpc('sluit_module_af', { p_deelname: data.deelname.id, p_module: venster.m.id, p_toelichting: tekst.trim() || null })
     setBezig(false)
     if (error) return toast(melding(error))
-    toast(venster.actie === 'go_geven' ? 'Go gegeven' : tr ? TRAINER_MODULE[venster.m.code]?.mijl ?? 'Afgerond' : 'Module ' + venster.m.code + ' afgerond')
+    toast(venster.actie === 'go_geven' ? 'Module ' + venster.m.code + ' afgerond met go' : tr ? TRAINER_MODULE[venster.m.code]?.mijl ?? 'Afgerond' : 'Module ' + venster.m.code + ' afgerond')
     setVenster(null)
     setTekst('')
     opnieuw()
@@ -489,12 +492,12 @@ function Afronding({ data, modules, zelf, opnieuw }: { data: TrajectData; module
         const a = s?.acties ?? []
         const label = tr
           ? TRAINER_MODULE[m.code]?.mijl ?? m.naam
-          : m.afsluiting === 'go' ? 'Go op ' + m.naam + (m.pvb ? ' (' + m.pvb + ')' : '') : m.naam + ' afgerond'
+          : m.afsluiting === 'go' ? m.naam + ' afgerond met go' + (m.pvb ? ' (' + m.pvb + ')' : '') : m.naam + ' afgerond'
         let actie
         if (s?.status === 'afgerond')
           actie = (
             <>
-              <span className={'pill ' + (s.mijlpaal_soort === 'go' ? 'p-go' : 'p-done')}>{s.mijlpaal_soort === 'go' ? 'go gegeven' : '✓'}</span>
+              <span className={'pill ' + (s.mijlpaal_soort === 'go' ? 'p-go' : 'p-done')}>{s.mijlpaal_soort === 'go' ? '✓ go' : '✓'}</span>
               <span className="dt">{dag(s.afgerond_op!)}{s.afgerond_door ? ' · ' + s.afgerond_door : ''}</span>
               {a.includes('intrekken') && <button className="link small" style={{ padding: 0 }} onClick={() => intrekken(s)}>intrekken</button>}
             </>
@@ -505,12 +508,13 @@ function Afronding({ data, modules, zelf, opnieuw }: { data: TrajectData; module
             <>
               {a.includes('go_gevraagd') && <span className="pill p-busy" style={{ marginRight: 6 }}>gevraagd</span>}
               <button className="btn sm ghost" onClick={() => setVenster({ m, actie: a.find((x) => ['afronden', 'go_geven', 'akkoord'].includes(x))! })}>
-                {a.includes('go_geven') ? 'Go geven' : a.includes('akkoord') ? 'Akkoord' : 'Afronden'}
+                {a.includes('go_geven') ? 'Afronden met go' : a.includes('akkoord') ? 'Akkoord' : 'Afronden'}
               </button>
             </>
           )
         else if (a.includes('go_aanvragen')) actie = <button className="btn sm ghost" onClick={() => aanvragen(m)}>Go-gesprek aanvragen</button>
         else if (a.includes('go_gevraagd')) actie = <span className="pill p-busy">go-gesprek gevraagd</span>
+        else if (zelf && m.afsluiting === 'go') actie = <span className="muted small">go-gesprek kan als alles beheerst en bevestigd is</span>
         else if (tr && m.code === 'A') actie = <span className="muted small">{logboek ? cwoStatus(logboek) : 'nog geen CWO C-logboek'}</span>
         else actie = <span className="muted small">{m.afsluiting === 'go' ? 'go door opleider' : m.afsluiting === 'akkoord' ? 'akkoord door opleider' : 'door HI of opleider'}</span>
         return (
@@ -525,18 +529,18 @@ function Afronding({ data, modules, zelf, opnieuw }: { data: TrajectData; module
           {kwal ? <><b style={{ color: 'var(--ok)' }}>Kwalificatie trainer behaald.</b> De beheerder zet de functie om naar trainer.</> : 'Trainer na A, B en D. C hoort bij de inzet binnen Vinea.'}
         </div>
       )}
-      {zelf && !tr && <p className="muted small" style={{ margin: '8px 0 0' }}>A en B rondt een HI of opleider af, de go op C en D geeft een opleider.</p>}
+      {zelf && !tr && <p className="muted small" style={{ margin: '8px 0 0' }}>A en B rondt een HI of opleider af. C en D rondt een opleider af met een go voor de PvB; een go-gesprek vraag je aan als alle clusters beheerst en bevestigd zijn.</p>}
       {venster && (
         <Venster
-          titel={venster.actie === 'go_geven' ? 'Go geven op module ' + venster.m.code : venster.actie === 'akkoord' ? TRAINER_MODULE[venster.m.code]?.mijl ?? 'Akkoord' : 'Module ' + venster.m.code + ' afronden'}
-          ok={venster.actie === 'go_geven' ? 'Go geven' : venster.actie === 'akkoord' ? 'Bevestigen' : 'Afronden'}
+          titel={venster.actie === 'go_geven' ? 'Module ' + venster.m.code + ' afronden met go' : venster.actie === 'akkoord' ? TRAINER_MODULE[venster.m.code]?.mijl ?? 'Akkoord' : 'Module ' + venster.m.code + ' afronden'}
+          ok={venster.actie === 'go_geven' ? 'Afronden met go' : venster.actie === 'akkoord' ? 'Bevestigen' : 'Afronden'}
           bezig={bezig}
           opOk={bevestig}
           sluit={() => setVenster(null)}
         >
           <p style={{ marginTop: 0 }}>
             {venster.actie === 'go_geven'
-              ? <>Met de go mag {data.deelname.naam} verder{venster.m.pvb ? <> richting <b>{venster.m.pvb}</b></> : ''}. Alleen opleiders en OiO's kunnen dit.</>
+              ? <>Je rondt <b>{venster.m.naam}</b> af voor {data.deelname.naam} met een go{venster.m.pvb ? <> voor <b>{venster.m.pvb}</b></> : ''}. Alleen opleiders en OiO's kunnen dit.</>
               : venster.actie === 'akkoord'
                 ? 'Geef als opleider akkoord op module ' + venster.m.code + ' (' + (TRAINER_MODULE[venster.m.code]?.afs ?? '') + ').'
                 : <>Je rondt <b>{venster.m.naam}</b> af voor {data.deelname.naam}. Dat kan ook als niet alle clusters op "beheerst" staan: het oordeel ligt bij jou. Je kunt het later weer intrekken.</>}
