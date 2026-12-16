@@ -144,7 +144,7 @@ export default function Planning({ tab, modules }: { tab: string; modules: Modul
           <Overig acts={acts.filter((a) => a.soort === 'voorseizoen' || a.soort === 'naseizoen' || isMoment(a))} regels={regels} keuzes={keuzes} kiesCoach={kiesCoach} rolVan={rolVan} hiTekst={hiTekst}
             begeleiders={begeleiders} tios={tios} locaties={locaties} laden={laden} />
         ) : (
-          <Zomer acts={acts.filter((a) => a.soort === 'zomerweek')} regels={regels} keuzes={keuzes} kiesCoach={kiesCoach} rolVan={rolVan} naamVan={naamVan} />
+          <Zomer acts={acts.filter((a) => a.soort === 'zomerweek')} regels={regels} keuzes={keuzes} kiesCoach={kiesCoach} rolVan={rolVan} naamVan={naamVan} opleiders={[...new Map(opleiders.map((o) => [o.id, o])).values()]} />
         )}
       </div>
       {inladen && seizoen !== null && <RoosterInladen seizoen={seizoen} acts={acts} sluit={() => setInladen(false)} klaar={laden} />}
@@ -164,7 +164,7 @@ const BEGELEIDT: Record<string, string> = {
   trainer: 'begeleidt eigen vaardigheid (A) en examineren (D)', HI: 'begeleidt trainingen en opleidingen (B en C)',
 }
 
-function Zomer({ acts, regels, keuzes, kiesCoach, rolVan, naamVan }: Gedeeld & { acts: Activiteit[]; naamVan: (id: string) => string }) {
+function Zomer({ acts, regels, keuzes, kiesCoach, rolVan, naamVan, opleiders }: Gedeeld & { acts: Activiteit[]; naamVan: (id: string) => string; opleiders: Persoon[] }) {
   const kader = regels.filter((r) => r.functie === 'kader' && acts.some((a) => a.id === r.activiteit_id))
   const mensen = useMemo(() => {
     const m = new Map<string, { naam: string; functie: Kaderfunctie | null }>()
@@ -174,8 +174,10 @@ function Zomer({ acts, regels, keuzes, kiesCoach, rolVan, naamVan }: Gedeeld & {
   const missend = kader.filter((r) => !r.coach_id && !isVoorbij(acts.find((a) => a.id === r.activiteit_id)!)).length
   const kort = (n: string) => n.replace(/^Week\s*/i, 'W')
 
+  const hiRijen = regels.filter((r) => r.functie === 'hi' && acts.some((a) => a.id === r.activiteit_id))
+  const hiMensen = [...new Map(hiRijen.map((r) => [r.persoon_id, r.persoon?.naam ?? 'Onbekend'])).entries()].sort((a, b) => a[1].localeCompare(b[1]))
   const last = new Map<string, Map<string, number>>()
-  for (const r of kader)
+  for (const r of [...kader, ...hiRijen])
     if (r.coach_id) {
       const x = last.get(r.coach_id) ?? new Map()
       x.set(r.activiteit_id, (x.get(r.activiteit_id) ?? 0) + 1)
@@ -234,6 +236,37 @@ function Zomer({ acts, regels, keuzes, kiesCoach, rolVan, naamVan }: Gedeeld & {
           </tbody>
         </table>
       </div>
+      <h3 style={{ margin: '22px 0 8px', fontSize: 17 }}>Begeleiders van HI's</h3>
+      <p className="muted small" style={{ marginTop: 0 }}>Per week een opleider of OiO als begeleider van de HI. De begeleider leest het HI-traject mee en zet notities bij de week.</p>
+      <div className="scroll">
+        <table className="mx">
+          <tbody>
+            <tr>
+              <th>HI</th>
+              {acts.map((a) => <th key={a.id} className={isOpen(a) ? 'now' : ''}>{kort(a.naam)}<span>{datum(a.start)}</span></th>)}
+            </tr>
+            {hiMensen.map(([id, naam]) => (
+              <tr key={id}>
+                <td className="nm"><b>{naam}</b><div className="muted small">HI</div></td>
+                {acts.map((a) => {
+                  const r = hiRijen.find((x) => x.persoon_id === id && x.activiteit_id === a.id)
+                  if (!r) return <td key={a.id} className={isOpen(a) ? 'now' : ''}><span className="muted">–</span></td>
+                  return (
+                    <td key={a.id} className={(isOpen(a) ? 'now ' : '') + (r.coach_id ? '' : 'miss')}>
+                      <select value={r.coach_id ?? ''} disabled={isVoorbij(a)} onChange={(e) => kiesCoach(r, e.target.value, a)} aria-label={'Begeleider ' + naam + ' ' + a.naam}>
+                        <option value="">– geen begeleider –</option>
+                        {opleiders.filter((o) => o.id !== id).map((o) => <option key={o.id} value={o.id}>{kortNaam(o.naam)} ({o.rol === 'oio' ? 'OiO' : 'opl.'})</option>)}
+                      </select>
+                      <div className="loc">{r.locaties.naam}</div>
+                    </td>
+                  )
+                })}
+              </tr>
+            ))}
+            {!hiMensen.length && <tr><td className="muted" colSpan={acts.length + 1}>Nog geen HI's in het rooster.</td></tr>}
+          </tbody>
+        </table>
+      </div>
       <h3 style={{ margin: '22px 0 8px', fontSize: 17 }}>Belasting per coach</h3>
       <div className="scroll">
         <table className="mx ld">
@@ -256,7 +289,7 @@ function Zomer({ acts, regels, keuzes, kiesCoach, rolVan, naamVan }: Gedeeld & {
           </tbody>
         </table>
       </div>
-      <p className="muted small">Oranje: drie of meer kaderleden in één week bij dezelfde coach.</p>
+      <p className="muted small">Oranje: drie of meer kaderleden of HI's in één week bij dezelfde coach.</p>
     </>
   )
 }
@@ -373,6 +406,19 @@ function Overig(p: Gedeeld & {
           )
         })}
         {!rows.length && <div className="card muted">{moment ? 'Nog geen TiO ingepland voor dit moment.' : 'Geen kader ingeroosterd.'}</div>}
+        {!moment && regels.filter((r) => r.functie === 'hi' && r.activiteit_id === cur.id).map((r) => (
+          <div key={r.id} className="row" style={{ gridTemplateColumns: 'minmax(150px,1fr) minmax(140px,.8fr) minmax(200px,1.2fr) minmax(150px,1fr)' }}>
+            <div><b>{r.persoon?.naam ?? 'Onbekend'}</b><div className="muted small">HI</div></div>
+            <div className="small">{r.locaties.naam}</div>
+            <div>
+              <select value={r.coach_id ?? ''} disabled={isVoorbij(cur)} onChange={(e) => kiesCoach(r, e.target.value, cur)}>
+                <option value="">– geen begeleider –</option>
+                {p.begeleiders.filter((b) => b.rol === 'opleider' || b.rol === 'oio').map((b) => <option key={b.id} value={b.id}>{b.naam} ({b.rol === 'oio' ? 'OiO' : 'opl.'})</option>)}
+              </select>
+            </div>
+            <div className="small">{r.coach_id ? <span className="muted">begeleider HI-traject</span> : <span className="pill p-busy">begeleider nodig</span>}</div>
+          </div>
+        ))}
       </div>
       {moment && !isVoorbij(cur) && (
         <div className="card" style={{ marginTop: 12 }}>

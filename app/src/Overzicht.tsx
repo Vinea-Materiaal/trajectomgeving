@@ -4,6 +4,7 @@ import { INZET_VELDEN, KADERFUNCTIE, isOpen, isVoorbij, type Ik, type Inzet, typ
 import { ga } from './lib/route'
 import { Balk } from './onderdelen'
 import { AfTeTekenen, BegeleidNu } from './Trainers'
+import { HiTabs } from './Hi'
 
 type Deelname = {
   id: string
@@ -28,12 +29,13 @@ const FILTERS: [string, string][] = [
   ['sc', 'Schippers'],
 ]
 
-// Tabbladen bovenaan voor opleiders (het tabblad HI's volgt in fase 3)
-export function StafTabs({ actief }: { actief: 'kl' | 'plan' | 'tio' }) {
+// Tabbladen bovenaan voor opleiders
+export function StafTabs({ actief }: { actief: 'kl' | 'plan' | 'tio' | 'his' }) {
   return (
     <div className="tabs" style={{ marginTop: 0 }}>
       <button className={actief === 'kl' ? 'on' : ''} onClick={() => ga('/')}>Kaderleden</button>
       <button className={actief === 'plan' ? 'on' : ''} onClick={() => ga('/planning')}>Coachplanning</button>
+      <button className={actief === 'his' ? 'on' : ''} onClick={() => ga('/his')}>HI's</button>
       <button className={actief === 'tio' ? 'on' : ''} onClick={() => ga('/trainers')}>Trainers &amp; CWO V</button>
     </div>
   )
@@ -45,6 +47,7 @@ export default function Overzicht({ ik, weergave, modules, filter }: Props) {
   const [deelnames, setDeelnames] = useState<Deelname[] | null>(null)
   const [inzet, setInzet] = useState<InzetF[]>([])
   const [tInzet, setTInzet] = useState<InzetF[]>([])
+  const [hInzet, setHInzet] = useState<InzetF[]>([])
   const [aantal, setAantal] = useState({ tio: 0, cwo: 0 })
   const [fout, setFout] = useState('')
 
@@ -62,7 +65,7 @@ export default function Overzicht({ ik, weergave, modules, filter }: Props) {
           .from('deelnames')
           .select('id, profiel_id, profielen(naam), clusterstand(cluster_id, stand), mijlpalen(module_id, soort, ingetrokken_op), go_aanvragen(module_id, status), b4_traject(start_go_op, b4_stappen(stap))')
           .eq('traject_id', 'kader'),
-        db.from('inzet').select(INZET_VELDEN + ', focus(zelf_stand, bevestigd_op)').in('functie', ['kader', 'tio']),
+        db.from('inzet').select(INZET_VELDEN + ', focus(zelf_stand, bevestigd_op)').in('functie', ['kader', 'tio', 'hi']),
       ])
       const err = d.error || w.error
       if (err) return setFout('Gegevens ophalen lukte niet: ' + err.message)
@@ -75,6 +78,7 @@ export default function Overzicht({ ik, weergave, modules, filter }: Props) {
       const alle = (w.data ?? []) as unknown as InzetF[]
       setInzet(alle.filter((x) => x.functie === 'kader'))
       setTInzet(alle.filter((x) => x.functie === 'tio'))
+      setHInzet(alle.filter((x) => x.functie === 'hi'))
       if (weergave === 'staf') {
         const [t, c] = await Promise.all([
           db.from('deelnames').select('id', { count: 'exact', head: true }).eq('traject_id', 'trainer'),
@@ -128,6 +132,7 @@ export default function Overzicht({ ik, weergave, modules, filter }: Props) {
   for (const x of tZonder) perActiviteit.set(x.activiteiten.naam, (perActiviteit.get(x.activiteiten.naam) ?? 0) + 1)
   const tWacht = tOpen.reduce((n, x) => n + x.focus.filter((f) => f.zelf_stand && !f.bevestigd_op).length, 0)
   const tMij = tOpen.filter((x) => x.coach_id === ik.id).length
+  const hMij = hInzet.filter((x) => isOpen(x.activiteiten) && x.coach_id === ik.id).length
   const nWacht = alle.reduce((n, d) => n + wacht(d.profiel_id), 0)
   const nGo = alle.filter((d) => goGevraagd(d).length).length
   const nMij = alle.filter((d) => ikBegeleid(d.profiel_id)).length
@@ -156,7 +161,7 @@ export default function Overzicht({ ik, weergave, modules, filter }: Props) {
 
   return (
     <>
-      {!hi && <StafTabs actief="kl" />}
+      {hi ? <HiTabs actief="kl" /> : <StafTabs actief="kl" />}
       <h1 style={{ fontSize: 34 }}>{hi ? 'Kaderleden op jouw locatie' : 'Kaderleden'}</h1>
       <div className="muted" style={{ marginBottom: hi ? 16 : 0 }}>
         {hi ? 'Deze week op jouw locatie. Bij wie jij coach bent, voer je het eindgesprek.' : 'Traject van een kaderlid'}
@@ -165,7 +170,7 @@ export default function Overzicht({ ik, weergave, modules, filter }: Props) {
       {!hi && deelnames && (
         <>
           <div className="kpis">
-            {kpi(nMij + tMij, 'ik begeleid nu', nMij + ' kaderlid' + (nMij === 1 ? '' : 'en') + ' · ' + tMij + ' TiO', '/?filter=mij')}
+            {kpi(nMij + tMij + hMij, 'ik begeleid nu', nMij + ' kaderlid' + (nMij === 1 ? '' : 'en') + ' · ' + tMij + ' TiO · ' + hMij + ' HI', '/?filter=mij')}
             {kpi(nActief + tOpen.length, 'nu actief', nActief + ' op kamp · ' + tOpen.length + ' TiO op opleiding', '/?filter=week')}
             {kpi(zonderCoach.length + tZonder.length, 'zonder coach', [...perActiviteit].slice(0, 2).map(([a, n]) => a + ': ' + n).join(' · '), zonderCoach.length || !tZonder.length ? '/planning' : '/planning/overig', 'var(--w)')}
             {kpi(nWacht + tWacht, 'wachten op bevestiging', 'eindgesprekken open', tWacht && !nWacht ? '/trainers' : '/?filter=wacht', 'var(--w)')}

@@ -9,6 +9,8 @@ import Traject from './Traject'
 import Planning from './Planning'
 import { Trainers } from './Trainers'
 import { Cwo5Pagina } from './Cwo5'
+import { HiKaarten, HiScherm } from './Hi'
+import { StafTabs } from './Overzicht'
 import { Toast } from './onderdelen'
 
 const omgeving = import.meta.env.VITE_OMGEVING ?? 'lokaal'
@@ -73,6 +75,7 @@ function Omgeving({ sessie }: { sessie: Session }) {
   const [ik, setIk] = useState<Ik | null>(null)
   const [modules, setModules] = useState<Module[]>([])
   const [tModules, setTModules] = useState<Module[]>([])
+  const [hModules, setHModules] = useState<Module[]>([])
   const [fout, setFout] = useState('')
   const [weergave, setWeergave] = useState<Weergave | null>(null)
   const route = useRoute()
@@ -85,7 +88,7 @@ function Omgeving({ sessie }: { sessie: Session }) {
       const [p, r, m] = await Promise.all([
         db.from('profielen').select('naam').eq('id', id).single(),
         db.from('rollen').select('rol').eq('profiel_id', id),
-        db.from('modules').select(MODULE_VELDEN).in('traject_id', ['kader', 'trainer']).order('volgorde'),
+        db.from('modules').select(MODULE_VELDEN).in('traject_id', ['kader', 'trainer', 'hi']).order('volgorde'),
       ])
       const err = p.error || r.error || m.error
       if (err) return setFout('Gegevens ophalen lukte niet: ' + err.message)
@@ -94,6 +97,7 @@ function Omgeving({ sessie }: { sessie: Session }) {
       const alle = sorteerModules((m.data ?? []) as unknown as Module[])
       setModules(alle.filter((x) => x.traject_id === 'kader'))
       setTModules(alle.filter((x) => x.traject_id === 'trainer'))
+      setHModules(alle.filter((x) => x.traject_id === 'hi'))
       const mogelijk = weergavenVan(rollen)
       let bewaard: string | null = null
       try {
@@ -169,6 +173,13 @@ function Omgeving({ sessie }: { sessie: Session }) {
           <Overzicht ik={ik} weergave={weergave} modules={modules} filter={route.filter} />
         ) : route.scherm === 'planning' ? (
           weergave === 'staf' ? <Planning tab={route.tab} modules={modules} /> : <div className="card">De coachplanning is alleen voor opleiders.</div>
+        ) : route.scherm === 'hi' ? (
+          route.profiel && weergave === 'staf' ? <HiScherm key={route.profiel} ik={ik} weergave={weergave} profielId={route.profiel} modules={hModules} />
+            : ik.rollen.includes('hi') ? <HiScherm key="ik" ik={ik} weergave={weergave} profielId={ik.id} modules={hModules} /> : <div className="card">Het HI-traject is voor hoofdinstructeurs.</div>
+        ) : route.scherm === 'hicollegas' ? (
+          ik.rollen.includes('hi') ? <HiKaarten ik={ik} weergave={'hi'} modules={hModules} /> : <div className="card">Alleen voor hoofdinstructeurs.</div>
+        ) : route.scherm === 'his' ? (
+          weergave === 'staf' ? <><StafTabs actief="his" /><HiKaarten ik={ik} weergave={weergave} modules={hModules} /></> : <div className="card">Dit overzicht is alleen voor opleiders.</div>
         ) : route.scherm === 'trainers' ? (
           weergave === 'staf' ? <Trainers modules={tModules} filter={route.filter} /> : <div className="card">Dit overzicht is alleen voor opleiders.</div>
         ) : (

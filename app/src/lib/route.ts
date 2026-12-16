@@ -7,6 +7,7 @@ import { useEffect, useState } from 'react'
 //   #/planning/<zomer|overig|bev|activiteiten>   coachplanning (opleiders)
 //   #/trainers                          trainers in opleiding en CWO V (opleiders)
 //   #/cwo5[/<logboek>]                  CWO V-logboek (eigen, of van een ander)
+//   #/hi, #/hi/collegas, #/hi/p/<id>    traject van een hoofdinstructeur; #/his tabblad HI's (opleiders)
 //   #/traject/<deelname>[/weken|/tijdlijn]   traject van een kaderlid
 //   #/traject/<deelname>/week/<inzet>   één week
 export type Route =
@@ -16,6 +17,9 @@ export type Route =
   | { scherm: 'week'; deelname: string; inzet: string }
   | { scherm: 'trainers'; filter: string }
   | { scherm: 'cwo5'; logboek: string | null }
+  | { scherm: 'hi'; profiel: string | null }
+  | { scherm: 'hicollegas' }
+  | { scherm: 'his' }
 
 export function leesRoute(hash: string): Route {
   const [pad, query] = hash.replace(/^#\/?/, '').split('?')
@@ -27,6 +31,8 @@ export function leesRoute(hash: string): Route {
   if (d[0] === 'planning') return { scherm: 'planning', tab: d[1] ?? 'zomer' }
   if (d[0] === 'trainers') return { scherm: 'trainers', filter: new URLSearchParams(query ?? '').get('filter') ?? 'alle' }
   if (d[0] === 'cwo5') return { scherm: 'cwo5', logboek: d[1] ?? null }
+  if (d[0] === 'hi') return d[1] === 'collegas' ? { scherm: 'hicollegas' } : { scherm: 'hi', profiel: d[1] === 'p' ? d[2] ?? null : null }
+  if (d[0] === 'his') return { scherm: 'his' }
   return { scherm: 'start', filter: new URLSearchParams(query ?? '').get('filter') ?? 'alle' }
 }
 
