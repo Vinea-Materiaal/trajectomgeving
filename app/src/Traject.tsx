@@ -7,12 +7,13 @@ import { CoachBlok, WeekPil, coachRegel } from './coach'
 import { Balk, Tag, Venster, toast } from './onderdelen'
 import B4, { b4Tekst } from './B4'
 import WeekScherm from './Week'
+import TrainerScherm from './Trainer'
 
-type Props = { route: Extract<Route, { scherm: 'traject' | 'week' }>; ik: Ik; weergave: Weergave; modules: Module[] }
+type Props = { route: Extract<Route, { scherm: 'traject' | 'week' }>; ik: Ik; weergave: Weergave; modules: Module[]; tModules: Module[] }
 
 // Het traject van één kaderlid, zoals in demo v0.9: tabbladen Traject, Weken en Tijdlijn,
 // met rechts de zijkolom Deze week, Mijlpalen en Opmerking plaatsen.
-export default function Traject({ route, ik, weergave, modules }: Props) {
+export default function Traject({ route, ik, weergave, modules, tModules }: Props) {
   const { data, fout, laden } = useTraject(route.deelname)
   const terug = weergave !== 'kaderlid' && (
     <button className="link" onClick={() => ga('/')}>
@@ -29,6 +30,8 @@ export default function Traject({ route, ik, weergave, modules }: Props) {
       </>
     )
 
+  if (data.deelname.traject === 'trainer')
+    return <TrainerScherm data={data} laden={laden} ik={ik} weergave={weergave} modules={tModules} tab={route.scherm === 'week' ? 'momenten' : route.tab} weekId={route.scherm === 'week' ? route.inzet : null} />
   const tab = route.scherm === 'week' ? 'weken' : route.tab
   return <Scherm data={data} laden={laden} ik={ik} weergave={weergave} modules={modules} tab={tab} weekId={route.scherm === 'week' ? route.inzet : null} terug={terug} />
 }
@@ -54,7 +57,7 @@ function Scherm({ data, laden, ik, weergave, modules, tab, weekId, terug }: Sche
 
   let main
   if (tab === 'weken') main = week ? <WeekScherm week={week} data={data} ik={ik} weergave={weergave} modules={modules} laden={laden} terug={() => ga(basis + '/weken')} /> : <Weken data={data} zelf={zelf} basis={basis} />
-  else if (tab === 'tijdlijn') main = <Tijdlijn data={data} laden={laden} />
+  else if (tab === 'tijdlijn') main = <TijdlijnLijst regels={data.tijdlijn} laden={laden} />
   else main = <TrajectTab data={data} ik={ik} weergave={weergave} modules={modules} week={w} bevoegd={bevoegd} laden={laden} />
 
   return (
@@ -263,7 +266,7 @@ function Weken({ data, zelf, basis }: { data: TrajectData; zelf: boolean; basis:
 // ---------------------------------------------------------------------
 // Tabblad Tijdlijn
 // ---------------------------------------------------------------------
-function Tijdlijn({ data, laden }: { data: TrajectData; laden: () => Promise<void> }) {
+export function TijdlijnLijst({ regels, laden }: { regels: TrajectData['tijdlijn']; laden: () => Promise<void> }) {
   const [bewerk, setBewerk] = useState<{ id: string; tekst: string } | null>(null)
   async function opslaan() {
     if (!bewerk || !bewerk.tekst.trim()) return
@@ -273,10 +276,10 @@ function Tijdlijn({ data, laden }: { data: TrajectData; laden: () => Promise<voi
     toast('Opmerking bijgewerkt')
     laden()
   }
-  if (!data.tijdlijn.length) return <p className="muted">Nog niets op de tijdlijn.</p>
+  if (!regels.length) return <p className="muted">Nog niets op de tijdlijn.</p>
   return (
     <div className="tl">
-      {data.tijdlijn.map((e, i) => (
+      {regels.map((e, i) => (
         <div className={'tli' + (e.mijlpaal ? ' m' : '')} key={i}>
           <div className="muted small">
             {dag(e.op)} · {e.wie}
@@ -486,7 +489,7 @@ function Mijlpalen(p: { data: TrajectData; ik: Ik; weergave: Weergave; zelf: boo
   )
 }
 
-function Opmerking({ data, zelf, laden, basis }: { data: TrajectData; zelf: boolean; laden: () => Promise<void>; basis: string }) {
+export function Opmerking({ data, zelf, laden, basis }: { data: TrajectData; zelf: boolean; laden: () => Promise<void>; basis: string }) {
   const [tekst, setTekst] = useState('')
   const [bezig, setBezig] = useState(false)
   async function plaats() {
@@ -507,13 +510,13 @@ function Opmerking({ data, zelf, laden, basis }: { data: TrajectData; zelf: bool
         rows={3}
         value={tekst}
         onChange={(e) => setTekst(e.target.value)}
-        placeholder={zelf ? 'Bijv. reflectie of vraag aan je begeleider' : 'Opmerking voor ' + data.deelname.naam.split(' ')[0] + ', zichtbaar voor het kaderlid'}
+        placeholder={zelf ? 'Bijv. reflectie of vraag aan je begeleider' : 'Opmerking voor ' + data.deelname.naam.split(' ')[0] + ', zichtbaar voor ' + (data.deelname.traject === 'trainer' ? 'de TiO' : 'het kaderlid')}
       />
       <button className="btn" style={{ marginTop: 8 }} onClick={plaats} disabled={bezig || !tekst.trim()}>
         Plaatsen
       </button>
       <p className="muted small" style={{ margin: '8px 0 0' }}>
-        Komt op de tijdlijn. Het kaderlid ziet alles wat over hem of haar geschreven wordt.
+        Komt op de tijdlijn. {data.deelname.traject === 'trainer' ? 'De TiO' : 'Het kaderlid'} ziet alles wat over hem of haar geschreven wordt.
       </p>
     </div>
   )

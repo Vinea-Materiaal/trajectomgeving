@@ -4,7 +4,9 @@ import { useEffect, useState } from 'react'
 // en de terugknop van de browser doet wat je verwacht.
 //   #/                                  startscherm van je rol (lijst met kaderleden)
 //   #/?filter=wacht                     lijst met een filter
-//   #/planning/<zomer|overig|bev>       coachplanning (opleiders)
+//   #/planning/<zomer|overig|bev|activiteiten>   coachplanning (opleiders)
+//   #/trainers                          trainers in opleiding en CWO V (opleiders)
+//   #/cwo5[/<logboek>]                  CWO V-logboek (eigen, of van een ander)
 //   #/traject/<deelname>[/weken|/tijdlijn]   traject van een kaderlid
 //   #/traject/<deelname>/week/<inzet>   één week
 export type Route =
@@ -12,6 +14,8 @@ export type Route =
   | { scherm: 'planning'; tab: string }
   | { scherm: 'traject'; deelname: string; tab: string }
   | { scherm: 'week'; deelname: string; inzet: string }
+  | { scherm: 'trainers'; filter: string }
+  | { scherm: 'cwo5'; logboek: string | null }
 
 export function leesRoute(hash: string): Route {
   const [pad, query] = hash.replace(/^#\/?/, '').split('?')
@@ -21,6 +25,8 @@ export function leesRoute(hash: string): Route {
     return { scherm: 'traject', deelname: d[1], tab: d[2] ?? 'traject' }
   }
   if (d[0] === 'planning') return { scherm: 'planning', tab: d[1] ?? 'zomer' }
+  if (d[0] === 'trainers') return { scherm: 'trainers', filter: new URLSearchParams(query ?? '').get('filter') ?? 'alle' }
+  if (d[0] === 'cwo5') return { scherm: 'cwo5', logboek: d[1] ?? null }
   return { scherm: 'start', filter: new URLSearchParams(query ?? '').get('filter') ?? 'alle' }
 }
 

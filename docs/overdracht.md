@@ -17,8 +17,8 @@ De hele demo v0.9 nabouwen als echte site, op het testproject met de testprofiel
 | Accounts en omgevingen | GitHub-org Vinea-Materiaal, Supabase-org "Vinea Zeilscholen" (Frankfurt). Test `fvdivewsldvgftgrtwhi`, live `pemuuiqievloitnifmfl` (nog leeg, niet aanraken zonder akkoord) |
 | Site | https://vinea-materiaal.github.io/trajectomgeving/ (GitHub Pages, gekoppeld aan het testproject) |
 | Database | Migraties in `supabase/migrations/`, op het testproject gezet. Datamodel en rechten voor het **kadertraject** (zie `docs/datamodel.md`), met de aanvullingen van fase 1 |
-| Tests | `supabase/tests/`, 80 pgTAP-tests, draaien in GitHub bij elke push (workflow "Controle") |
-| App | **Fase 1 (kadertraject) is gebouwd**, zie hieronder |
+| Tests | `supabase/tests/`, 118 pgTAP-tests, draaien in GitHub bij elke push (workflow "Controle") |
+| App | **Fase 1 (kadertraject) en fase 2 (trainer, TiO, CWO V) zijn gebouwd**, zie hieronder |
 
 ### Fase 1: kadertraject (16 december 2026)
 - **Uiterlijk:** de CSS van demo v0.9, kop met naam en rolwissel (alleen bij meer rollen), uitleg per rol, adressen met `#/`.
@@ -34,11 +34,13 @@ De hele demo v0.9 nabouwen als echte site, op het testproject met de testprofiel
 - Een beheerscherm voor gebruikers en rollen (nu in Supabase).
 - Een kaderlid kan na de maandag na het wisselweekend niets meer toevoegen; alleen een opleider kan dat (label "later toegevoegd"). Dat volgt het datamodel van 16 december. Op de beslislijst als het anders moet.
 
-## Nog te bouwen
-**Trainerstraject, TiO en CWO V (fase 2):**
-- Nog niet in het datamodel. Eerst een voorstel voor de tabellen en rechten.
-- Testaccounts (zie hieronder).
+### Fase 2: trainerstraject, TiO en CWO V (16 december 2026)
+- **TiO:** Traject (modules A–D met begeleider en afsluiting), Opleidingsmomenten (kalender, moment in drie stappen: bij de start, tijdens het werken, na afloop), CWO V-logboek en Tijdlijn. Zijkolom Nu, Kwalificatie trainer (opleider geeft akkoord op B, C en D) en Opmerking.
+- **CWO V-logboek:** openen door de deelnemer zelf, dagdelen invullen, wijzigen en weghalen, aftekenen door de trainer, lijst "mag aftekenen", akkoord intern, externe training, verstuurd, diploma, en "Logboek afdrukken" (CWO-formulier vooraf ingevuld). Ook voor iemand zonder rol (alleen CWO V).
+- **Trainer (I4):** "Af te tekenen" en de TiO's die je nu begeleidt. **HI:** ook de TiO's die je nu begeleidt.
+- **Opleider:** tabblad Trainers &amp; CWO V; coachplanning met trainingsweekenden en meiopleiding (begeleider per TiO, TiO toevoegen) en het scherm Activiteiten; tellers met het TiO-deel.
 
+## Nog te bouwen
 **HI-traject (fase 3):**
 - Nog niet in het datamodel. Eerst een voorstel.
 
@@ -61,14 +63,14 @@ Alle wachtwoorden staan in Tobias' wachtwoordmanager, nooit in de chat of de rep
 
 Claude maakt nooit zelf accounts aan en ziet nooit wachtwoorden.
 
-### Extra testprofielen voor fase 2 (voorstel 16 december 2026)
+### Testprofielen fase 2 (16 december 2026)
 | Account | Naam (verzonnen) | Rol |
 |---|---|---|
 | tobias.verspeek+tio@gmail.com | Bram Koster | TiO (trainer in opleiding) |
 | tobias.verspeek+trainer@gmail.com | Sem Verbeek | trainer (I4), mag aftekenen in het CWO V-logboek |
 | tobias.verspeek+cwo@gmail.com | Fenna Vos | CWO V-deelnemer, geen TiO |
 
-Een OiO-account is niet nodig: een OiO heeft dezelfde rechten als een opleider (besluit Tobias 16 december 2026). Het testscript geeft deze accounts naam en rol zodra ze bestaan; de trajecten volgen met het datamodel van fase 2.
+Een OiO-account is niet nodig: een OiO heeft dezelfde rechten als een opleider (besluit Tobias 16 december 2026). Het testscript geeft deze accounts naam en rol zodra ze bestaan, en zet ook klaar: een testweekend dat nu open is (Bram met begeleider Sem), de opleidingsmomenten van 2027, en de CWO V-logboeken van Bram en Fenna.
 
 ## Werkwijze en valkuilen
 - **Database bijwerken:** migratie toevoegen en pushen. Daarna de workflow "Database bijwerken (testproject)" starten (`gh workflow run database-test.yml`). Die zet alleen het testproject bij.

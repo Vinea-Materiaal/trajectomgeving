@@ -41,3 +41,8 @@ Online Supabase-projecten geven nieuwe tabellen niet automatisch rechten aan ing
 ## Fase 2 (besluiten 16 december 2026)
 - Een OiO heeft dezelfde rechten als een opleider. Er komt geen apart OiO-testaccount.
 - De examinatorrol (begeleider bij module D van het trainerstraject) vervult een trainer (I4) of een opleider. Een I4 of I5 is altijd ook examinator, dus er komt geen aparte rol examinator.
+- De CWO V-trainee opent het logboek zelf en kiest de verantwoordelijk opleider. De opleider houdt de lijst "mag aftekenen" bij. Een trainer op die lijst ziet het hele logboek en tekent de dagdelen af waar hij of zij bij staat. De opleider ziet alles.
+- Een dagdeel dat nog niet is afgetekend, mag de deelnemer of opleider wijzigen en weghalen (uitzondering op "alleen beheerders verwijderen"; de audit-log bewaart het).
+- Van externe trainers slaan we alleen de naam op. Het verslag uploaden we niet.
+- Kwalificatie trainer behaald: de site toont het, de beheerder zet de rol om naar trainer.
+- Er is een scherm Activiteiten in de coachplanning: opleiders maken weken, weekenden en de meiopleiding aan en wijzigen ze. Weghalen doet alleen een beheerder.

@@ -7,6 +7,8 @@ import Inloggen from './Inloggen'
 import Overzicht from './Overzicht'
 import Traject from './Traject'
 import Planning from './Planning'
+import { Trainers } from './Trainers'
+import { Cwo5Pagina } from './Cwo5'
 import { Toast } from './onderdelen'
 
 const omgeving = import.meta.env.VITE_OMGEVING ?? 'lokaal'
@@ -70,6 +72,7 @@ const BEWAAR = 'trajectomgeving.weergave'
 function Omgeving({ sessie }: { sessie: Session }) {
   const [ik, setIk] = useState<Ik | null>(null)
   const [modules, setModules] = useState<Module[]>([])
+  const [tModules, setTModules] = useState<Module[]>([])
   const [fout, setFout] = useState('')
   const [weergave, setWeergave] = useState<Weergave | null>(null)
   const route = useRoute()
@@ -82,13 +85,15 @@ function Omgeving({ sessie }: { sessie: Session }) {
       const [p, r, m] = await Promise.all([
         db.from('profielen').select('naam').eq('id', id).single(),
         db.from('rollen').select('rol').eq('profiel_id', id),
-        db.from('modules').select(MODULE_VELDEN).eq('traject_id', 'kader').order('volgorde'),
+        db.from('modules').select(MODULE_VELDEN).in('traject_id', ['kader', 'trainer']).order('volgorde'),
       ])
       const err = p.error || r.error || m.error
       if (err) return setFout('Gegevens ophalen lukte niet: ' + err.message)
       const rollen = (r.data ?? []).map((x) => x.rol as string)
       setIk({ id, naam: p.data.naam, rollen, opleider: rollen.includes('opleider') || rollen.includes('oio') })
-      setModules(sorteerModules((m.data ?? []) as unknown as Module[]))
+      const alle = sorteerModules((m.data ?? []) as unknown as Module[])
+      setModules(alle.filter((x) => x.traject_id === 'kader'))
+      setTModules(alle.filter((x) => x.traject_id === 'trainer'))
       const mogelijk = weergavenVan(rollen)
       let bewaard: string | null = null
       try {
@@ -127,6 +132,9 @@ function Omgeving({ sessie }: { sessie: Session }) {
           </div>
         )}
         <div className="who">
+          {ik && weergave !== 'staf' && weergave !== 'beheer' && (
+            <button className="uit" onClick={() => ga('/cwo5')}>CWO V-logboek</button>
+          )}
           {ik && (
             <>
               <span>{ik.naam}</span>
@@ -143,21 +151,28 @@ function Omgeving({ sessie }: { sessie: Session }) {
         {fout && <p className="melding">{fout}</p>}
         {!ik ? (
           !fout && <p className="muted">Laden…</p>
+        ) : route.scherm === 'cwo5' ? (
+          <Cwo5Pagina ik={ik} weergave={weergave} logboekId={route.logboek} />
+        ) : !weergave && !ik.rollen.length ? (
+          <Cwo5Pagina ik={ik} weergave={null} logboekId={null} />
         ) : !weergave ? (
           <div className="card">
             <h1 style={{ fontSize: 26, marginBottom: 6 }}>Hoi {ik.naam}</h1>
             <p className="muted" style={{ margin: 0 }}>
               {ik.rollen.length
-                ? 'Je rol (' + ik.rollen.map((r) => ROLNAAM[r] ?? r).join(', ') + ') krijgt nog een eigen scherm. Het trainerstraject en CWO V komen in de volgende fase.'
-                : 'Je account heeft nog geen rol. Vraag een beheerder om je een rol te geven.'}
+                ? 'Je rol (' + ik.rollen.map((r) => ROLNAAM[r] ?? r).join(', ') + ') heeft nog geen eigen scherm.'
+                : 'Je account heeft nog geen rol. Volg je het CWO V-traject (doortrainen niveau V)? Dan kun je hier je logboek openen.'}
             </p>
+            <button className="btn" style={{ marginTop: 12 }} onClick={() => ga('/cwo5')}>Naar mijn CWO V-logboek</button>
           </div>
         ) : route.scherm === 'start' ? (
           <Overzicht ik={ik} weergave={weergave} modules={modules} filter={route.filter} />
         ) : route.scherm === 'planning' ? (
           weergave === 'staf' ? <Planning tab={route.tab} modules={modules} /> : <div className="card">De coachplanning is alleen voor opleiders.</div>
+        ) : route.scherm === 'trainers' ? (
+          weergave === 'staf' ? <Trainers modules={tModules} filter={route.filter} /> : <div className="card">Dit overzicht is alleen voor opleiders.</div>
         ) : (
-          <Traject route={route} ik={ik} weergave={weergave} modules={modules} />
+          <Traject route={route} ik={ik} weergave={weergave} modules={modules} tModules={tModules} />
         )}
       </main>
       <Toast />

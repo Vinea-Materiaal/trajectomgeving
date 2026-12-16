@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { supabase } from './lib/supabase'
-import { KADERFUNCTIE, bereik, datum, isOpen, isVoorbij, kortNaam, melding, opsomming, type Activiteit, type Kaderfunctie, type Module } from './lib/data'
+import { KADERFUNCTIE, SOORT, bereik, datum, isMoment, isOpen, isVoorbij, kortNaam, melding, opsomming, type Activiteit, type Kaderfunctie, type Module } from './lib/data'
 import { ga } from './lib/route'
 import { StafTabs } from './Overzicht'
 import RoosterInladen from './Rooster'
+import Activiteiten from './Activiteiten'
 import { toast } from './onderdelen'
 
 type Regel = {
@@ -30,10 +31,11 @@ export default function Planning({ tab, modules }: { tab: string; modules: Modul
   const [bev, setBev] = useState<{ profiel_id: string; module_id: string }[]>([])
   const [fout, setFout] = useState('')
   const [inladen, setInladen] = useState(false)
+  const [locaties, setLocaties] = useState<{ id: string; naam: string }[]>([])
 
   const laden = useCallback(async () => {
     const db = supabase!
-    const a = await db.from('activiteiten').select('id, naam, soort, start, eind, open_tot, seizoen').order('start')
+    const a = await db.from('activiteiten').select('id, naam, soort, start, eind, open_tot, seizoen, vast').order('start')
     if (a.error) return setFout(a.error.message)
     const alle = (a.data ?? []) as Activiteit[]
     const jaren = [...new Set(alle.map((x) => x.seizoen))].sort()
@@ -44,14 +46,15 @@ export default function Planning({ tab, modules }: { tab: string; modules: Modul
     const deze = alle.filter((x) => x.seizoen === sz)
     setActs(deze)
     const ids = deze.map((x) => x.id)
-    const [r, c, b] = await Promise.all([
+    const [r, c, l, b] = await Promise.all([
       ids.length
         ? db.from('inzet').select('id, activiteit_id, locatie_id, persoon_id, functie, kaderfunctie, coach_id, persoon:profielen!inzet_persoon_id_fkey(naam), locaties(naam)').in('activiteit_id', ids)
         : Promise.resolve({ data: [], error: null }),
-      db.from('rollen').select('profiel_id, rol, profielen(naam)').in('rol', ['opleider', 'oio', 'hi']),
+      db.from('rollen').select('profiel_id, rol, profielen(naam)').in('rol', ['opleider', 'oio', 'hi', 'trainer', 'tio']),
+      db.from('locaties').select('id, naam').order('naam'),
       db.from('hi_bevoegdheden').select('profiel_id, module_id').eq('seizoen', sz),
     ])
-    const err = r.error || c.error || b.error
+    const err = r.error || c.error || l.error || b.error
     if (err) return setFout(err.message)
     setFout('')
     setRegels((r.data ?? []) as unknown as Regel[])
@@ -61,6 +64,7 @@ export default function Planning({ tab, modules }: { tab: string; modules: Modul
         .sort((x, y) => x.naam.localeCompare(y.naam)),
     )
     setBev((b.data ?? []) as { profiel_id: string; module_id: string }[])
+    setLocaties((l.data ?? []) as { id: string; naam: string }[])
   }, [seizoen])
 
   useEffect(() => {
@@ -69,10 +73,13 @@ export default function Planning({ tab, modules }: { tab: string; modules: Modul
 
   const opleiders = coaches.filter((c) => c.rol === 'opleider' || c.rol === 'oio')
   const his = [...new Map(coaches.filter((c) => c.rol === 'hi').map((c) => [c.id, c])).values()]
-  const rolVan = (id: string) => {
+  const rolVan = (id: string, traject = 'kader') => {
     const r = coaches.filter((c) => c.id === id).map((c) => c.rol)
-    return r.includes('opleider') ? 'opleider' : r.includes('oio') ? 'OiO' : r.includes('hi') ? 'HI' : ''
+    return r.includes('opleider') ? 'opleider' : r.includes('oio') ? 'OiO' : traject === 'trainer' && r.includes('trainer') ? 'trainer' : r.includes('hi') ? 'HI' : r.includes('trainer') ? 'trainer' : ''
   }
+  const tios = [...new Map(coaches.filter((c) => c.rol === 'tio').map((c) => [c.id, c])).values()]
+  // Begeleiders voor TiO's: opleiders/OiO's, trainers (I4) en HI's
+  const begeleiders = [...new Map(coaches.filter((c) => c.rol !== 'tio').map((c) => [c.id, c])).values()]
   const naamVan = (id: string) => coaches.find((c) => c.id === id)?.naam ?? regels.find((r) => r.persoon_id === id)?.persoon?.naam ?? 'Onbekend'
   const extraVan = (hiId: string) => modules.filter((m) => m.afsluiting === 'go' && bev.some((b) => b.profiel_id === hiId && b.module_id === m.id)).map((m) => m.code)
   const hiTekst = (id: string) => {
@@ -101,7 +108,7 @@ export default function Planning({ tab, modules }: { tab: string; modules: Modul
 
   const tabs = (
     <div className="chips" style={{ margin: '0 0 14px' }}>
-      {[['zomer', 'Zomer · week 1–8'], ['overig', 'Voor- en naseizoen'], ['bev', "Bevoegdheden HI's " + (seizoen ?? '')]].map(([a, b]) => (
+      {[['zomer', 'Zomer · week 1–8'], ['overig', 'Voor- en naseizoen & weekenden'], ['bev', "Bevoegdheden HI's " + (seizoen ?? '')], ['activiteiten', 'Activiteiten']].map(([a, b]) => (
         <button key={a} className={tab === a ? 'on' : ''} onClick={() => ga('/planning/' + a)}>
           {b}
         </button>
@@ -129,10 +136,13 @@ export default function Planning({ tab, modules }: { tab: string; modules: Modul
       {fout && <p className="melding">{fout}</p>}
       <div style={{ marginTop: 14 }}>
         {tabs}
-        {tab === 'bev' ? (
+        {tab === 'activiteiten' ? (
+          <Activiteiten acts={acts} seizoen={seizoen} laden={laden} />
+        ) : tab === 'bev' ? (
           <Bevoegdheden his={his} modules={modules} seizoen={seizoen} bev={bev} hiTekst={hiTekst} laden={laden} />
         ) : tab === 'overig' ? (
-          <Overig acts={acts.filter((a) => a.soort === 'voorseizoen' || a.soort === 'naseizoen')} regels={regels} keuzes={keuzes} kiesCoach={kiesCoach} rolVan={rolVan} hiTekst={hiTekst} />
+          <Overig acts={acts.filter((a) => a.soort === 'voorseizoen' || a.soort === 'naseizoen' || isMoment(a))} regels={regels} keuzes={keuzes} kiesCoach={kiesCoach} rolVan={rolVan} hiTekst={hiTekst}
+            begeleiders={begeleiders} tios={tios} locaties={locaties} laden={laden} />
         ) : (
           <Zomer acts={acts.filter((a) => a.soort === 'zomerweek')} regels={regels} keuzes={keuzes} kiesCoach={kiesCoach} rolVan={rolVan} naamVan={naamVan} />
         )}
@@ -146,7 +156,12 @@ type Gedeeld = {
   regels: Regel[]
   keuzes: (r: Regel) => [string, string][]
   kiesCoach: (r: Regel, coach: string, a: Activiteit) => void
-  rolVan: (id: string) => string
+  rolVan: (id: string, traject?: string) => string
+}
+
+const BEGELEIDT: Record<string, string> = {
+  opleider: 'kan alle modules begeleiden', OiO: 'kan alle modules begeleiden',
+  trainer: 'begeleidt eigen vaardigheid (A) en examineren (D)', HI: 'begeleidt trainingen en opleidingen (B en C)',
 }
 
 function Zomer({ acts, regels, keuzes, kiesCoach, rolVan, naamVan }: Gedeeld & { acts: Activiteit[]; naamVan: (id: string) => string }) {
@@ -246,28 +261,89 @@ function Zomer({ acts, regels, keuzes, kiesCoach, rolVan, naamVan }: Gedeeld & {
   )
 }
 
-function Overig({ acts, regels, keuzes, kiesCoach, rolVan, hiTekst }: Gedeeld & { acts: Activiteit[]; hiTekst: (id: string) => string }) {
+function Overig(p: Gedeeld & {
+  acts: Activiteit[]; hiTekst: (id: string) => string; begeleiders: Persoon[]; tios: Persoon[]; locaties: { id: string; naam: string }[]; laden: () => Promise<void>
+}) {
+  const { acts, regels, keuzes, kiesCoach, rolVan, hiTekst } = p
   const [gekozen, setGekozen] = useState<string>('')
+  const [nieuweTio, setNieuweTio] = useState('')
+  const [locatie, setLocatie] = useState('')
   const cur = acts.find((a) => a.id === gekozen) ?? acts.find((a) => !isVoorbij(a)) ?? acts[0]
-  if (!cur) return <div className="card muted">Nog geen cursistenweken in het voor- of naseizoen voor dit seizoen.</div>
-  const rows = regels.filter((r) => r.functie === 'kader' && r.activiteit_id === cur.id)
+  if (!cur) return <div className="card muted">Nog geen cursistenweken, trainingsweekenden of meiopleiding in dit seizoen. Voeg ze toe onder Activiteiten.</div>
+  const moment = isMoment(cur)
+  const rows = regels.filter((r) => r.functie === (moment ? 'tio' : 'kader') && r.activiteit_id === cur.id)
   const hiVan = (r: Regel) => regels.find((x) => x.functie === 'hi' && x.activiteit_id === r.activiteit_id && x.locatie_id === r.locatie_id)
+  const groep = (soorten: string[]) => acts.filter((a) => soorten.includes(a.soort))
+
+  async function kiesBegeleider(r: Regel, id: string) {
+    const { error } = await supabase!.from('inzet').update({ coach_id: id || null }).eq('id', r.id)
+    if (error) return toast(melding(error))
+    toast('Begeleider voor ' + (r.persoon?.naam ?? 'TiO') + ': ' + (p.begeleiders.find((b) => b.id === id)?.naam ?? 'geen'))
+    p.laden()
+  }
+  async function voegToe() {
+    const loc = locatie || p.locaties.find((l) => l.naam === 'Us Hiem')?.id || p.locaties[0]?.id
+    if (!nieuweTio || !loc) return
+    const { error } = await supabase!.from('inzet').insert({ activiteit_id: cur.id, locatie_id: loc, persoon_id: nieuweTio, functie: 'tio' })
+    if (error) return toast(melding(error))
+    await supabase!.from('deelnames').upsert({ profiel_id: nieuweTio, traject_id: 'trainer' }, { onConflict: 'profiel_id,traject_id', ignoreDuplicates: true })
+    toast((p.tios.find((t) => t.id === nieuweTio)?.naam ?? 'TiO') + ' toegevoegd aan ' + cur.naam)
+    setNieuweTio('')
+    p.laden()
+  }
+
   return (
     <>
       <div className="fld" style={{ maxWidth: 520 }}>
         <span>Activiteit</span>
         <select value={cur.id} onChange={(e) => setGekozen(e.target.value)}>
-          <optgroup label="Kader · cursistenweken voor- en naseizoen">
-            {acts.map((a) => <option key={a.id} value={a.id}>{a.naam} · cursistenweek</option>)}
-          </optgroup>
+          {groep(['voorseizoen', 'naseizoen']).length > 0 && (
+            <optgroup label="Kader · cursistenweken voor- en naseizoen">
+              {groep(['voorseizoen', 'naseizoen']).map((a) => <option key={a.id} value={a.id}>{a.naam} · cursistenweek</option>)}
+            </optgroup>
+          )}
+          {groep(['trainingsweekend', 'meiopleiding']).length > 0 && (
+            <optgroup label="Trainers · trainingsweekenden en meiopleiding">
+              {groep(['trainingsweekend', 'meiopleiding']).map((a) => <option key={a.id} value={a.id}>{a.naam}</option>)}
+            </optgroup>
+          )}
         </select>
       </div>
       <div className="muted small" style={{ margin: '-4px 0 10px' }}>
-        {bereik(cur)} · {cur.soort === 'voorseizoen' ? 'voorseizoen' : 'naseizoen'} · kader dat draait volgens het rooster
+        {bereik(cur)} · {SOORT[cur.soort]?.toLowerCase()}
+        {cur.vast === false ? ' · nog niet vast' : ''}
+        {cur.soort === 'meiopleiding' ? ' · alleen module B, C en D (geen eigen training)' : ''}
+        {moment ? '' : ' · kader dat draait volgens het rooster'}
       </div>
+      {moment && (
+        <div className="lock" style={{ margin: '0 0 12px' }}>
+          Eén begeleider per TiO, passend bij de module: een trainer (I4, ook examinator) voor A en D, een HI voor B en C; een opleider kan alles.
+        </div>
+      )}
       <div className="rows">
         {rows.map((r) => {
           const h = hiVan(r)
+          if (moment) {
+            const rol = r.coach_id ? rolVan(r.coach_id, 'trainer') : ''
+            return (
+              <div key={r.id} className="row" style={{ gridTemplateColumns: 'minmax(150px,1fr) minmax(120px,.7fr) minmax(220px,1.3fr) minmax(150px,1fr)' }}>
+                <div>
+                  <b>{r.persoon?.naam ?? 'Onbekend'}</b>
+                  <div className="muted small">TiO</div>
+                </div>
+                <div className="small muted">{r.locaties.naam}</div>
+                <div>
+                  <select value={r.coach_id ?? ''} disabled={isVoorbij(cur)} onChange={(e) => kiesBegeleider(r, e.target.value)}>
+                    <option value="">– geen begeleider –</option>
+                    {p.begeleiders.filter((b) => b.id !== r.persoon_id).map((b) => (
+                      <option key={b.id} value={b.id}>{b.naam} ({rolVan(b.id, 'trainer')})</option>
+                    ))}
+                  </select>
+                </div>
+                <div className="small">{r.coach_id ? <span className="muted">{BEGELEIDT[rol] ?? ''}</span> : <span className="pill p-busy">begeleider nodig</span>}</div>
+              </div>
+            )
+          }
           return (
             <div key={r.id} className="row" style={{ gridTemplateColumns: 'minmax(150px,1fr) minmax(140px,.8fr) minmax(200px,1.2fr) minmax(150px,1fr)' }}>
               <div>
@@ -296,9 +372,25 @@ function Overig({ acts, regels, keuzes, kiesCoach, rolVan, hiTekst }: Gedeeld & 
             </div>
           )
         })}
-        {!rows.length && <div className="card muted">Geen kader ingeroosterd.</div>}
+        {!rows.length && <div className="card muted">{moment ? 'Nog geen TiO ingepland voor dit moment.' : 'Geen kader ingeroosterd.'}</div>}
       </div>
-      <p className="muted small">Trainingsweekenden en de meiopleiding (trainers) komen erbij in fase 2.</p>
+      {moment && !isVoorbij(cur) && (
+        <div className="card" style={{ marginTop: 12 }}>
+          <div style={{ fontWeight: 600, marginBottom: 6 }}>TiO toevoegen aan {cur.naam}</div>
+          <div className="inl" style={{ margin: 0, flexWrap: 'wrap' }}>
+            <select value={nieuweTio} onChange={(e) => setNieuweTio(e.target.value)} style={{ flex: '1 1 200px' }}>
+              <option value="">Kies een TiO…</option>
+              {p.tios.filter((t) => !rows.some((r) => r.persoon_id === t.id)).map((t) => <option key={t.id} value={t.id}>{t.naam}</option>)}
+            </select>
+            <select value={locatie} onChange={(e) => setLocatie(e.target.value)} style={{ flex: '0 1 180px' }} aria-label="Locatie">
+              <option value="">Us Hiem</option>
+              {p.locaties.filter((l) => l.naam !== 'Us Hiem').map((l) => <option key={l.id} value={l.id}>{l.naam}</option>)}
+            </select>
+            <button className="btn sm" disabled={!nieuweTio} onClick={voegToe}>Toevoegen</button>
+          </div>
+          <div className="muted small" style={{ marginTop: 6 }}>Je kunt TiO's ook inladen via het rooster (CSV) met functie <i>tio</i>.</div>
+        </div>
+      )}
     </>
   )
 }

@@ -27,7 +27,7 @@ export type B4 = {
 export type Regel = { op: string; soort: string; wie: string; tekst: string; mijlpaal: boolean; bewerkt: boolean; opmerking_id: string | null; eigen: boolean }
 
 export type TrajectData = {
-  deelname: { id: string; profiel_id: string; naam: string }
+  deelname: { id: string; profiel_id: string; naam: string; traject: 'kader' | 'trainer' }
   stand: Map<string, Stand>
   mijlpalen: Mijlpaal[]
   weken: Week[] // nieuwste eerst
@@ -44,15 +44,16 @@ export function useTraject(deelnameId: string) {
   const laden = useCallback(async () => {
     const db = supabase
     if (!db) return
-    const d = await db.from('deelnames').select('id, profiel_id, profielen(naam)').eq('id', deelnameId).maybeSingle()
+    const d = await db.from('deelnames').select('id, profiel_id, traject_id, profielen(naam)').eq('id', deelnameId).maybeSingle()
     if (d.error) return setFout(d.error.message)
     if (!d.data) return setData(null)
-    const dn = d.data as unknown as { id: string; profiel_id: string; profielen: { naam: string } | null }
+    const dn = d.data as unknown as { id: string; profiel_id: string; traject_id: 'kader' | 'trainer'; profielen: { naam: string } | null }
+    const functie = dn.traject_id === 'trainer' ? 'tio' : 'kader'
 
     const [s, m, w, g, b, t] = await Promise.all([
       db.from('clusterstand').select('cluster_id, stand').eq('deelname_id', dn.id),
       db.from('mijlpalen').select('id, module_id, soort, op, toelichting, door_p:profielen!mijlpalen_door_fkey(naam)').eq('deelname_id', dn.id).is('ingetrokken_op', null),
-      db.from('inzet').select(INZET_VELDEN).eq('persoon_id', dn.profiel_id).eq('functie', 'kader'),
+      db.from('inzet').select(INZET_VELDEN).eq('persoon_id', dn.profiel_id).eq('functie', functie),
       db.from('go_aanvragen').select('module_id').eq('deelname_id', dn.id).eq('status', 'open'),
       db.from('b4_traject')
         .select('aangemeld_op, start_go_op, start:profielen!b4_traject_start_go_door_fkey(naam), stappen:b4_stappen(stap, afgetekend_op, door:profielen!b4_stappen_afgetekend_door_fkey(naam))')
@@ -103,7 +104,7 @@ export function useTraject(deelnameId: string) {
 
     setFout('')
     setData({
-      deelname: { id: dn.id, profiel_id: dn.profiel_id, naam: dn.profielen?.naam ?? 'Onbekend' },
+      deelname: { id: dn.id, profiel_id: dn.profiel_id, naam: dn.profielen?.naam ?? 'Onbekend', traject: dn.traject_id },
       stand: new Map((s.data ?? []).map((x) => [x.cluster_id as string, x.stand as Stand])),
       mijlpalen: (m.data ?? []) as unknown as Mijlpaal[],
       weken,

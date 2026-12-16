@@ -20,6 +20,7 @@ export default function WeekScherm({ week: w, data, ik, weergave, modules, laden
   const staf = weergave === 'staf'
   const edit = w.open && !w.afgesloten
   const magKiezen = edit && (zelf || coach)
+  const tr = data.deelname.traject === 'trainer'
 
   const ladenLog = useCallback(async () => {
     const { data: l, error } = await supabase!
@@ -60,11 +61,11 @@ export default function WeekScherm({ week: w, data, ik, weergave, modules, laden
     )
   }
 
-  const coachIsHI = !!w.coach_id && coachRol(data.rollen.get(w.coach_id)) === 'HI'
+  const coachIsHI = !tr && !!w.coach_id && coachRol(data.rollen.get(w.coach_id)) === 'HI'
 
   return (
     <div>
-      <button className="link" onClick={terug}>‹ Alle weken</button>
+      <button className="link" onClick={terug}>‹ {tr ? 'Alle opleidingsmomenten' : 'Alle weken'}</button>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginTop: 4 }}>
         <div>
           <h2 style={{ fontSize: 24 }}>
@@ -74,13 +75,13 @@ export default function WeekScherm({ week: w, data, ik, weergave, modules, laden
         </div>
         <WeekPil w={w} />
       </div>
-      <CoachBlok week={w} rollen={data.rollen} modules={modules} bevoegd={bevoegd} titel={zelf ? undefined : 'Coach deze week'} />
+      <CoachBlok week={w} rollen={data.rollen} modules={modules} bevoegd={bevoegd} titel={zelf ? undefined : tr ? 'Begeleider' : 'Coach deze week'} traject={data.deelname.traject} />
       <div className="steps">
         {(
           [
-            ['begin', 'Begin'],
-            ['tijdens', 'Dagelijks gesprek'],
-            ['eind', 'Eindgesprek'],
+            ['begin', tr ? 'Bij de start' : 'Begin'],
+            ['tijdens', tr ? 'Tijdens het werken' : 'Dagelijks gesprek'],
+            ['eind', tr ? 'Na afloop' : 'Eindgesprek'],
           ] as [Stap, string][]
         ).map(([a, b]) => (
           <button key={a} className={stap === a ? 'on' : ''} onClick={() => setStap(a)}>
@@ -90,12 +91,12 @@ export default function WeekScherm({ week: w, data, ik, weergave, modules, laden
       </div>
 
       {stap === 'begin' && (
-        <Begin w={w} data={data} modules={modules} bevoegd={bevoegd} magKiezen={magKiezen} edit={edit} coachIsHI={coachIsHI} kop={kop} laden={laden} />
+        <Begin w={w} data={data} modules={modules} bevoegd={bevoegd} magKiezen={magKiezen} edit={edit} coachIsHI={coachIsHI} kop={kop} laden={laden} tr={tr} />
       )}
       {stap === 'tijdens' && (
-        <Tijdens w={w} data={data} ik={ik} modules={modules} logs={logs} magSchrijven={(edit && (zelf || coach)) || staf} laden={ladenLog} />
+        <Tijdens w={w} data={data} ik={ik} modules={modules} logs={logs} magSchrijven={(edit && (zelf || coach)) || staf} laden={ladenLog} tr={tr} />
       )}
-      {stap === 'eind' && <Eind w={w} data={data} ik={ik} staf={staf} edit={edit} kop={kop} laden={laden} />}
+      {stap === 'eind' && <Eind w={w} data={data} ik={ik} staf={staf} edit={edit} kop={kop} laden={laden} tr={tr} />}
     </div>
   )
 }
@@ -105,16 +106,25 @@ export default function WeekScherm({ week: w, data, ik, weergave, modules, laden
 // ---------------------------------------------------------------------
 function Begin(p: {
   w: Week; data: TrajectData; modules: Module[]; bevoegd: Set<string> | null; magKiezen: boolean; edit: boolean; coachIsHI: boolean
-  kop: (f: Focus, weg?: boolean) => ReactElement; laden: () => Promise<void>
+  kop: (f: Focus, weg?: boolean) => ReactElement; laden: () => Promise<void>; tr: boolean
 }) {
   const { w } = p
   const [kies, setKies] = useState(false)
+  const rol = p.w.coach_id ? coachRol(p.data.rollen.get(p.w.coach_id), 'trainer') : ''
   return (
     <>
-      <p className="muted small">
-        Aan het begin van de week kies je samen met je coach één tot drie clusters als focus.
-        {p.coachIsHI ? ' Je coach is HI, dus de focus ligt deze week op de organisatiefase (module A of B), plus wat de opleiders je coach dit seizoen extra toevertrouwen.' : ''}
-      </p>
+      {p.tr ? (
+        <p className="muted small">
+          Bij de start bepaal je met je begeleider waar je staat en kies je één tot drie onderdelen.
+          {rol && rol !== 'opleider' && rol !== 'OiO' ? ' Je begeleider is ' + rol + ', dus je kiest uit de modules die hij of zij begeleidt.' : ''}
+          {w.activiteiten.soort === 'meiopleiding' ? ' In de meiopleiding werk je alleen aan B, C en D: geen eigen training.' : ''}
+        </p>
+      ) : (
+        <p className="muted small">
+          Aan het begin van de week kies je samen met je coach één tot drie clusters als focus.
+          {p.coachIsHI ? ' Je coach is HI, dus de focus ligt deze week op de organisatiefase (module A of B), plus wat de opleiders je coach dit seizoen extra toevertrouwen.' : ''}
+        </p>
+      )}
       {w.focus.map((f) => {
         const c = clusterVan(p.modules, f.cluster_id)
         return (
@@ -139,14 +149,14 @@ function Begin(p: {
           <div className="lock">Drie focusclusters is het maximum voor één week.</div>
         )
       ) : p.edit ? (
-        <div className="lock">Het kaderlid en de coach kiezen de focus.</div>
+        <div className="lock">{p.tr ? 'De TiO en de begeleider kiezen de focus.' : 'Het kaderlid en de coach kiezen de focus.'}</div>
       ) : null}
       {kies && <Kiezen {...p} sluit={() => setKies(false)} />}
     </>
   )
 }
 
-function Kiezen(p: { w: Week; data: TrajectData; modules: Module[]; bevoegd: Set<string> | null; coachIsHI: boolean; laden: () => Promise<void>; sluit: () => void }) {
+function Kiezen(p: { w: Week; data: TrajectData; modules: Module[]; bevoegd: Set<string> | null; coachIsHI: boolean; laden: () => Promise<void>; sluit: () => void; tr: boolean }) {
   const { w, data } = p
   const [gekozen, setGekozen] = useState<string[]>([])
   const [bezig, setBezig] = useState(false)
@@ -197,7 +207,8 @@ function Kiezen(p: { w: Week; data: TrajectData; modules: Module[]; bevoegd: Set
   return (
     <Venster titel="Focus kiezen voor deze week" ok="Toevoegen" bezig={bezig} opOk={toevoegen} sluit={p.sluit}>
       <p className="muted small" style={{ marginTop: 0 }}>
-        Kies samen met je coach ({coachNaam}) één tot drie clusters. Je kunt er nog {ruimte} kiezen.
+        Kies samen met je {p.tr ? 'begeleider' : 'coach'} ({coachNaam}) één tot drie clusters. Je kunt er nog {ruimte} kiezen.
+        {p.tr ? ' Je ziet de modules die deze begeleider begeleidt.' : ''}
       </p>
       <div className="pick">
         {bezigMet.length > 0 && (
@@ -231,13 +242,14 @@ function Kiezen(p: { w: Week; data: TrajectData; modules: Module[]; bevoegd: Set
 // ---------------------------------------------------------------------
 // Tijdens: dagelijks gesprek
 // ---------------------------------------------------------------------
-function Tijdens(p: { w: Week; data: TrajectData; ik: Ik; modules: Module[]; logs: Log[]; magSchrijven: boolean; laden: () => Promise<void> }) {
+function Tijdens(p: { w: Week; data: TrajectData; ik: Ik; modules: Module[]; logs: Log[]; magSchrijven: boolean; laden: () => Promise<void>; tr: boolean }) {
   const { w } = p
   const [cluster, setCluster] = useState(w.focus[0]?.cluster_id ?? '')
   const [tekst, setTekst] = useState('')
   const [bewerk, setBewerk] = useState<{ id: string; tekst: string } | null>(null)
 
-  const rolVan = (id: string) => (id === w.persoon_id ? 'kaderlid' : coachRol(p.data.rollen.get(id)) || (id === w.coach_id ? 'coach' : ''))
+  const rolVan = (id: string) =>
+    id === w.persoon_id ? (p.tr ? 'TiO' : 'kaderlid') : coachRol(p.data.rollen.get(id), p.data.deelname.traject) || (id === w.coach_id ? (p.tr ? 'begeleider' : 'coach') : '')
 
   async function plaats() {
     if (!tekst.trim()) return
@@ -257,10 +269,14 @@ function Tijdens(p: { w: Week; data: TrajectData; ik: Ik; modules: Module[]; log
 
   return (
     <>
-      <p className="muted small">
-        Elke dag een kort gesprek met je coach: wat ging goed, wat pak je morgen op? Zet het hier in een paar zinnen neer. Anderen, zoals de HI, plaatsen
-        een opmerking op de tijdlijn.
-      </p>
+      {p.tr ? (
+        <p className="muted small">Tijdens het werken verzamel je observaties en feedback. Leg ze hier kort vast.</p>
+      ) : (
+        <p className="muted small">
+          Elke dag een kort gesprek met je coach: wat ging goed, wat pak je morgen op? Zet het hier in een paar zinnen neer. Anderen, zoals de HI,
+          plaatsen een opmerking op de tijdlijn.
+        </p>
+      )}
       {p.magSchrijven && (
         <div className="card" style={{ marginBottom: 12 }}>
           <div className="inl" style={{ margin: 0, flexWrap: 'wrap' }}>
@@ -279,7 +295,7 @@ function Tijdens(p: { w: Week; data: TrajectData; ik: Ik; modules: Module[]; log
               value={tekst}
               onChange={(e) => setTekst(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && plaats()}
-              placeholder="Kort verslag van het gesprek van vandaag…"
+              placeholder={p.tr ? 'Observatie of feedback…' : 'Kort verslag van het gesprek van vandaag…'}
               style={{ flex: '1 1 240px' }}
             />
             <button className="btn sm" onClick={plaats} disabled={!tekst.trim()}>Plaats</button>
@@ -321,7 +337,7 @@ function Tijdens(p: { w: Week; data: TrajectData; ik: Ik; modules: Module[]; log
           </div>
         )
       })}
-      {!p.logs.length && <p className="muted">Nog geen gesprekken vastgelegd.</p>}
+      {!p.logs.length && <p className="muted">{p.tr ? 'Nog niets vastgelegd.' : 'Nog geen gesprekken vastgelegd.'}</p>}
     </>
   )
 }
@@ -331,25 +347,32 @@ function Tijdens(p: { w: Week; data: TrajectData; ik: Ik; modules: Module[]; log
 // ---------------------------------------------------------------------
 const NAAM: Record<Stand, string> = { nog_niet: 'Nog niet', mee_bezig: 'Mee bezig', beheerst: 'Beheerst' }
 
-function Eind(p: { w: Week; data: TrajectData; ik: Ik; staf: boolean; edit: boolean; kop: (f: Focus) => ReactElement; laden: () => Promise<void> }) {
+function Eind(p: { w: Week; data: TrajectData; ik: Ik; staf: boolean; edit: boolean; kop: (f: Focus) => ReactElement; laden: () => Promise<void>; tr: boolean }) {
   const { w } = p
   const zelf = w.persoon_id === p.ik.id
   const coach = w.coach_id === p.ik.id
   return (
     <>
-      <p className="muted small">
-        <b>Stap 1:</b> het kaderlid vult per focuscluster zelf in of het beheerst is of nog bezig, met een korte reflectie. <b>Stap 2:</b> in het
-        eindgesprek bevestigt de coach of past het aan. Zijn alle clusters bevestigd, dan sluit de week.
-      </p>
+      {p.tr ? (
+        <p className="muted small">
+          <b>Na afloop:</b> de TiO beoordeelt zichzelf per focuscluster, de begeleider bevestigt of past aan. Zijn alle clusters bevestigd, dan sluit het
+          moment.
+        </p>
+      ) : (
+        <p className="muted small">
+          <b>Stap 1:</b> het kaderlid vult per focuscluster zelf in of het beheerst is of nog bezig, met een korte reflectie. <b>Stap 2:</b> in het
+          eindgesprek bevestigt de coach of past het aan. Zijn alle clusters bevestigd, dan sluit de week.
+        </p>
+      )}
       {w.focus.map((f) => (
-        <EindCluster key={f.id} f={f} w={w} zelf={zelf} coach={coach} staf={p.staf} edit={p.edit} kop={p.kop} laden={p.laden} />
+        <EindCluster key={f.id} f={f} w={w} zelf={zelf} coach={coach} staf={p.staf} edit={p.edit} kop={p.kop} laden={p.laden} tr={p.tr} />
       ))}
       {!w.focus.length && <p className="muted">Nog geen focus gekozen.</p>}
     </>
   )
 }
 
-function EindCluster(p: { f: Focus; w: Week; zelf: boolean; coach: boolean; staf: boolean; edit: boolean; kop: (f: Focus) => ReactElement; laden: () => Promise<void> }) {
+function EindCluster(p: { f: Focus; w: Week; zelf: boolean; coach: boolean; staf: boolean; edit: boolean; kop: (f: Focus) => ReactElement; laden: () => Promise<void>; tr: boolean }) {
   const { f, w } = p
   const [reflectie, setReflectie] = useState(f.zelf_toelichting ?? '')
   const [opm, setOpm] = useState('')
@@ -368,7 +391,7 @@ function EindCluster(p: { f: Focus; w: Week; zelf: boolean; coach: boolean; staf
     setBezig(false)
     if (error) return toast(melding(error))
     const rest = w.focus.filter((x) => x.id !== f.id && !x.bevestigd_op).length
-    toast(rest ? 'Bevestigd' : 'Alle clusters bevestigd, week afgesloten')
+    toast(rest ? 'Bevestigd' : 'Alle clusters bevestigd, ' + (p.tr ? 'moment' : 'week') + ' afgesloten')
     p.laden()
   }
 
@@ -376,17 +399,17 @@ function EindCluster(p: { f: Focus; w: Week; zelf: boolean; coach: boolean; staf
   if (f.bevestigd_stand)
     bev = (
       <div className={'res ' + (f.bevestigd_stand === 'beheerst' ? 'done' : 'busy')}>
-        <b>{NAAM[f.bevestigd_stand]}</b> · bevestigd door {f.door?.naam ?? 'de coach'}
+        <b>{NAAM[f.bevestigd_stand]}</b> · bevestigd door {f.door?.naam ?? (p.tr ? 'de begeleider' : 'de coach')}
         {f.bevestigd_stand !== f.zelf_stand ? ' (aangepast)' : ''}
         {f.bevestigd_toelichting && <div style={{ marginTop: 3 }}>{f.bevestigd_toelichting}</div>}
       </div>
     )
-  else if (!f.zelf_stand) bev = <div className="lock">Wacht op de zelfbeoordeling van het kaderlid.</div>
+  else if (!f.zelf_stand) bev = <div className="lock">Wacht op de zelfbeoordeling van {p.tr ? 'de TiO' : 'het kaderlid'}.</div>
   else if (ikBevestig) {
     const ander: Stand = f.zelf_stand === 'beheerst' ? 'mee_bezig' : 'beheerst'
     bev = (
       <div className="conf">
-        <div className="small" style={{ fontWeight: 600, marginBottom: 6 }}>{p.coach ? 'Jij bent coach: bevestigen?' : 'Als opleider bevestigen?'}</div>
+        <div className="small" style={{ fontWeight: 600, marginBottom: 6 }}>{p.coach ? (p.tr ? 'Jij bent begeleider: bevestigen?' : 'Jij bent coach: bevestigen?') : 'Als opleider bevestigen?'}</div>
         <input value={opm} onChange={(e) => setOpm(e.target.value)} placeholder="Opmerking (optioneel)" />
         <div className="inl">
           <button className="btn sm" disabled={bezig} onClick={() => bevestig(f.zelf_stand!)}>Akkoord: {STAND[f.zelf_stand]}</button>
@@ -394,13 +417,13 @@ function EindCluster(p: { f: Focus; w: Week; zelf: boolean; coach: boolean; staf
         </div>
       </div>
     )
-  } else bev = <div className="lock">Ter bevestiging bij coach {w.coach?.naam ?? '(nog niet toegewezen)'}.</div>
+  } else bev = <div className="lock">Ter bevestiging bij {p.tr ? '' : 'coach '}{w.coach?.naam ?? '(nog niet toegewezen)'}.</div>
 
   return (
     <div className="it">
       {p.kop(f)}
       <div style={{ marginLeft: 34 }}>
-        <div className="small muted" style={{ marginTop: 8 }}>Zelfbeoordeling{p.zelf ? '' : ' van het kaderlid'}</div>
+        <div className="small muted" style={{ marginTop: 8 }}>Zelfbeoordeling{p.zelf ? '' : p.tr ? ' van de TiO' : ' van het kaderlid'}</div>
         <div className="seg">
           <button className={'sd' + (f.zelf_stand === 'beheerst' ? ' on' : '')} disabled={!ikVulIn} onClick={() => zelfbeoordeling('beheerst', reflectie)}>
             ✓ Beheerst
@@ -423,7 +446,7 @@ function EindCluster(p: { f: Focus; w: Week; zelf: boolean; coach: boolean; staf
         ) : (
           f.zelf_toelichting && (
             <div className="note">
-              <div className="w">reflectie kaderlid</div>
+              <div className="w">reflectie {p.tr ? 'TiO' : 'kaderlid'}</div>
               {f.zelf_toelichting}
             </div>
           )
