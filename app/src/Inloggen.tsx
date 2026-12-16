@@ -17,7 +17,7 @@ export default function Inloggen({ testomgeving }: { testomgeving: boolean }) {
     setMelding(null)
     const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password: wachtwoord })
     setBezig(false)
-    if (error) setMelding({ soort: 'fout', tekst: 'Inloggen lukt niet. Controleer je e-mailadres en wachtwoord.' })
+    if (error) setMelding({ soort: 'fout', tekst: 'Inloggen lukt niet. Controleer je e-mailadres en wachtwoord. (Melding van Supabase: ' + error.message + ')' })
   }
 
   async function metLink(e: FormEvent) {
