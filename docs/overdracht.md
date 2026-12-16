@@ -3,7 +3,7 @@
 Voor wie (mens of Claude) verder bouwt. Lees eerst `CLAUDE.md`, `README.md`, `docs/afspraken.md` en `docs/datamodel.md`.
 
 ## Waar we staan
-- Fase 1 (kadertraject) en fase 2 (trainerstraject, TiO, CWO V) zijn gebouwd volgens demo v0.9. De versie van vóór de feedbackronde staat onder de Git-tag `voor-feedbackronde`.
+- Fase 1 (kadertraject) en fase 2 (trainerstraject, TiO, CWO V) zijn gebouwd volgens demo v0.9. De versie van vóór de feedbackronde staat onder de Git-tak `voor-feedbackronde`.
 - **Feedbackronde opleiders (16 december 2026) verwerkt in datamodel v2** (migratie `20261217090000_v2_ombouw.sql`): geen coachplanning, rooster, bevoegdheden of vaste weekcyclus meer; rechten per functie opgeteld; registraties met datum en automatisch activiteitenlabel; clusterstand met bevestiging; één bron voor de modulestatus; begeleidingsoverzicht voor opleiders; CWO V heet CWO C. Demo v0.9 is daarmee niet meer leidend voor de werking, wel nog voor het uiterlijk.
 - Tests: `supabase/tests/rechten_v2.test.sql` en `cwo_c.test.sql` (110 pgTAP-tests).
 

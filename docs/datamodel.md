@@ -1,6 +1,6 @@
 # Datamodel en rechten (versie 2, 17 december 2026)
 
-Akkoord van Tobias op 16 december 2026, na de feedbackronde van de opleiders. Migratie: `supabase/migrations/20261217090000_v2_ombouw.sql`. Versie 1 (met coachplanning en weken) staat in de Git-geschiedenis, tag `voor-feedbackronde`.
+Akkoord van Tobias op 16 december 2026, na de feedbackronde van de opleiders. Migratie: `supabase/migrations/20261217090000_v2_ombouw.sql`. Versie 1 (met coachplanning en weken) staat in de Git-geschiedenis, tak `voor-feedbackronde`.
 
 ## Kern
 - Alles hangt aan het **traject (deelname) plus een datum**, niet meer aan een week met een coach.
