@@ -51,7 +51,12 @@ Alle wachtwoorden staan in Tobias' wachtwoordmanager, nooit in de chat of de rep
 | tobias.verspeek+opleider@gmail.com | Laurens Mol | opleider |
 | tobias.verspeek+beheerder@gmail.com | Merel Kok | beheerder |
 
-Voor nieuwe rollen (TiO, trainer) maakt Tobias nieuwe accounts aan in Supabase, en breiden we het testscript uit.
+### Volgorde van de testprofielen (afspraak 16 december 2026)
+1. **Eerst** wordt het kadertraject helemaal afgebouwd met deze zes profielen, inclusief het uiterlijk van de demo. Er komen in deze fase geen nieuwe profielen bij.
+2. **Is die set klaar,** dan meldt Claude dat en geeft aan welke extra testprofielen nodig zijn voor de volgende fase. Denk aan een TiO, een trainer (I4), een OiO en eventueel een CWO V-deelnemer die geen TiO is. Bij elk profiel staat het voorgestelde e-mailadres (`tobias.verspeek+…@gmail.com`) en de rol.
+3. **Tobias maakt die accounts aan** in Supabase: Create new user, met Auto Confirm User aan. Claude breidt `supabase/testdata/testproject.sql` uit en bouwt dan het trainerstraject, CWO V en het HI-traject.
+
+Claude maakt nooit zelf accounts aan en ziet nooit wachtwoorden.
 
 ## Werkwijze en valkuilen
 - **Database bijwerken:** migratie toevoegen en pushen. Daarna de workflow "Database bijwerken (testproject)" starten (`gh workflow run database-test.yml`). Die zet alleen het testproject bij.
