@@ -103,7 +103,7 @@ begin
   join public.clusters c on c.module_id = m.id and c.volgorde = v.nr;
 
   -- 6. Daan: in de eerdere week module A afgerond door Joris, B1 beheerst (bevestigd door Emma),
-  --    go-gesprek voor C gevraagd, module E vrijgegeven met stap 1 afgetekend
+  --    C helemaal beheerst en go-gesprek gevraagd, module E vrijgegeven met stap 1 afgetekend
   insert into public.registraties (deelname_id, soort, label, datum, tekst, auteur_id) values
     (d2, 'gesprek', 'eind', current_date - 15, 'Eindgesprek: de organisatiefase als zeilcoach staat. Volgende stap: schipper.', h1),
     (d2, 'gesprek', 'tussen', current_date - 1, 'Daan vroeg om feedback op het aansturen van de kampstaf bij de avondactiviteit.', h2);
@@ -115,6 +115,13 @@ begin
   insert into public.voortgang (deelname_id, cluster_id, van, naar, bevestigd, toelichting, datum, door)
   select d2, c.id, null, 'beheerst', true, 'Zelfstandig de dagplanning gemaakt en bijgestuurd.', current_date - 1, h2
   from public.clusters c join public.modules m on m.id = c.module_id where m.traject_id = 'kader' and m.code = 'B' and c.volgorde = 1;
+  -- Go-gesprek voor C: kan pas als alle clusters van C beheerst en bevestigd zijn
+  insert into public.clusterstand (deelname_id, cluster_id, stand, gewijzigd_door, bevestigd_door, bevestigd_op, bevestigd_toelichting)
+  select d2, c.id, 'beheerst', h2, h2, now() - interval '1 day', 'Gesprekken met de instructeurs zelfstandig gevoerd.'
+  from public.clusters c join public.modules m on m.id = c.module_id where m.traject_id = 'kader' and m.code = 'C';
+  insert into public.voortgang (deelname_id, cluster_id, van, naar, bevestigd, toelichting, datum, door)
+  select d2, c.id, null, 'beheerst', true, 'Gesprekken met de instructeurs zelfstandig gevoerd.', current_date - 1, h2
+  from public.clusters c join public.modules m on m.id = c.module_id where m.traject_id = 'kader' and m.code = 'C';
   insert into public.go_aanvragen (deelname_id, module_id)
   select d2, id from public.modules where traject_id = 'kader' and code = 'C';
   insert into public.b4_traject (deelname_id, vrijgegeven_door, vrijgegeven_op) values (d2, op, now() - interval '30 days');

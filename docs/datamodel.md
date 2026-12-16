@@ -58,4 +58,12 @@ Namen: stafleden (HI, trainer, opleider, OiO) kent iedereen; deelnemers alleen w
 | `open_cwo5_logboek(profiel?, opleider?)`, `zet_cwo5_opleider`, `bewaar_dagdeel`, `verwijder_dagdeel`, `teken_dagdeel_af(dagdeel, opmerking?)`, `trek_aftekening_in`, `cwo5_stap`, `registreer_extern`, `cwo5_tijdlijn` | CWO C-logboek. |
 
 ## Testen
-`supabase test db` draait de tests in `supabase/tests/` (`rechten_v2`, `cwo_c`: 110 tests). Dat gebeurt ook automatisch in GitHub bij elke wijziging (workflow "Controle").
+`supabase test db` draait de tests in `supabase/tests/` (`rechten_v2`, `cwo_c`: 119 tests). Dat gebeurt ook automatisch in GitHub bij elke wijziging (workflow "Controle").
+
+## Feedbackronde 2 (17 december 2026)
+Migratie `20261217100000_feedback_ronde_2.sql`.
+- De go op C en D hoort bij het **afronden** (PvB). Een kaderlid vraagt een go-gesprek pas aan als **alle clusters van de module op "beheerst" staan en bevestigd zijn** (trigger `check_go_aanvraag`, actie `go_aanvragen` in `module_status`). Een opleider kan de go ook direct geven. Tijdlijn: "Module C afgerond met go voor PvB 4.4."
+- CWO C: de verantwoordelijk opleider hoeft pas bij het akkoord op de 36 uur intern (de stap vóór de go op de externe uren): `cwo5_stap(logboek, 'intern', opleider)`. Bij het openen kies je geen opleider meer.
+- Eén CWO C-traject tegelijk per persoon (geen wijziging). Voor een trainer heet het "CWO C-traject openen voor een nieuwe sectie".
+- In het overzicht: teller en filter "dagdelen af te tekenen" en per persoon "n dagdeel wacht op jou".
+- Weghalen (registratie, dagdeel) vraagt om bevestiging: "Weet je zeker dat je dit wilt verwijderen? Let op: deze actie kan niet ongedaan worden gemaakt."

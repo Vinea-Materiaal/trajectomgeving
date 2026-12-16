@@ -6,7 +6,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(78);
+select plan(86);
 
 -- ---------------------------------------------------------------------
 -- Testgegevens
@@ -118,6 +118,19 @@ select throws_ok($$ select public.bevestig_stand(pg_temp.d('sanne'), array[pg_te
 select throws_ok($$ select public.sluit_module_af(pg_temp.d('sanne'), pg_temp.m('kader', 'A')) $$, 'P0001', null, 'Kaderlid rondt zelf niet af');
 select throws_ok($$ select public.zet_stand(pg_temp.d('sanne'), array[pg_temp.c('kader', 'E', 1)], 'mee_bezig') $$, 'P0001', null,
                  'Module E werkt met stappen, niet met clusters');
+select ok((select not ('go_aanvragen' = any(acties)) from public.module_status(pg_temp.d('sanne')) where code = 'C'),
+          'Zolang niet alles beheerst is, staat er geen knop go-gesprek');
+select throws_ok($$ insert into public.go_aanvragen (deelname_id, module_id) values (pg_temp.d('sanne'), pg_temp.m('kader', 'C')) $$,
+                 'P0001', null, 'Een go-gesprek kan pas als alle clusters beheerst zijn');
+select lives_ok($$ select public.zet_stand(pg_temp.d('sanne'), array(select id from cl where traject_id = 'kader' and code = 'C'), 'beheerst') $$,
+                'Kaderlid zet zelf alle clusters van C op "beheerst"');
+select throws_ok($$ insert into public.go_aanvragen (deelname_id, module_id) values (pg_temp.d('sanne'), pg_temp.m('kader', 'C')) $$,
+                 'P0001', null, 'Zelf op "beheerst" gezet is niet genoeg: het moet bevestigd zijn');
+select pg_temp.als('00000000-0000-0000-0000-000000000003');
+select lives_ok($$ select public.bevestig_stand(pg_temp.d('sanne'), array(select id from cl where traject_id = 'kader' and code = 'C'), 'Gesprekken goed gevoerd.') $$,
+                'HI bevestigt alle clusters van C');
+select pg_temp.als('00000000-0000-0000-0000-000000000001');
+select ok((select 'go_aanvragen' = any(acties) from public.module_status(pg_temp.d('sanne')) where code = 'C'), 'Nu staat de knop go-gesprek er');
 select lives_ok($$ insert into public.go_aanvragen (deelname_id, module_id) values (pg_temp.d('sanne'), pg_temp.m('kader', 'C')) $$,
                 'Kaderlid vraagt een go-gesprek aan');
 select ok((select 'go_gevraagd' = any(acties) from public.module_status(pg_temp.d('sanne')) where code = 'C'), 'De modulestatus toont het go-gesprek');
@@ -194,7 +207,10 @@ select is((select count(*) from public.deelnames)::int, 4, 'Opleider ziet alle t
 select lives_ok($$ select public.sluit_module_af(pg_temp.d('sanne'), pg_temp.m('kader', 'C'), 'Go voor PvB 4.4.') $$, 'Opleider geeft de go op C');
 select is((select status::text from public.go_aanvragen where deelname_id = pg_temp.d('sanne')), 'afgehandeld', 'De go handelt de go-aanvraag af');
 select ok((select status = 'afgerond' and procent = 100 from public.module_status(pg_temp.d('sanne')) where code = 'C'),
-          'Met een go staat de module op 100%, ook als niet alle clusters beheerst zijn');
+          'Met een go staat de module op 100%');
+select lives_ok($$ select public.sluit_module_af(pg_temp.d('daan'), pg_temp.m('kader', 'D'), 'Direct.') $$,
+                'Een opleider kan de go ook direct geven, zonder aanvraag');
+select ok((select bool_or(tekst like 'Module D afgerond met go%') from public.tijdlijn(pg_temp.d('daan'))), 'Op de tijdlijn: afgerond met go');
 select throws_ok($$ select public.teken_b4_stap(pg_temp.d('sanne'), 1) $$, 'P0001', null, 'Geen stap in module E zonder vrijgave');
 select lives_ok($$ select public.geef_b4_vrij(pg_temp.d('sanne')) $$, 'Opleider geeft module E vrij');
 select throws_ok($$ select public.teken_b4_stap(pg_temp.d('sanne'), 2) $$, 'P0001', null, 'De stappen gaan in vaste volgorde');
