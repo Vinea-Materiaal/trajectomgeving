@@ -9,6 +9,11 @@
 --   tobias.verspeek+hi2@gmail.com          → Emma Visser (HI, Us Hiem)
 --   tobias.verspeek+opleider@gmail.com     → Laurens Mol (opleider)
 --   tobias.verspeek+beheerder@gmail.com    → Merel Kok (beheerder)
+-- Voor fase 2 (trainerstraject en CWO V), mogen er ook nog niet zijn:
+--   tobias.verspeek+tio@gmail.com          → Bram Koster (TiO)
+--   tobias.verspeek+trainer@gmail.com      → Sem Verbeek (trainer I4, ook examinator)
+--   tobias.verspeek+cwo@gmail.com          → Fenna Vos (CWO V, geen TiO; rol volgt uit het datamodel van fase 2)
+-- Een OiO-account is niet nodig: een OiO heeft dezelfde rechten als een opleider.
 -- Plak dit script daarna in de SQL Editor van het testproject en klik op Run.
 -- Het script mag vaker draaien: het zet de testsituatie steeds opnieuw klaar
 -- rond de datum van vandaag. Alle namen zijn verzonnen.
@@ -18,6 +23,7 @@ do $$
 declare
   v_ontbreekt text;
   k1 uuid; k2 uuid; h1 uuid; h2 uuid; op uuid; bh uuid;
+  t1 uuid; t2 uuid; c1 uuid; v_fase2 int := 0;
   viking uuid; ushiem uuid;
   w_open uuid; w_dicht uuid; w_volgende uuid; w_na uuid;
   d1 uuid; d2 uuid; i_sanne uuid;
@@ -128,5 +134,29 @@ begin
   insert into public.b4_stappen (deelname_id, stap, afgetekend_door, afgetekend_op)
   values (d2, 1, op, now() - interval '10 days');
 
-  raise notice 'Testgegevens klaar: 6 accounts, open testweek t/m %', current_date + 8;
+  -- 7. Fase 2: alleen als de accounts al bestaan (naam en rol; trajecten volgen met het datamodel van fase 2)
+  select id into t1 from auth.users where lower(email) = 'tobias.verspeek+tio@gmail.com';
+  select id into t2 from auth.users where lower(email) = 'tobias.verspeek+trainer@gmail.com';
+  select id into c1 from auth.users where lower(email) = 'tobias.verspeek+cwo@gmail.com';
+  if t1 is not null then
+    insert into public.profielen (id, naam) values (t1, 'Bram Koster')
+    on conflict (id) do update set naam = excluded.naam, actief = true;
+    delete from public.rollen where profiel_id = t1;
+    insert into public.rollen values (t1, 'tio');
+    v_fase2 := v_fase2 + 1;
+  end if;
+  if t2 is not null then
+    insert into public.profielen (id, naam) values (t2, 'Sem Verbeek')
+    on conflict (id) do update set naam = excluded.naam, actief = true;
+    delete from public.rollen where profiel_id = t2;
+    insert into public.rollen values (t2, 'trainer');
+    v_fase2 := v_fase2 + 1;
+  end if;
+  if c1 is not null then
+    insert into public.profielen (id, naam) values (c1, 'Fenna Vos')
+    on conflict (id) do update set naam = excluded.naam, actief = true;
+    v_fase2 := v_fase2 + 1;
+  end if;
+
+  raise notice 'Testgegevens klaar: 6 accounts (+% voor fase 2), open testweek t/m %', v_fase2, current_date + 8;
 end $$;

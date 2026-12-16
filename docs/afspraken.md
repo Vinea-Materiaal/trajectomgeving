@@ -37,3 +37,7 @@ Online Supabase-projecten geven nieuwe tabellen niet automatisch rechten aan ing
 - Er is geen rol leercoach. Als coach kies je een HI, opleider of OiO.
 - De tellers voor de opleider tellen in fase 1 alleen kaderleden; het deel voor TiO, HI en CWO V komt na fase 1.
 - Geen schermafbeeldingen naast de demo: Tobias controleert na elke stap zelf op de testsite.
+
+## Fase 2 (besluiten 16 december 2026)
+- Een OiO heeft dezelfde rechten als een opleider. Er komt geen apart OiO-testaccount.
+- De examinatorrol (begeleider bij module D van het trainerstraject) vervult een trainer (I4) of een opleider. Een I4 of I5 is altijd ook examinator, dus er komt geen aparte rol examinator.

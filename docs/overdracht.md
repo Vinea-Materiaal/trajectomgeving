@@ -66,10 +66,9 @@ Claude maakt nooit zelf accounts aan en ziet nooit wachtwoorden.
 |---|---|---|
 | tobias.verspeek+tio@gmail.com | Bram Koster | TiO (trainer in opleiding) |
 | tobias.verspeek+trainer@gmail.com | Sem Verbeek | trainer (I4), mag aftekenen in het CWO V-logboek |
-| tobias.verspeek+oio@gmail.com | Fleur Smits | OiO (opleider in opleiding) |
 | tobias.verspeek+cwo@gmail.com | Fenna Vos | CWO V-deelnemer, geen TiO |
 
-Pas aanmaken als fase 2 begint (Create new user, Auto Confirm User aan).
+Een OiO-account is niet nodig: een OiO heeft dezelfde rechten als een opleider (besluit Tobias 16 december 2026). Het testscript geeft deze accounts naam en rol zodra ze bestaan; de trajecten volgen met het datamodel van fase 2.
 
 ## Werkwijze en valkuilen
 - **Database bijwerken:** migratie toevoegen en pushen. Daarna de workflow "Database bijwerken (testproject)" starten (`gh workflow run database-test.yml`). Die zet alleen het testproject bij.

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { supabase } from './lib/supabase'
-import { MODULE_VELDEN, WEERGAVE, initialen, sorteerModules, weergavenVan, type Ik, type Module, type Weergave } from './lib/data'
+import { MODULE_VELDEN, ROLNAAM, WEERGAVE, initialen, sorteerModules, weergavenVan, type Ik, type Module, type Weergave } from './lib/data'
 import { ga, useRoute } from './lib/route'
 import Inloggen from './Inloggen'
 import Overzicht from './Overzicht'
@@ -146,7 +146,11 @@ function Omgeving({ sessie }: { sessie: Session }) {
         ) : !weergave ? (
           <div className="card">
             <h1 style={{ fontSize: 26, marginBottom: 6 }}>Hoi {ik.naam}</h1>
-            <p className="muted" style={{ margin: 0 }}>Je account heeft nog geen rol. Vraag een beheerder om je een rol te geven.</p>
+            <p className="muted" style={{ margin: 0 }}>
+              {ik.rollen.length
+                ? 'Je rol (' + ik.rollen.map((r) => ROLNAAM[r] ?? r).join(', ') + ') krijgt nog een eigen scherm. Het trainerstraject en CWO V komen in de volgende fase.'
+                : 'Je account heeft nog geen rol. Vraag een beheerder om je een rol te geven.'}
+            </p>
           </div>
         ) : route.scherm === 'start' ? (
           <Overzicht ik={ik} weergave={weergave} modules={modules} filter={route.filter} />
