@@ -16,3 +16,30 @@ h1 { font-size: 36px; margin: 28px 0 8px; font-weight: 500; }
 .lead { color: var(--muted); font-size: 17px; line-height: 1.5; }
 .status { list-style: none; padding: 16px 18px; background: #fff; border: 1px solid #e1e9ec; border-radius: 12px; }
 .status li { padding: 4px 0; }
+.muted { color: var(--muted); }
+.klein { font-size: 13px; }
+h2 { font-size: 20px; font-weight: 600; margin: 28px 0 12px; }
+.kop { display: flex; align-items: center; justify-content: space-between; }
+.omgeving { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; background: #fff4d6; color: #7a5a00; padding: 4px 10px; border-radius: 999px; }
+.kaart { background: #fff; border: 1px solid #e1e9ec; border-radius: 12px; padding: 16px 18px; margin-bottom: 12px; }
+.formulier { display: grid; gap: 14px; max-width: 420px; }
+.formulier label { display: grid; gap: 6px; font-size: 14px; font-weight: 500; }
+input { font: inherit; padding: 10px 12px; border: 1px solid #c9d6db; border-radius: 8px; }
+input:focus { outline: 2px solid var(--teal); border-color: var(--teal); }
+.knop { font: inherit; font-weight: 600; background: var(--teal); color: #fff; border: 0; border-radius: 8px; padding: 10px 16px; cursor: pointer; }
+.knop:disabled { opacity: .6; }
+.knop.licht { background: #fff; color: var(--ink); border: 1px solid #c9d6db; }
+.fout { color: #b3261e; margin: 0; }
+.ok { color: #1b7a3d; margin: 0; }
+.balk { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.balk h1 { margin-bottom: 0; }
+.rij { all: unset; cursor: pointer; display: flex; justify-content: space-between; width: 100%; gap: 12px; flex-wrap: wrap; }
+.module { margin-top: 16px; }
+.modkop { font-weight: 600; margin-bottom: 6px; }
+.code { display: inline-block; min-width: 22px; text-align: center; background: var(--teal); color: #fff; border-radius: 6px; font-size: 13px; padding: 1px 6px; margin-right: 6px; }
+.module ul { list-style: none; padding: 0; margin: 0; }
+.module li { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; border-top: 1px solid #eef3f5; font-size: 15px; }
+.stand { font-size: 12px; padding: 2px 9px; border-radius: 999px; white-space: nowrap; align-self: center; }
+.stand.nog_niet { background: #eef3f5; color: var(--muted); }
+.stand.mee_bezig { background: #fff4d6; color: #7a5a00; }
+.stand.beheerst { background: #dcf3e5; color: #1b7a3d; }
