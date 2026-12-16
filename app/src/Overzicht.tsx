@@ -7,7 +7,7 @@ import { LOGBOEK_VELDEN, sorteer, status as cwoStatus, type Logboek } from './li
 import { Balk } from './onderdelen'
 import { Ubar } from './Cwo5'
 
-type Deelname = { id: string; profiel_id: string; traject_id: 'kader' | 'trainer'; profielen: { naam: string } | null }
+type Deelname = { id: string; profiel_id: string; traject_id: 'kader' | 'trainer' | 'hi'; profielen: { naam: string } | null }
 
 type Props = { ik: Ik; kModules: Module[]; tModules: Module[]; filter: string }
 
@@ -25,6 +25,7 @@ export default function Overzicht({ ik, kModules, tModules, filter }: Props) {
   const [info, setInfo] = useState<Map<string, Info>>(new Map())
   const [logboeken, setLogboeken] = useState<Logboek[]>([])
   const [zoek, setZoek] = useState('')
+  const [hiEigen, setHiEigen] = useState<string | null>(null)
   const [fout, setFout] = useState('')
   const staf = isStaf(ik)
 
@@ -40,7 +41,11 @@ export default function Overzicht({ ik, kModules, tModules, filter }: Props) {
       ])
       const err = d.error || s.error || i.error || l.error
       if (err) return setFout('Gegevens ophalen lukte niet: ' + err.message)
-      const lijst = (d.data ?? []) as unknown as Deelname[]
+      const alle = (d.data ?? []) as unknown as Deelname[]
+      const hiEigen = alle.find((x) => x.traject_id === 'hi' && x.profiel_id === ik.id)
+      setHiEigen(hiEigen?.id ?? null)
+      // Het HI-traject staat op een eigen pagina (HI's)
+      const lijst = alle.filter((x) => x.traject_id !== 'hi')
       if (!staf) {
         const eigen = lijst.find((x) => x.traject_id === 'kader') ?? lijst.find((x) => x.traject_id === 'trainer')
         if (eigen) return window.location.replace('#/traject/' + eigen.id)
@@ -123,8 +128,17 @@ export default function Overzicht({ ik, kModules, tModules, filter }: Props) {
         Iedereen die je mag zien{ik.hi && !ik.opleider ? ': alle kaderleden' : ''}. Wie wie begeleidt, spreken de opleiders vooraf af; dat staat niet in de site.
       </div>
 
-      {eigen.length > 0 && (
+      {(eigen.length > 0 || hiEigen) && (
         <div className="rows" style={{ marginTop: 14 }}>
+          {hiEigen && (
+            <button className="row" style={{ gridTemplateColumns: '1fr auto' }} onClick={() => ga('/hi/' + hiEigen)}>
+              <div>
+                <div style={{ fontWeight: 600 }}>Mijn HI-traject</div>
+                <div className="muted small">Traject van een hoofdinstructeur · zelfscan en reflecties</div>
+              </div>
+              <span className="pill p-go">openen</span>
+            </button>
+          )}
           {eigen.map((d) => (
             <button key={d.id} className="row" style={{ gridTemplateColumns: '1fr auto' }} onClick={() => ga('/traject/' + d.id)}>
               <div>

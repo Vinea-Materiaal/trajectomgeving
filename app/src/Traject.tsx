@@ -24,6 +24,10 @@ export default function Traject({ route, ik, kModules, tModules }: Props) {
   if (fout) return <>{terug}<p className="melding">{fout}</p></>
   if (data === undefined) return <p className="muted">Laden…</p>
   if (data === null) return <>{terug}<div className="card">Dit traject kun je niet inzien.</div></>
+  if ((data.deelname.traject as string) === 'hi') {
+    window.location.replace('#/hi/' + data.deelname.id)
+    return null
+  }
 
   const tr = data.deelname.traject === 'trainer'
   const modules = tr ? tModules : kModules

@@ -9,6 +9,7 @@ import Traject from './Traject'
 import Activiteiten from './Activiteiten'
 import Begeleiding from './Begeleiding'
 import { Cwo5Pagina } from './Cwo5'
+import { HiOverzicht, HiTraject } from './Hi'
 import { Toast } from './onderdelen'
 
 const omgeving = import.meta.env.VITE_OMGEVING ?? 'lokaal'
@@ -82,7 +83,7 @@ function Omgeving({ sessie }: { sessie: Session }) {
       const [p, r, m] = await Promise.all([
         db.from('profielen').select('naam').eq('id', id).single(),
         db.from('rollen').select('rol').eq('profiel_id', id),
-        db.from('modules').select(MODULE_VELDEN).in('traject_id', ['kader', 'trainer']).order('volgorde'),
+        db.from('modules').select(MODULE_VELDEN).in('traject_id', ['kader', 'trainer', 'hi']).order('volgorde'),
       ])
       const err = p.error || r.error || m.error
       if (err) return setFout('Gegevens ophalen lukte niet: ' + err.message)
@@ -93,6 +94,7 @@ function Omgeving({ sessie }: { sessie: Session }) {
 
   const kModules = modules.filter((x) => x.traject_id === 'kader')
   const tModules = modules.filter((x) => x.traject_id === 'trainer')
+  const hModules = modules.filter((x) => x.traject_id === 'hi')
   const uitleg = ik ? UITLEG.filter(([k]) => (k === 'opleider' ? ik.opleider : ik.rollen.includes(k))).map(([, t]) => t) : []
 
   return (
@@ -105,6 +107,9 @@ function Omgeving({ sessie }: { sessie: Session }) {
               <button className={route.scherm === 'start' || route.scherm === 'traject' ? 'on' : ''} onClick={() => ga('/')}>
                 {isStaf(ik) ? 'Overzicht' : 'Mijn traject'}
               </button>
+            )}
+            {(ik.hi || ik.opleider) && (
+              <button className={route.scherm === 'his' || route.scherm === 'hi' ? 'on' : ''} onClick={() => ga('/his')}>HI's</button>
             )}
             <button className={route.scherm === 'cwo5' ? 'on' : ''} onClick={() => ga('/cwo5')}>CWO C-logboek</button>
             {ik.opleider && (
@@ -138,6 +143,10 @@ function Omgeving({ sessie }: { sessie: Session }) {
           ik.opleider ? <Activiteiten /> : <div className="card">De activiteiten beheren de opleiders.</div>
         ) : route.scherm === 'begeleiding' ? (
           ik.opleider ? <Begeleiding /> : <div className="card">Dit overzicht is alleen voor opleiders.</div>
+        ) : route.scherm === 'his' ? (
+          ik.hi || ik.opleider ? <HiOverzicht ik={ik} modules={hModules} /> : <div className="card">Dit overzicht is voor HI's en opleiders.</div>
+        ) : route.scherm === 'hi' ? (
+          <HiTraject ik={ik} deelnameId={route.deelname} modules={hModules} />
         ) : route.scherm === 'traject' ? (
           <Traject route={route} ik={ik} kModules={kModules} tModules={tModules} />
         ) : (

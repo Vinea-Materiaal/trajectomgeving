@@ -8,12 +8,16 @@ import { useEffect, useState } from 'react'
 //   #/cwo5[/<logboek>]              CWO C-logboek (eigen, of van een ander)
 //   #/activiteiten                  activiteiten van het jaar (opleiders)
 //   #/begeleiding                   begeleidingsoverzicht (opleiders)
+//   #/his                           alle HI's (HI's en opleiders)
+//   #/hi/<deelname>                 HI-traject van één HI
 export type Route =
   | { scherm: 'start'; filter: string }
   | { scherm: 'traject'; deelname: string; tab: string }
   | { scherm: 'cwo5'; logboek: string | null }
   | { scherm: 'activiteiten' }
   | { scherm: 'begeleiding' }
+  | { scherm: 'his' }
+  | { scherm: 'hi'; deelname: string }
 
 export function leesRoute(hash: string): Route {
   const [pad, query] = hash.replace(/^#\/?/, '').split('?')
@@ -22,6 +26,8 @@ export function leesRoute(hash: string): Route {
   if (d[0] === 'cwo5') return { scherm: 'cwo5', logboek: d[1] ?? null }
   if (d[0] === 'activiteiten') return { scherm: 'activiteiten' }
   if (d[0] === 'begeleiding') return { scherm: 'begeleiding' }
+  if (d[0] === 'his') return { scherm: 'his' }
+  if (d[0] === 'hi' && d[1]) return { scherm: 'hi', deelname: d[1] }
   return { scherm: 'start', filter: new URLSearchParams(query ?? '').get('filter') ?? 'alle' }
 }
 
