@@ -23,3 +23,18 @@ jobs:
       - run: npm run typecheck
       - run: npm run lint
       - run: npm run build
+
+  database:
+    name: Database en rechten testen
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - name: Lokale Supabase starten (met alle migraties)
+        run: supabase db start
+      - name: Rechtentests (pgTAP)
+        run: supabase test db
+      - name: Controle op fouten in de database (lint)
+        run: supabase db lint --level warning
