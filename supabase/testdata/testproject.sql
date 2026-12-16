@@ -60,13 +60,15 @@ begin
 
   -- 3. Activiteiten: een week die nu loopt, een eerdere week en een eerder weekend, en de momenten van 2027
   delete from public.activiteiten where seizoen = 2027 and naam in (
-    'Testweek (nu)', 'Testweek (eerder)', 'Testweekend (eerder)',
+    'Testweek (nu)', 'Testweek (eerder)', 'Testweekend (eerder)', 'Testweekend (overlap)',
     'Testweek (open)', 'Testweek (gesloten)', 'Testweek (volgende)', 'Test naseizoen', 'Testweekend (open)',
     'Paasweekend', 'Pre summer weekend', 'Meiopleiding 2027', 'Pinksterweekend', 'After summer weekend', 'Najaarsweekend');
   insert into public.activiteiten (seizoen, soort, naam, start, eind, vast) values
     (2027, 'zomerweek',        'Testweek (nu)',        current_date - 2,  current_date + 4,  true),
     (2027, 'zomerweek',        'Testweek (eerder)',    current_date - 21, current_date - 15, true),
     (2027, 'trainingsweekend', 'Testweekend (eerder)', current_date - 9,  current_date - 7,  true),
+    -- valt samen met het einde van "Testweek (eerder)": om de keuze bij overlap te testen
+    (2027, 'trainingsweekend', 'Testweekend (overlap)', current_date - 16, current_date - 15, true),
     (2027, 'trainingsweekend', 'Paasweekend',          '2027-03-25', '2027-03-29', true),
     (2027, 'trainingsweekend', 'Pre summer weekend',   '2027-04-16', '2027-04-18', false),
     (2027, 'meiopleiding',     'Meiopleiding 2027',    '2027-04-24', '2027-05-01', false),
@@ -103,6 +105,11 @@ begin
   from (values (1, 'beheerst', false, k1, 0), (2, 'mee_bezig', true, h1, 1)) v(nr, stand, bev, door, dagen)
   join public.modules m on m.traject_id = 'kader' and m.code = 'A'
   join public.clusters c on c.module_id = m.id and c.volgorde = v.nr;
+  -- Sanne heeft module C helemaal zelf op "beheerst" gezet, nog niet bevestigd
+  insert into public.clusterstand (deelname_id, cluster_id, stand, gewijzigd_door)
+  select d1, c.id, 'beheerst', k1 from public.clusters c join public.modules m on m.id = c.module_id where m.traject_id = 'kader' and m.code = 'C';
+  insert into public.voortgang (deelname_id, cluster_id, van, naar, bevestigd, datum, door)
+  select d1, c.id, null, 'beheerst', false, current_date - 1, k1 from public.clusters c join public.modules m on m.id = c.module_id where m.traject_id = 'kader' and m.code = 'C';
 
   -- 6. Daan: in de eerdere week module A afgerond door Joris, B1 beheerst (bevestigd door Emma),
   --    C helemaal beheerst en go-gesprek gevraagd, module E vrijgegeven met stap 1 afgetekend
@@ -184,13 +191,22 @@ begin
     insert into public.registraties (deelname_id, soort, label, datum, tekst, auteur_id) values
       (d_t1, 'gesprek', 'overig', current_date - 8, 'Na de training: de opbouw was goed, de nabespreking mag korter.', coalesce(t2, op));
 
-    insert into public.cwo5_logboeken (profiel_id, opleider_id, geopend_op) values (t1, op, now() - interval '60 days') returning id into lb;
+    -- CWO C-logboek van Bram: 10 dagdelen afgetekend en 1 dat op Sem wacht. Voegt Bram er nog één toe en tekent Sem
+    -- beide af, dan zijn de 36 uur intern rond en kan een opleider de afronding helemaal doorlopen.
+    -- Nog geen verantwoordelijk opleider: die kies je bij het akkoord op de 36 uur intern.
+    insert into public.cwo5_logboeken (profiel_id, opleider_id, geopend_op) values (t1, null, now() - interval '90 days') returning id into lb;
     if t2 is not null then
-      insert into public.cwo5_dagdelen (logboek_id, datum, moment, leervraag, trainer_id, afgetekend_door, afgetekend_op, opmerking_aftekenen) values
-        (lb, current_date - 50, 'Trainingsweekend november', 'Hoogaan bij 4-5 Bft: trimmen op snelheid of op hoogte.', t2, t2, now() - interval '50 days', null),
-        (lb, current_date - 50, 'Trainingsweekend november', 'Starten: positie kiezen en op tijd vol snelheid over de lijn.', t2, t2, now() - interval '50 days', 'Goede timing.'),
-        (lb, current_date - 49, 'Trainingsweekend november', 'Rondingen boven- en benedenboei zonder snelheidsverlies.', op, op, now() - interval '49 days', null),
-        (lb, current_date - 8, 'Testweekend (eerder)', 'Gijpen in harde wind, ook met spinnaker.', t2, null, null, null);
+      insert into public.cwo5_dagdelen (logboek_id, datum, moment, leervraag, trainer_id, afgetekend_door, afgetekend_op, opmerking_aftekenen)
+      select lb, current_date - (80 - g * 6), 'Trainingsweekend',
+             (array['Hoogaan bij 4-5 Bft: trimmen op snelheid of op hoogte.', 'Starten: positie kiezen en op tijd vol snelheid over de lijn.',
+                    'Rondingen boven- en benedenboei zonder snelheidsverlies.', 'Gijpen in harde wind.', 'Spinnaker hijsen en strijken.',
+                    'Ruimewindse koersen in golven.', 'Overstag in vlagerige wind.', 'Trimmen voor lichte wind.',
+                    'Tactiek op het eerste kruisrak.', 'Zeilen op de doordraai.'])[g],
+             case when g % 3 = 0 then op else t2 end, case when g % 3 = 0 then op else t2 end,
+             now() - ((80 - g * 6) || ' days')::interval, case when g = 2 then 'Goede timing.' end
+      from generate_series(1, 10) g;
+      insert into public.cwo5_dagdelen (logboek_id, datum, moment, leervraag, trainer_id) values
+        (lb, current_date - 8, 'Testweekend (eerder)', 'Gijpen in harde wind, ook met spinnaker.', t2);
     end if;
   end if;
 
