@@ -21,3 +21,6 @@ Stand: 16 december 2026. Gebaseerd op de klikbare demo v0.9 en de besluiten in d
 - Bevoegdheden van HI's per seizoen: standaard A en B, per HI uit te breiden. Afronding en go blijven bij de opleiders.
 - CWO V is een los traject. Beoordelaar 4 werkt met een start-go en daarna vier stappen.
 - Het kaderlid ziet alles wat over hem of haar wordt geschreven.
+
+## Rechten op nieuwe tabellen
+Online Supabase-projecten geven nieuwe tabellen niet automatisch rechten aan ingelogde gebruikers (lokaal en in GitHub wel). Geef bij elke nieuwe tabel in de migratie dus expliciet `grant` aan `authenticated` (en niets aan `anon`). RLS bepaalt daarna welke rijen iemand ziet. Zie `20261216140000_tabelrechten_api.sql`.
