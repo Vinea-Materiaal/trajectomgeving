@@ -1,31 +1,38 @@
 # Afspraken en ontwerpkeuzes
 
-Stand: 16 december 2026. Gebaseerd op de klikbare demo v0.9 en de besluiten in de kennisbank van Tobias (`04 Selectiebeleid en trajecten.md`).
+Stand: 17 december 2026 (datamodel v2 na de feedbackronde van de opleiders). Gebaseerd op de klikbare demo v0.9 en de besluiten in de kennisbank van Tobias (`04 Selectiebeleid en trajecten.md`).
 
 ## Techniek
 - Supabase (Postgres) in de EU-regio Frankfurt, met Row Level Security als beveiligingslaag. Gevoelige schrijfacties (afvinken, go, afronden) lopen via databasefuncties die rol en periode controleren.
 - Frontend: React + Vite + TypeScript, statisch op GitHub Pages.
-- Inloggen met een link per e-mail, alleen op uitnodiging. Voor productie komt er een externe maildienst (Resend of Brevo) als SMTP; geen eigen mailserver.
+- Inloggen met een code van 6 cijfers per e-mail (geen wachtwoord), alleen op uitnodiging. Een opleider nodigt uit met naam, e-mailadres en functies. In de testomgeving kan het voorlopig met een wachtwoord. Voor productie komt er een externe maildienst (Resend of Brevo) als SMTP; geen eigen mailserver.
 - Twee Supabase-projecten: test en live.
-- Gebruikers kunnen alles corrigeren wat ze zelf hebben ingevuld. De geschiedenis blijft bewaard in een audit-log; de app toont het label "bewerkt". Alleen beheerders kunnen verwijderen.
+- Gebruikers kunnen alles corrigeren wat ze zelf hebben ingevuld, en hun eigen registraties weghalen. De geschiedenis blijft bewaard in een audit-log; de app toont het label "bewerkt". Accounts worden nooit automatisch verwijderd.
 
 ## Volgorde van bouwen
 1. Kadertraject (test in de meivakantie 2027).
 2. Trainerstraject en CWO V-logboek (test in de meiopleiding).
-3. HI-traject (voor de HI-dag).
+3. Feedbackronde opleiders verwerken (datamodel v2, 17 december 2026).
+4. HI-traject (voor de HI-dag), pas na de feedbackronde.
 
-## Principes uit de trajecten
-- Geen afvinklijst: voortgang per cluster, indicatoren zijn houvast.
-- Het kaderlid is eigenaar van het eigen traject (zelfbeoordeling, coach bevestigt).
-- Eén coach per activiteit, vooraf vastgesteld door de opleiders (coachplanning voor het hele jaar).
-- Bevoegdheden van HI's per seizoen: standaard A en B, per HI uit te breiden. Afronding en go blijven bij de opleiders.
-- CWO V is een los traject. Beoordelaar 4 werkt met een start-go en daarna vier stappen.
+## Principes uit de trajecten (v2, besluiten Tobias 16 december 2026)
+- Eenvoud, flexibiliteit, gecombineerde rechten, overzicht op de tijdlijn, betrouwbaarheid.
+- Geen afvinklijst: voortgang per cluster ("onderdeel" = cluster), indicatoren zijn houvast.
+- Het kaderlid is eigenaar: zet zelf de stand (niet bevestigd), een HI of opleider bevestigt. Bij "beheerst" schrijft de begeleider kort waarom.
+- **Geen coachplanning, geen rooster, geen bevoegdheden, geen vaste weekcyclus.** Wie wie begeleidt, bespreken de opleiders vooraf in de praktijk. Op de site staat "laatst begeleid door", zodat je weet wie je kunt bellen.
+- Rechten zijn de optelsom van iemands functies; geen rolwissel. Een HI ziet alle kaderleden, een trainer alle TiO's en CWO C-zeilers.
+- Alles kan achteraf (datum aan te passen) en alles is terug te draaien.
+- Activiteiten zet de opleider vooraf klaar; het label volgt uit de datum.
+- CWO V heet vanaf nu CWO C. De zeiler kiest de trainer die het dagdeel gaf; die tekent af. Een dagdeel dat een trainer zelf invoert, is meteen afgetekend.
+- Module E: alleen na vrijgave door een opleider, daarna vier stappen.
 - Het kaderlid ziet alles wat over hem of haar wordt geschreven.
 
 ## Rechten op nieuwe tabellen
 Online Supabase-projecten geven nieuwe tabellen niet automatisch rechten aan ingelogde gebruikers (lokaal en in GitHub wel). Geef bij elke nieuwe tabel in de migratie dus expliciet `grant` aan `authenticated` (en niets aan `anon`). RLS bepaalt daarna welke rijen iemand ziet. Zie `20261216140000_tabelrechten_api.sql`.
 
 ## Bouw van de site (besluiten 16 december 2026)
+_Geschiedenis van fase 1 en 2. Waar dit botst met "Datamodel v2" onderaan, geldt v2._
+
 - Volgorde fase 1 (kadertraject): 1 basis en uiterlijk, 2 trajectscherm, 3 weekscherm in stappen, 4 B4-stappenplan, 5 overzichten met tellers, 6 coachplanning en rooster inladen, 7 testdata en eindcontrole. Daarna fase 2 (trainer, TiO, CWO V) en fase 3 (HI-traject), elk eerst met een voorstel voor datamodel en rechten.
 - Opmaak: de CSS van demo v0.9 is één op één overgenomen in `app/src/index.css`.
 - Geen "Bekijk als": je ziet wat bij de rollen in je account hoort. Met meer rollen wissel je bovenin.
@@ -39,6 +46,8 @@ Online Supabase-projecten geven nieuwe tabellen niet automatisch rechten aan ing
 - Geen schermafbeeldingen naast de demo: Tobias controleert na elke stap zelf op de testsite.
 
 ## Fase 2 (besluiten 16 december 2026)
+_Geschiedenis. Waar dit botst met "Datamodel v2" onderaan, geldt v2._
+
 - Een OiO heeft dezelfde rechten als een opleider. Er komt geen apart OiO-testaccount.
 - De examinatorrol (begeleider bij module D van het trainerstraject) vervult een trainer (I4) of een opleider. Een I4 of I5 is altijd ook examinator, dus er komt geen aparte rol examinator.
 - De CWO V-trainee opent het logboek zelf en kiest de verantwoordelijk opleider. De opleider houdt de lijst "mag aftekenen" bij. Een trainer op die lijst ziet het hele logboek en tekent de dagdelen af waar hij of zij bij staat. De opleider ziet alles.
@@ -46,3 +55,10 @@ Online Supabase-projecten geven nieuwe tabellen niet automatisch rechten aan ing
 - Van externe trainers slaan we alleen de naam op. Het verslag uploaden we niet.
 - Kwalificatie trainer behaald: de site toont het, de beheerder zet de rol om naar trainer.
 - Er is een scherm Activiteiten in de coachplanning: opleiders maken weken, weekenden en de meiopleiding aan en wijzigen ze. Weghalen doet alleen een beheerder.
+
+## Datamodel v2 (17 december 2026)
+- Zie `docs/datamodel.md`. Eén aanvullende migratie, geen reset, zodat de testaccounts blijven.
+- Vervallen schermen: Coachplanning, Rooster, Week, Opleidingsmomenten. Nieuw: één Overzicht voor iedereen met een begeleidersfunctie (filters en zoeken op naam), Begeleiding (alleen opleiders) en Activiteiten als eigen pagina.
+- Het trajectscherm is hetzelfde voor het kadertraject en het trainerstraject: tabbladen Traject en Tijdlijn (bij een TiO ook CWO C-logboek), zijkolom Vastleggen en Mijlpalen/Kwalificatie.
+- Knoppen bij een module komen uit `module_status`, niet uit de app zelf.
+- De tabelnamen van het CWO C-logboek blijven `cwo5_…`; alleen de teksten in de site zijn aangepast.

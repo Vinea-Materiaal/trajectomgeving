@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { supabase } from './lib/supabase'
-import { MODULE_VELDEN, ROLNAAM, WEERGAVE, initialen, sorteerModules, weergavenVan, type Ik, type Module, type Weergave } from './lib/data'
+import { MODULE_VELDEN, UITLEG, initialen, isStaf, maakIk, sorteerModules, type Ik, type Module } from './lib/data'
 import { ga, useRoute } from './lib/route'
 import Inloggen from './Inloggen'
 import Overzicht from './Overzicht'
 import Traject from './Traject'
-import Planning from './Planning'
-import { Trainers } from './Trainers'
+import Activiteiten from './Activiteiten'
+import Begeleiding from './Begeleiding'
 import { Cwo5Pagina } from './Cwo5'
 import { Toast } from './onderdelen'
 
@@ -66,15 +66,12 @@ function Kaal({ tekst }: { tekst: string }) {
   )
 }
 
-const BEWAAR = 'trajectomgeving.weergave'
-
-// Ingelogd: haalt naam, rollen en de trajectinhoud op en toont het scherm dat bij het adres hoort.
+// Ingelogd: haalt naam, functies en de trajectinhoud op en toont het scherm dat bij het adres hoort.
+// Iemand met meer functies ziet alles wat bij die functies hoort, zonder te wisselen.
 function Omgeving({ sessie }: { sessie: Session }) {
   const [ik, setIk] = useState<Ik | null>(null)
   const [modules, setModules] = useState<Module[]>([])
-  const [tModules, setTModules] = useState<Module[]>([])
   const [fout, setFout] = useState('')
-  const [weergave, setWeergave] = useState<Weergave | null>(null)
   const route = useRoute()
   const id = sessie.user.id
 
@@ -89,52 +86,36 @@ function Omgeving({ sessie }: { sessie: Session }) {
       ])
       const err = p.error || r.error || m.error
       if (err) return setFout('Gegevens ophalen lukte niet: ' + err.message)
-      const rollen = (r.data ?? []).map((x) => x.rol as string)
-      setIk({ id, naam: p.data.naam, rollen, opleider: rollen.includes('opleider') || rollen.includes('oio') })
-      const alle = sorteerModules((m.data ?? []) as unknown as Module[])
-      setModules(alle.filter((x) => x.traject_id === 'kader'))
-      setTModules(alle.filter((x) => x.traject_id === 'trainer'))
-      const mogelijk = weergavenVan(rollen)
-      let bewaard: string | null = null
-      try {
-        bewaard = localStorage.getItem(BEWAAR)
-      } catch {
-        /* geen opslag beschikbaar: dan de eerste weergave */
-      }
-      setWeergave(mogelijk.find((w) => w === bewaard) ?? mogelijk[0] ?? null)
+      setIk(maakIk(id, p.data.naam, (r.data ?? []).map((x) => x.rol as string)))
+      setModules(sorteerModules((m.data ?? []) as unknown as Module[]))
     })()
   }, [id])
 
-  function kies(w: Weergave) {
-    setWeergave(w)
-    try {
-      localStorage.setItem(BEWAAR, w)
-    } catch {
-      /* niet erg */
-    }
-    ga('/')
-  }
-
-  const mogelijk = ik ? weergavenVan(ik.rollen) : []
+  const kModules = modules.filter((x) => x.traject_id === 'kader')
+  const tModules = modules.filter((x) => x.traject_id === 'trainer')
+  const uitleg = ik ? UITLEG.filter(([k]) => (k === 'opleider' ? ik.opleider : ik.rollen.includes(k))).map(([, t]) => t) : []
 
   return (
     <>
       <header className="top">
         <img className="logo" src={logo} alt="Vinea" />
-        {mogelijk.length > 1 && (
-          <div className="roles" role="group" aria-label="Kies je rol">
-            <span className="muted small lbl">Je rol</span>
-            {mogelijk.map((w) => (
-              <button key={w} className={w === weergave ? 'on' : ''} onClick={() => kies(w)}>
-                {WEERGAVE[w].naam}
+        {ik && (
+          <nav className="roles" aria-label="Menu">
+            {(isStaf(ik) || ik.rollen.includes('kaderlid') || ik.rollen.includes('tio')) && (
+              <button className={route.scherm === 'start' || route.scherm === 'traject' ? 'on' : ''} onClick={() => ga('/')}>
+                {isStaf(ik) ? 'Overzicht' : 'Mijn traject'}
               </button>
-            ))}
-          </div>
+            )}
+            <button className={route.scherm === 'cwo5' ? 'on' : ''} onClick={() => ga('/cwo5')}>CWO C-logboek</button>
+            {ik.opleider && (
+              <>
+                <button className={route.scherm === 'begeleiding' ? 'on' : ''} onClick={() => ga('/begeleiding')}>Begeleiding</button>
+                <button className={route.scherm === 'activiteiten' ? 'on' : ''} onClick={() => ga('/activiteiten')}>Activiteiten</button>
+              </>
+            )}
+          </nav>
         )}
         <div className="who">
-          {ik && weergave !== 'staf' && weergave !== 'beheer' && (
-            <button className="uit" onClick={() => ga('/cwo5')}>CWO V-logboek</button>
-          )}
           {ik && (
             <>
               <span>{ik.naam}</span>
@@ -146,33 +127,21 @@ function Omgeving({ sessie }: { sessie: Session }) {
           </button>
         </div>
       </header>
-      {weergave && <div className="rights" dangerouslySetInnerHTML={{ __html: WEERGAVE[weergave].uitleg }} />}
+      {uitleg.length > 0 && <div className="rights" dangerouslySetInnerHTML={{ __html: uitleg.join(' ') }} />}
       <main>
         {fout && <p className="melding">{fout}</p>}
         {!ik ? (
           !fout && <p className="muted">Laden…</p>
         ) : route.scherm === 'cwo5' ? (
-          <Cwo5Pagina ik={ik} weergave={weergave} logboekId={route.logboek} />
-        ) : !weergave && !ik.rollen.length ? (
-          <Cwo5Pagina ik={ik} weergave={null} logboekId={null} />
-        ) : !weergave ? (
-          <div className="card">
-            <h1 style={{ fontSize: 26, marginBottom: 6 }}>Hoi {ik.naam}</h1>
-            <p className="muted" style={{ margin: 0 }}>
-              {ik.rollen.length
-                ? 'Je rol (' + ik.rollen.map((r) => ROLNAAM[r] ?? r).join(', ') + ') heeft nog geen eigen scherm.'
-                : 'Je account heeft nog geen rol. Volg je het CWO V-traject (doortrainen niveau V)? Dan kun je hier je logboek openen.'}
-            </p>
-            <button className="btn" style={{ marginTop: 12 }} onClick={() => ga('/cwo5')}>Naar mijn CWO V-logboek</button>
-          </div>
-        ) : route.scherm === 'start' ? (
-          <Overzicht ik={ik} weergave={weergave} modules={modules} filter={route.filter} />
-        ) : route.scherm === 'planning' ? (
-          weergave === 'staf' ? <Planning tab={route.tab} modules={modules} /> : <div className="card">De coachplanning is alleen voor opleiders.</div>
-        ) : route.scherm === 'trainers' ? (
-          weergave === 'staf' ? <Trainers modules={tModules} filter={route.filter} /> : <div className="card">Dit overzicht is alleen voor opleiders.</div>
+          <Cwo5Pagina ik={ik} logboekId={route.logboek} />
+        ) : route.scherm === 'activiteiten' ? (
+          ik.opleider ? <Activiteiten /> : <div className="card">De activiteiten beheren de opleiders.</div>
+        ) : route.scherm === 'begeleiding' ? (
+          ik.opleider ? <Begeleiding /> : <div className="card">Dit overzicht is alleen voor opleiders.</div>
+        ) : route.scherm === 'traject' ? (
+          <Traject route={route} ik={ik} kModules={kModules} tModules={tModules} />
         ) : (
-          <Traject route={route} ik={ik} weergave={weergave} modules={modules} tModules={tModules} />
+          <Overzicht ik={ik} kModules={kModules} tModules={tModules} filter={route.filter} />
         )}
       </main>
       <Toast />

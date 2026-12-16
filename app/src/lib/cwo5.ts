@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { supabase } from './supabase'
 
-// CWO V-logboek (doortrainen niveau V): deel 1 intern (12 dagdelen van 3 uur), deel 2 extern (12 uur),
+// CWO C-logboek (voorheen CWO V, doortrainen niveau V): deel 1 intern (12 dagdelen van 3 uur), deel 2 extern (12 uur),
 // daarna versturen naar het CWO en het diploma registreren. Geen pasnummer, geboortedatum of geboorteplaats.
 
 export type Dagdeel = {
@@ -11,6 +11,7 @@ export type Dagdeel = {
   leervraag: string
   trainer_id: string
   afgetekend_op: string | null
+  opmerking_aftekenen: string | null
   bewerkt_op: string | null
   trainer: { naam: string } | null
   af: { naam: string } | null
@@ -27,7 +28,7 @@ export type Extern = {
 export type Logboek = {
   id: string
   profiel_id: string
-  opleider_id: string
+  opleider_id: string | null
   geopend_op: string
   intern_akkoord_op: string | null
   verstuurd_op: string | null
@@ -35,7 +36,6 @@ export type Logboek = {
   eigenaar: { naam: string } | null
   opleider: { naam: string } | null
   akk: { naam: string } | null
-  aftekenaars: { profiel_id: string; profielen: { naam: string } | null }[]
   dagdelen: Dagdeel[]
   extern: Extern[]
 }
@@ -44,8 +44,7 @@ export const LOGBOEK_VELDEN =
   'id, profiel_id, opleider_id, geopend_op, intern_akkoord_op, verstuurd_op, diploma_op, ' +
   'eigenaar:profielen!cwo5_logboeken_profiel_id_fkey(naam), opleider:profielen!cwo5_logboeken_opleider_id_fkey(naam), ' +
   'akk:profielen!cwo5_logboeken_intern_akkoord_door_fkey(naam), ' +
-  'aftekenaars:cwo5_aftekenaars(profiel_id, profielen(naam)), ' +
-  'dagdelen:cwo5_dagdelen(id, datum, moment, leervraag, trainer_id, afgetekend_op, bewerkt_op, trainer:profielen!cwo5_dagdelen_trainer_id_fkey(naam), af:profielen!cwo5_dagdelen_afgetekend_door_fkey(naam)), ' +
+  'dagdelen:cwo5_dagdelen(id, datum, moment, leervraag, trainer_id, afgetekend_op, opmerking_aftekenen, bewerkt_op, trainer:profielen!cwo5_dagdelen_trainer_id_fkey(naam), af:profielen!cwo5_dagdelen_afgetekend_door_fkey(naam)), ' +
   'extern:cwo5_extern(id, data, trainers, uitkomst, terugkoppeling, geregistreerd_op, door:profielen!cwo5_extern_geregistreerd_door_fkey(naam))'
 
 export function sorteer(l: Logboek): Logboek {
@@ -61,7 +60,7 @@ export const externOk = (l: Logboek) => l.extern.some((x) => x.uitkomst === 'bov
 
 // Stand in woorden, zoals in de demo
 export function status(l: Logboek): string {
-  if (l.diploma_op) return 'CWO V-diploma geregistreerd'
+  if (l.diploma_op) return 'CWO C-diploma geregistreerd'
   if (l.verstuurd_op) return 'logboek verstuurd naar CWO'
   if (externOk(l)) return 'externe training afgetekend · nog versturen'
   if (l.intern_akkoord_op) return l.extern.length ? 'extern niet afgetekend · opnieuw plannen' : '36 uur intern klaar · externe training plannen'

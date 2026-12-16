@@ -1,63 +1,61 @@
-# Datamodel en rechten (versie 1, 16 december 2026)
+# Datamodel en rechten (versie 2, 17 december 2026)
 
-Akkoord van Tobias op 16 december 2026. Dit model geldt voor het kadertraject en is zo opgezet dat het trainerstraject, CWO V en het HI-traject er later op kunnen voortbouwen.
+Akkoord van Tobias op 16 december 2026, na de feedbackronde van de opleiders. Migratie: `supabase/migrations/20261217090000_v2_ombouw.sql`. Versie 1 (met coachplanning en weken) staat in de Git-geschiedenis, tak `voor-feedbackronde`.
+
+## Kern
+- Alles hangt aan het **traject (deelname) plus een datum**, niet meer aan een week met een coach.
+- **Rechten volgen uit iemands functies, opgeteld.** Er is geen rolwissel en geen koppeling tussen begeleider en kaderlid. Wie wie begeleidt, spreken de opleiders vooraf af; dat staat niet in de site.
+- Je kunt **alles achteraf** vastleggen en **alles terugdraaien**. De geschiedenis blijft in `audit_log`.
 
 ## Tabellen
 
 | Groep | Tabel | Inhoud |
 |---|---|---|
-| Mensen | `profielen`, `rollen` | Naam en actief. Het e-mailadres staat alleen in het inlogsysteem. Rollen: kaderlid, hi, opleider, oio, trainer, tio, beheerder. |
-| Inhoud | `trajecten`, `modules`, `clusters`, `indicatoren` | Traject van een kaderlid (DEF). Per module de afsluiting: `coach` (A/B), `go` (C/D) of `stappen` (E). |
-| Seizoen | `activiteiten`, `locaties` | Zomerweken, voor- en naseizoen, trainingsweekenden en de meiopleiding, met `open_tot` (maandag na het wisselweekend). |
-| Planning | `inzet` | Persoon, activiteit, locatie, functie en coach. Samen de coachplanning. |
-| | `hi_bevoegdheden` | Per seizoen de extra modules (C/D) die een HI mag begeleiden. |
-| Voortgang | `deelnames`, `clusterstand`, `focus`, `logboek`, `opmerkingen` | Wie welk traject volgt, stand per cluster, weekfocus met zelfbeoordeling en bevestiging, dagelijks gesprek, tijdlijn. |
-| Afsluiten | `mijlpalen`, `go_aanvragen`, `b4_traject`, `b4_stappen` | Afgerond of go (intrekbaar door opleider), go-gesprek aanvragen, B4 met start-go en vier stappen. |
-| Controle | `audit_log` | Automatisch: wie wijzigde wat, wanneer, oude en nieuwe waarde. |
+| Mensen | `profielen`, `rollen` | Naam en actief; functies (kaderlid, hi, tio, trainer, opleider, oio, beheerder). Het e-mailadres staat alleen in het inlogsysteem. Krijgt iemand de functie kaderlid of TiO, dan staat het traject meteen klaar (trigger). |
+| Inhoud | `trajecten`, `modules`, `clusters`, `indicatoren` | Traject van een kaderlid en van een trainer (DEF). Afsluiting per module: `coach` (A/B: HI of opleider), `go` (C/D: opleider), `akkoord` (trainerstraject: opleider), `stappen` (E). |
+| Jaar | `activiteiten` | Zomerweken, voor- en naseizoen, trainingsweekenden, meiopleiding: naam, soort, start, eind, vast. Opleiders zetten ze vooraf klaar. |
+| Voortgang | `deelnames`, `clusterstand`, `voortgang` | Wie welk traject volgt; stand per cluster met bevestiging (door, op, toelichting); elke wijziging of bevestiging als regel in `voortgang`. |
+| Registraties | `registraties` | Gesprek of opmerking, optioneel label (begin, tussen, eind, overig), datum (aan te passen), activiteit (automatisch uit de datum), tekst, schrijver. |
+| Afsluiten | `mijlpalen`, `go_aanvragen`, `b4_traject`, `b4_stappen` | Afgerond of go (intrekbaar), go-gesprek aanvragen, module E vrijgegeven door een opleider plus vier stappen. |
+| CWO C | `cwo5_logboeken`, `cwo5_dagdelen`, `cwo5_extern` | CWO C-logboek (voorheen CWO V; de tabelnamen blijven `cwo5_`). Verantwoordelijk opleider optioneel; opmerking bij aftekenen. Geen pasnummer, geboortedatum of geboorteplaats. |
+| Controle | `audit_log` | Automatisch: wie wijzigde wat, wanneer, oud en nieuw. |
 
-## Rechten
+Vervallen in v2: `inzet` (coachplanning en rooster), `hi_bevoegdheden`, `focus`, `logboek` en `opmerkingen` (opgegaan in `registraties`), `locaties`, `activiteiten.open_tot`, `cwo5_aftekenaars` (lijst "mag aftekenen"), aanmelden voor B4.
 
-| Rol | Ziet | Mag |
+## Rechten per functie (opgeteld)
+
+| Functie | Ziet | Mag |
 |---|---|---|
-| Kaderlid | Alleen het eigen traject, de namen van collega's in dezelfde week en de eigen coach | Focus kiezen, zelfbeoordeling, logboek, opmerkingen, go-gesprek aanvragen, aanmelden B4 |
-| Coach | Het traject van zijn kaderlid, alleen zolang de week open is | Focus kiezen binnen de bevoegdheid, bevestigen, logboek, A/B afronden |
-| HI op dezelfde locatie (geen coach) | Kaderleden op de eigen locatie, alleen in die week | Meelezen en opmerkingen plaatsen |
-| Opleider / OiO | Alles | Planning, bevoegdheden, rooster inladen, go op C/D, start-go en stappen B4, stand corrigeren, mijlpalen intrekken |
-| Beheerder | Ook de audit-log | Gebruikers, rollen en trajectinhoud; als enige verwijderen |
+| Kaderlid | Het eigen kadertraject en alles wat erover geschreven is. Niet de andere kaderleden. | Registreren, eigen clusterstand zetten (niet bevestigd), go-gesprek aanvragen |
+| TiO | Het eigen trainerstraject en het eigen CWO C-logboek | Hetzelfde, plus dagdelen invoeren |
+| HI | Alle kaderleden met de hele tijdlijn | Registreren, clusterstand zetten en bevestigen, A/B afronden en de eigen afronding intrekken. Geen go. Geen TiO's. |
+| Trainer (I4) | Alle TiO's en alle CWO C-logboeken | Registreren en clusterstand zetten/bevestigen in het trainerstraject; logboek openen voor een zeiler; dagdelen die hij gaf invoeren (meteen afgetekend) en aftekenen; eigen aftekening terugdraaien |
+| Opleider / OiO | Alles, plus het begeleidingsoverzicht | Alles hierboven, plus go en akkoord, module E vrijgeven, alles intrekken en terugdraaien, activiteiten beheren, functies kaderlid/hi/tio/trainer toekennen |
+| Beheerder | Ook de audit-log | Functies opleider/oio/beheerder toekennen, trajectinhoud. Trajecten zie je alleen als je ook opleider bent. |
 
-Gevoelige schrijfacties lopen via functies die zelf controleren: `voeg_focus_toe`, `verwijder_focus`, `zelfbeoordeling`, `bevestig_focus`, `corrigeer_clusterstand`, `sluit_module_af`, `trek_mijlpaal_in`, `meld_aan_b4`, `geef_b4_startgo`, `teken_b4_stap`, `importeer_rooster`.
+Namen: stafleden (HI, trainer, opleider, OiO) kent iedereen; deelnemers alleen wie hun traject of logboek mag zien.
 
-## Rooster inladen
+## Clusterstand en bevestiging
+- `zet_stand(deelname, clusters[], stand, toelichting, datum)`: de deelnemer zet de stand zelf (niet bevestigd). Een begeleider (HI bij het kadertraject, trainer bij het trainerstraject, opleider bij beide) zet hem; dan is hij meteen bevestigd, ook als de deelnemer nog niets invulde.
+- `bevestig_stand(deelname, clusters[], toelichting)`: een begeleider bevestigt wat de deelnemer zette. Meerdere clusters tegelijk, met één opmerking.
+- **Opmerking verplicht** als een begeleider "beheerst" zet of bevestigt, en bij terugzetten vanaf "beheerst". Bij "mee bezig" en "nog niet" is ze vrij.
+- Wijzigt de deelnemer een bevestigde stand, dan is die weer niet bevestigd. De tijdlijn toont "niet bevestigd".
 
-Keuze A: de opleiders laden het bestaande rooster in als CSV met de kolommen e-mail, activiteit, locatie en functie. Onbekende regels komen terug met een reden. Een al gekozen coach blijft staan. Daarna kiezen de opleiders per vakje de coach.
+## Eén bron voor de modulestatus
+`module_status(deelname?)` geeft per module: status (afgerond, bezig, niet gestart, niet vrijgegeven), beheerst/bezig/totaal, percentage (afgerond = altijd 100), mijlpaal, aantal niet bevestigd en de **acties** die de ingelogde gebruiker nu heeft (afronden, go_geven, akkoord, intrekken, go_aanvragen, go_gevraagd, vrijgeven, vrijgave_intrekken, stap_aftekenen, stap_terug, b4_afronden, bevestigen). Mijlpalen, trajectoverzicht, voortgangsbalk en knoppen lezen alleen deze functie. Een test controleert dat status, percentage en knoppen overal overeenkomen. Zonder deelname: alle trajecten die je mag zien (voor het overzicht).
+
+## Activiteitenlabel
+`activiteit_bij(datum)`: de activiteit op die datum als er precies één is. Een trigger vult het label bij registraties en voortgang; bij overlap kiest de schrijver (de app vraagt welke). Een gekozen activiteit moet de datum bevatten. "Later toegevoegd" = ingevoerd na de einddatum van de activiteit.
+
+## Overige functies
+| Functie | Wat |
+|---|---|
+| `tijdlijn(deelname, soort?, activiteit?, van?, tot?)` | Registraties, voortgang, mijlpalen en intrekkingen, go-aanvragen en module E, chronologisch op datum, met naam en functie van de schrijver, activiteitenlabel, "later toegevoegd" en "niet bevestigd". Filter `soort`: gesprek, opmerking, registratie (beide), voortgang, mijlpaal. |
+| `deelname_info(deelname?)` | "Laatst begeleid door" (naam, functie, datum), laatste activiteit, aantal niet bevestigd, open go-aanvragen. |
+| `begeleidingsoverzicht(van?, tot?, auteur?, persoon?, traject?, activiteit?)` | Alleen opleiders: alles wat begeleiders vastlegden, van iedereen (registraties, voortgang, afrondingen, afgetekende dagdelen). Maximaal 500 regels. |
+| `sluit_module_af`, `trek_mijlpaal_in` | Afronden, go, akkoord; intrekken door een opleider of door wie de afronding gaf. |
+| `geef_b4_vrij`, `trek_b4_vrijgave_in`, `teken_b4_stap`, `trek_b4_stap_in`, `rond_b4_af` | Module E. |
+| `open_cwo5_logboek(profiel?, opleider?)`, `zet_cwo5_opleider`, `bewaar_dagdeel`, `verwijder_dagdeel`, `teken_dagdeel_af(dagdeel, opmerking?)`, `trek_aftekening_in`, `cwo5_stap`, `registreer_extern`, `cwo5_tijdlijn` | CWO C-logboek. |
 
 ## Testen
-
-`supabase test db` draait de tests in `supabase/tests/`. Dat gebeurt ook automatisch in GitHub bij elke wijziging (workflow "Controle").
-
-## Aanvullingen fase 1 (16 december 2026)
-Migratie `20261216160000_fase1_aanvullingen.sql`, tests in `supabase/tests/fase1_aanvullingen.test.sql`.
-
-| Wat | Hoe |
-|---|---|
-| Zeilcoach of schipper | Kolom `inzet.kaderfunctie` (`zeilcoach`/`schipper`), per week, alleen bij functie kader. Komt uit het rooster. |
-| Rooster inladen | Kolom functie mag nu ook `zeilcoach`/`zc` of `schipper`/`sc` zijn (wordt kader + functie), naast `kader` en `HI`. Opnieuw inladen met alleen `kader` laat een ingevulde functie staan. |
-| Tijdlijn | Functie `tijdlijn(deelname)`: opmerkingen, mijlpalen en intrekkingen, go-aanvragen, B4-stappen en afgesloten weken, met naam en rol van de schrijver. Geen eigen tabel. Alleen voor wie het traject mag inzien. |
-| Go-gesprek | Eén open aanvraag per module, alleen voor modules met een go (C/D) en niet als de go er al is. De go zelf handelt de aanvraag af. |
-| B4 afronden | Functie `rond_b4_af(deelname)`: alleen opleider/OiO, na vier stappen. |
-| Coach begeleidt | Functie `modules_van_coach(inzet)`: welke modules de coach van die week begeleidt. Een opleider of OiO als coach: A tot en met D. Een HI: A en B, plus de bevoegdheden van dat seizoen. |
-
-## Fase 2: traject van een trainer en CWO V (16 december 2026)
-Migraties `20261216170000_afsluiting_akkoord.sql`, `20261216170100_inhoud_traject_trainer.sql` en `20261216170200_fase2_trainer_cwo5.sql`, tests in `supabase/tests/fase2_trainer_cwo5.test.sql`.
-
-| Wat | Hoe |
-|---|---|
-| Traject van een trainer | Traject `trainer`, modules A–D (DEF), afsluiting `akkoord`: alleen opleider/OiO. A sluit af via het CWO V-diploma. Kwalificatie trainer = A + B + D (berekend). |
-| Opleidingsmomenten | Activiteiten met soort `trainingsweekend` of `meiopleiding`, plus veld `vast`. Een TiO staat erop via `inzet` met functie `tio`; de coach is de begeleider. |
-| Wie begeleidt wat | `coach_bevoegd` per traject: kader zoals fase 1; trainer: opleider/OiO alles, trainer (I4, ook examinator) A en D, HI B en C. In de meiopleiding geen A (`module_past`). |
-| Rechten per traject | `mag_inzien(persoon, traject)`: zelf, opleider/OiO, of coach/begeleider in een open week of moment van díe functie; de HI op de locatie alleen bij het kadertraject. Een coach in het kadertraject ziet dus niet het trainerstraject van dezelfde persoon, en andersom. |
-| CWO V-logboek | `cwo5_logboeken` (één per persoon, verantwoordelijk opleider, akkoord intern, verstuurd, diploma), `cwo5_aftekenaars` (lijst "mag aftekenen"), `cwo5_dagdelen` (max. 12), `cwo5_extern` (data, namen externe trainers, uitkomst, terugkoppeling). Geen pasnummer, geboortedatum of geboorteplaats. |
-| Rechten CWO V | Zien: eigenaar, opleider/OiO, en wie op de lijst "mag aftekenen" staat (het hele logboek). Schrijven alleen via functies: `open_cwo5_logboek` (de deelnemer zelf, kiest de opleider), `zet_cwo5_opleider` en `zet_aftekenaar` (opleider), `bewaar_dagdeel` en `verwijder_dagdeel` (deelnemer of opleider, zolang niet afgetekend), `teken_dagdeel_af` (de trainer van dat dagdeel op de lijst, of een opleider), `cwo5_stap` (intern, verstuurd, diploma) en `registreer_extern` (opleider). |
-| Diploma | `cwo5_stap(..., 'diploma')` registreert het diploma; is de deelnemer TiO, dan komt er een mijlpaal op module A. |
-| Tijdlijn | `tijdlijn()` werkt nu ook voor het trainerstraject; `cwo5_tijdlijn(logboek)` voor het logboek. |
-| Rooster | Functie `tio` in de CSV maakt automatisch een traject van een trainer aan. |
+`supabase test db` draait de tests in `supabase/tests/` (`rechten_v2`, `cwo_c`: 110 tests). Dat gebeurt ook automatisch in GitHub bij elke wijziging (workflow "Controle").

@@ -3,7 +3,6 @@
 
 export type Stand = 'nog_niet' | 'mee_bezig' | 'beheerst'
 export type Afsluiting = 'coach' | 'go' | 'stappen' | 'akkoord'
-export type Kaderfunctie = 'zeilcoach' | 'schipper'
 
 export type Cluster = { id: string; naam: string; volgorde: number; indicatoren: { tekst: string; volgorde: number }[] }
 export type Module = { id: string; traject_id: string; code: string; naam: string; doel: string | null; pvb: string | null; afsluiting: Afsluiting; clusters: Cluster[] }
@@ -19,55 +18,30 @@ export function sorteerModules(m: Module[]): Module[] {
   }))
 }
 
-export type Ik = { id: string; naam: string; rollen: string[]; opleider: boolean }
+export type Ik = { id: string; naam: string; rollen: string[]; opleider: boolean; hi: boolean; trainer: boolean; beheerder: boolean }
 
-// Wat iemand ziet hangt af van de rol(len) in het account. Heeft iemand er meer,
-// dan kan hij of zij bovenin wisselen. Er is geen "Bekijk als" zoals in de demo.
-export type Weergave = 'staf' | 'hi' | 'kaderlid' | 'tio' | 'trainer' | 'beheer'
-
-export function weergavenVan(rollen: string[]): Weergave[] {
-  const w: Weergave[] = []
-  if (rollen.includes('opleider') || rollen.includes('oio')) w.push('staf')
-  if (rollen.includes('hi')) w.push('hi')
-  if (rollen.includes('tio')) w.push('tio')
-  if (rollen.includes('trainer')) w.push('trainer')
-  if (rollen.includes('kaderlid')) w.push('kaderlid')
-  if (rollen.includes('beheerder')) w.push('beheer')
-  return w
+export function maakIk(id: string, naam: string, rollen: string[]): Ik {
+  const opleider = rollen.includes('opleider') || rollen.includes('oio')
+  return { id, naam, rollen, opleider, hi: rollen.includes('hi'), trainer: rollen.includes('trainer'), beheerder: rollen.includes('beheerder') }
 }
 
-export const WEERGAVE: Record<Weergave, { naam: string; uitleg: string }> = {
-  staf: {
-    naam: 'Opleider',
-    uitleg:
-      '<b>Opleider:</b> ziet alle kaderleden, maakt vooraf de <b>coachplanning</b> (één coach per kaderlid per week), rondt module A/B af en geeft als enige de <b>go op C, D en E</b>. De <b>coachplanning</b> geldt het hele jaar: zomer, voor- en naseizoen en trainingsweekenden.',
-  },
-  hi: {
-    naam: 'HI',
-    uitleg:
-      '<b>HI:</b> ziet de kaderleden op jouw locatie deze week (tot en met de maandag na het wisselweekend). Ben jij hun coach, dan begeleid je de organisatiefase (A/B), plus wat de opleiders jou dit seizoen extra toevertrouwen.',
-  },
-  kaderlid: {
-    naam: 'Kaderlid',
-    uitleg:
-      '<b>Kaderlid:</b> jij bent eigenaar van je traject. De opleiders wijzen per week één coach toe. Met je coach kies je de focus, je houdt het dagelijkse gesprek bij en vult aan het eind zelf in hoe het ging. Je coach bevestigt.',
-  },
-  tio: {
-    naam: 'TiO',
-    uitleg:
-      '<b>Trainer in opleiding (profiel trainer):</b> je ziet alleen je eigen <i>Traject van een trainer</i>, los van het kadertraject. Per opleidingsmoment (trainingsweekend of meiopleiding) heb je één begeleider. Je kiest samen je focus, legt observaties en feedback vast en beoordeelt jezelf na afloop. Je begeleider bevestigt; akkoord op PvB 4.1 en 4.8 geeft een opleider. Je <b>CWO V-logboek</b> vul je zelf in; trainers tekenen je dagdelen af.',
-  },
-  trainer: {
-    naam: 'Trainer',
-    uitleg:
-      '<b>Trainer (I4):</b> je ziet het <b>CWO V-logboek</b> van iedereen waarvoor een opleider je op de lijst "mag aftekenen" heeft gezet, en tekent daar de dagdelen af die je hebt getraind. Ben je begeleider van een TiO bij een opleidingsmoment, dan begeleid je eigen vaardigheid (A) en examineren (D).',
-  },
-  beheer: {
-    naam: 'Beheerder',
-    uitleg:
-      '<b>Beheerder:</b> beheert gebruikers, rollen en de inhoud van de trajecten en ziet de audit-log. Als enige mag je iets verwijderen. Trajecten van kaderleden zie je alleen als je ook opleider bent.',
-  },
-}
+// Iemand met een functie als begeleider ziet een overzicht van anderen. De rechten van alle functies tellen op:
+// er is geen wisselknop. De database bepaalt wat je echt ziet en mag.
+export const isStaf = (ik: Ik) => ik.opleider || ik.hi || ik.trainer
+
+// Mag ik als begeleider iets doen in dit traject? (Alleen om knoppen te tonen; de database controleert.)
+export const begeleidt = (ik: Ik, traject: string, eigenaar: string) =>
+  eigenaar !== ik.id && (ik.opleider || (traject === 'kader' && ik.hi) || (traject === 'trainer' && ik.trainer))
+
+// Korte uitleg per functie, bovenaan de site
+export const UITLEG: [string, string][] = [
+  ['opleider', '<b>Opleider:</b> ziet alle trajecten en het begeleidingsoverzicht, geeft de go op C en D, geeft module E vrij en zet de activiteiten klaar.'],
+  ['hi', '<b>HI:</b> ziet alle kaderleden, legt gesprekken en voortgang vast, bevestigt en rondt A en B af. Wie wie begeleidt, spreken de opleiders vooraf met je af.'],
+  ['trainer', '<b>Trainer:</b> ziet alle TiO\'s en alle CWO C-logboeken, legt voortgang vast en tekent de dagdelen af die je zelf gaf.'],
+  ['kaderlid', '<b>Kaderlid:</b> jij bent eigenaar van je traject. Je zet zelf je stand per cluster en legt gesprekken vast; een HI of opleider bevestigt.'],
+  ['tio', '<b>TiO:</b> je ziet je eigen traject van een trainer en je CWO C-logboek. Een trainer of opleider bevestigt je voortgang.'],
+  ['beheerder', '<b>Beheerder:</b> beheert functies en de inhoud van de trajecten en ziet de audit-log.'],
+]
 
 // Initialen voor het rondje met de naam (zoals in de demo: alleen woorden met een hoofdletter)
 export const initialen = (n: string) =>
@@ -78,49 +52,28 @@ export const kortNaam = (n: string) => {
   return d.length > 1 ? d[0] + ' ' + d[d.length - 1][0] + '.' : n
 }
 
-export type Activiteit = { id: string; naam: string; soort: string; start: string; eind: string; open_tot: string; seizoen: number; vast?: boolean }
+export type Activiteit = { id: string; naam: string; soort: string; start: string; eind: string; seizoen: number; vast?: boolean }
+export const ACT_VELDEN = 'id, naam, soort, start, eind, seizoen, vast'
 
 export const SOORT: Record<string, string> = {
   zomerweek: 'Zomerweek', voorseizoen: 'Voorseizoen', naseizoen: 'Naseizoen', trainingsweekend: 'Trainingsweekend', meiopleiding: 'Meiopleiding',
 }
 export const isMoment = (a: { soort: string }) => a.soort === 'trainingsweekend' || a.soort === 'meiopleiding'
-export type Inzet = {
-  id: string
-  persoon_id: string
-  activiteit_id: string
-  locatie_id: string
-  coach_id: string | null
-  functie: string
-  kaderfunctie: Kaderfunctie | null
-  activiteiten: Activiteit
-  locaties: { naam: string }
-  coach: { naam: string } | null
-}
+
+// Activiteiten op een datum (bij overlap meer dan één)
+export const activiteitenOp = (acts: Activiteit[], d: string) => acts.filter((a) => d >= a.start && d <= a.eind)
 
 export const STAND: Record<Stand, string> = { nog_niet: 'nog niet', mee_bezig: 'mee bezig', beheerst: 'beheerst' }
 // Klassen uit de demo voor de standen
 export const STKLAS: Record<Stand, string> = { nog_niet: 'none', mee_bezig: 'busy', beheerst: 'done' }
 
-export const KADERFUNCTIE: Record<Kaderfunctie, string> = { zeilcoach: 'Zeilcoach', schipper: 'Schipper' }
-
 export const ROLNAAM: Record<string, string> = {
   kaderlid: 'kaderlid', hi: 'HI', opleider: 'opleider', oio: 'OiO', trainer: 'trainer', tio: 'TiO', beheerder: 'beheerder',
 }
 
-// De rol die we achter een naam zetten (HI, opleider, OiO, trainer)
-export function coachRol(rollen: string[] | undefined, traject: string = 'kader'): string {
-  if (!rollen) return ''
-  if (rollen.includes('opleider')) return 'opleider'
-  if (rollen.includes('oio')) return 'OiO'
-  if (traject === 'trainer' && rollen.includes('trainer')) return 'trainer'
-  if (rollen.includes('hi')) return 'HI'
-  if (rollen.includes('trainer')) return 'trainer'
-  return ''
-}
-
 // Traject van een trainer: begeleider en afsluiting per module (uit het DEF-document)
 export const TRAINER_MODULE: Record<string, { beg: string; afs: string; mijl: string; kort: string }> = {
-  A: { beg: 'I4- of I5-trainer', afs: 'Afgesloten met het CWO V-diploma (logboek: 36 uur intern + 12 uur extern)', mijl: 'CWO V-diploma behaald', kort: 'eigen vaardigheid' },
+  A: { beg: 'I4- of I5-trainer', afs: 'Afgesloten met het CWO C-diploma (logboek: 36 uur intern + 12 uur extern)', mijl: 'CWO C-diploma behaald', kort: 'eigen vaardigheid' },
   B: { beg: 'Hoofdinstructeur of opleider', afs: 'PvB 4.1 · akkoord van een opleider (in opleiding)', mijl: 'Akkoord PvB 4.1', kort: 'trainingen geven' },
   C: { beg: 'Hoofdinstructeur of opleider', afs: 'Geen onderdeel van de kwalificatie, wel van de inzet binnen Vinea', mijl: 'Afgerond (inzet binnen Vinea)', kort: 'opleidingen geven' },
   D: { beg: 'Trainer (examinator) of opleider', afs: 'PvB 4.8 · akkoord van een opleider (in opleiding)', mijl: 'Akkoord PvB 4.8', kort: 'examineren' },
@@ -131,10 +84,6 @@ export function vandaag(): string {
   const d = new Date()
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 }
-
-export const isOpen = (a: Activiteit) => vandaag() >= a.start && vandaag() <= a.open_tot
-export const isVoorbij = (a: Activiteit) => vandaag() > a.open_tot
-export const isLater = (a: Activiteit) => vandaag() < a.start
 
 const dt = (d: string) => new Date(d.length === 10 ? d + 'T12:00:00' : d)
 
@@ -151,9 +100,6 @@ export function bereik(a: { start: string; eind: string }): string {
 
 // Datum in de vorm van de demo: "di 13 jul"
 export const dag = (d: string) => datum(d, true)
-
-export const INZET_VELDEN =
-  'id, persoon_id, activiteit_id, locatie_id, coach_id, functie, kaderfunctie, activiteiten(id, naam, soort, start, eind, open_tot, seizoen, vast), locaties(naam), coach:profielen!inzet_coach_id_fkey(naam)'
 
 export function clusterVan(modules: Module[], id: string | null | undefined) {
   for (const m of modules) {
