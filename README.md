@@ -2,7 +2,7 @@
 
 Online omgeving voor de trajecten van kaderleden, hoofdinstructeurs en trainers in opleiding van Vinea Zeilscholen (Commissie Watersport, portefeuille Opleidingen).
 
-Zien waar je staat, wie je coach is en waar je aan werkt. De klikbare demo v0.9 is de functionele referentie voor de bouw.
+Zien waar je staat, wie je laatst begeleidde en waar je aan werkt. De werking staat in `docs/datamodel.md` (v2, na de feedbackronde van de opleiders); demo v0.9 is nog de referentie voor het uiterlijk.
 
 ## Opbouw
 

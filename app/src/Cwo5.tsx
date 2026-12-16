@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { supabase } from './lib/supabase'
-import { dag, initialen, melding, type Ik, type Weergave } from './lib/data'
+import { dag, initialen, isStaf, melding, vandaag, type Ik } from './lib/data'
 import { afgetekend, externOk, status, useLogboek, type Dagdeel, type Logboek } from './lib/cwo5'
 import { ga } from './lib/route'
 import { Venster, toast } from './onderdelen'
-import { TijdlijnLijst } from './Traject'
-import type { Regel } from './lib/traject'
+
+// CWO C-logboek (voorheen CWO V). Een eigen traject: ook wie geen TiO is, kan eraan beginnen.
+// De zeiler kiest per dagdeel de trainer die het gaf; die trainer (of een opleider) tekent af.
 
 // Balk met 12 dagdelen intern en 4 blokken extern, zoals in de demo
 export function Ubar({ l }: { l: Logboek }) {
@@ -28,17 +29,32 @@ export function Ubar({ l }: { l: Logboek }) {
   )
 }
 
+type Persoon = { id: string; naam: string }
+
+// Trainers en opleiders die een dagdeel gegeven kunnen hebben
+function useTrainers(zonder: string) {
+  const [lijst, setLijst] = useState<Persoon[]>([])
+  useEffect(() => {
+    supabase
+      ?.from('rollen')
+      .select('profiel_id, profielen(naam)')
+      .in('rol', ['trainer', 'opleider', 'oio'])
+      .then(({ data }) => {
+        const l = ((data ?? []) as unknown as { profiel_id: string; profielen: { naam: string } | null }[])
+          .filter((x) => x.profiel_id !== zonder)
+          .map((x) => ({ id: x.profiel_id, naam: x.profielen?.naam ?? 'Onbekend' }))
+        setLijst([...new Map(l.map((x) => [x.id, x])).values()].sort((a, b) => a.naam.localeCompare(b.naam)))
+      })
+  }, [zonder])
+  return lijst
+}
+
 // Losse pagina: #/cwo5 (eigen logboek) of #/cwo5/<id>
-export function Cwo5Pagina({ ik, weergave, logboekId }: { ik: Ik; weergave: Weergave | null; logboekId: string | null }) {
+export function Cwo5Pagina({ ik, logboekId }: { ik: Ik; logboekId: string | null }) {
   const sleutel = logboekId ? { id: logboekId } : { profiel: ik.id }
   const { logboek, fout, laden } = useLogboek(sleutel)
   const [tab, setTab] = useState<'cwo' | 'tl'>('cwo')
-  const terug =
-    weergave === 'trainer' ? (
-      <button className="link" onClick={() => ga('/')}>‹ Af te tekenen</button>
-    ) : weergave === 'staf' ? (
-      <button className="link" onClick={() => ga('/trainers')}>‹ Trainers &amp; CWO V</button>
-    ) : null
+  const terug = isStaf(ik) && logboekId ? <button className="link" onClick={() => ga('/?filter=cwo')}>‹ Overzicht</button> : null
   if (fout) return <>{terug}<p className="melding">{fout}</p></>
   if (logboek === undefined) return <p className="muted">Laden…</p>
   if (logboek === null)
@@ -50,57 +66,63 @@ export function Cwo5Pagina({ ik, weergave, logboekId }: { ik: Ik; weergave: Weer
         ) : (
           <>
             <h1 style={{ fontSize: 30, marginBottom: 12 }}>Hoi {ik.naam}</h1>
-            <Openen ik={ik} klaar={laden} />
+            <Openen ik={ik} voor={null} klaar={laden} />
+            {(ik.trainer || ik.opleider) && <OpenenVoor ik={ik} />}
           </>
         )}
       </>
     )
   const zelf = logboek.profiel_id === ik.id
   const naam = logboek.eigenaar?.naam ?? 'Onbekend'
-  const alleenAftekenen = !zelf && weergave !== 'staf'
   return (
     <>
       {terug}
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 4, flexWrap: 'wrap' }}>
         <span className="av alt" style={{ width: 44, height: 44, fontSize: 15 }}>{initialen(naam)}</span>
         <div>
-          <h1 style={{ fontSize: 30 }}>{zelf ? 'Mijn CWO V-logboek' : naam}</h1>
-          <div className="muted small">CWO V-traject · los van het traject van een trainer</div>
+          <h1 style={{ fontSize: 30 }}>{zelf ? 'Mijn CWO C-logboek' : naam}</h1>
+          <div className="muted small">CWO C-traject (voorheen CWO V) · los van het traject van een trainer</div>
         </div>
-        <span style={{ marginLeft: 'auto' }}><span className="pill prof-t">Profiel: CWO V</span></span>
+        <span style={{ marginLeft: 'auto' }}><span className="pill prof-t">Profiel: CWO C</span></span>
       </div>
       <div className="lock" style={{ margin: '12px 0 0' }}>
-        Iedereen kan aan CWO V beginnen, ook wie geen trainer in opleiding is. Wordt {zelf ? 'je' : naam.split(' ')[0]} later TiO, dan telt dit logboek mee
+        Iedereen kan aan CWO C beginnen, ook wie geen trainer in opleiding is. Wordt {zelf ? 'je' : naam.split(' ')[0]} later TiO, dan telt dit logboek mee
         voor module A (eigen vaardigheid).
       </div>
-      {alleenAftekenen ? (
-        <div style={{ marginTop: 14 }}><LogboekScherm l={logboek} ik={ik} weergave={weergave} laden={laden} /></div>
-      ) : (
-        <>
-          <div className="tabs">
-            <button className={tab === 'cwo' ? 'on' : ''} onClick={() => setTab('cwo')}>CWO V-logboek</button>
-            <button className={tab === 'tl' ? 'on' : ''} onClick={() => setTab('tl')}>Tijdlijn</button>
-          </div>
-          {tab === 'cwo' ? <LogboekScherm l={logboek} ik={ik} weergave={weergave} laden={laden} /> : <Cwo5Tijdlijn logboekId={logboek.id} />}
-        </>
-      )}
+      <div className="tabs">
+        <button className={tab === 'cwo' ? 'on' : ''} onClick={() => setTab('cwo')}>CWO C-logboek</button>
+        <button className={tab === 'tl' ? 'on' : ''} onClick={() => setTab('tl')}>Tijdlijn</button>
+      </div>
+      {tab === 'cwo' ? <LogboekScherm l={logboek} ik={ik} laden={laden} /> : <Cwo5Tijdlijn logboekId={logboek.id} />}
+      {!logboekId && (ik.trainer || ik.opleider) && <OpenenVoor ik={ik} />}
     </>
   )
 }
 
-export function Cwo5Tijdlijn({ logboekId, extra }: { logboekId: string; extra?: Regel[] }) {
-  const [regels, setRegels] = useState<Regel[] | null>(null)
+type CwoRegel = { op: string; wie: string; tekst: string; mijlpaal: boolean }
+
+export function Cwo5Tijdlijn({ logboekId }: { logboekId: string }) {
+  const [regels, setRegels] = useState<CwoRegel[] | null>(null)
   useEffect(() => {
-    supabase?.rpc('cwo5_tijdlijn', { p_logboek: logboekId }).then(({ data }) => setRegels((data ?? []) as Regel[]))
+    supabase?.rpc('cwo5_tijdlijn', { p_logboek: logboekId }).then(({ data }) => setRegels((data ?? []) as CwoRegel[]))
   }, [logboekId])
   if (!regels) return <p className="muted">Laden…</p>
-  const alle = [...regels, ...(extra ?? [])].sort((a, b) => b.op.localeCompare(a.op))
-  return <TijdlijnLijst regels={alle} laden={async () => {}} />
+  if (!regels.length) return <p className="muted">Nog niets op de tijdlijn.</p>
+  return (
+    <div className="tl">
+      {regels.map((e, i) => (
+        <div className={'tli' + (e.mijlpaal ? ' m' : '')} key={i}>
+          <div className="muted small">{dag(e.op)} · {e.wie}</div>
+          <div>{e.tekst}</div>
+        </div>
+      ))}
+    </div>
+  )
 }
 
-// Logboek openen: de deelnemer kiest de verantwoordelijk opleider
-export function Openen({ ik, klaar }: { ik: Ik; klaar: () => Promise<void> }) {
-  const [opleiders, setOpleiders] = useState<{ id: string; naam: string }[]>([])
+// Logboek openen: voor jezelf, of (trainer of opleider) voor een zeiler. De verantwoordelijk opleider is optioneel.
+export function Openen({ ik, voor, klaar, naOpenen }: { ik: Ik; voor: Persoon | null; klaar: () => Promise<void>; naOpenen?: (id: string) => void }) {
+  const [opleiders, setOpleiders] = useState<Persoon[]>([])
   const [keuze, setKeuze] = useState('')
   const [bezig, setBezig] = useState(false)
   useEffect(() => {
@@ -110,47 +132,82 @@ export function Openen({ ik, klaar }: { ik: Ik; klaar: () => Promise<void> }) {
       .in('rol', ['opleider', 'oio'])
       .then(({ data }) => {
         const l = ((data ?? []) as unknown as { profiel_id: string; profielen: { naam: string } | null }[])
-          .filter((x) => x.profiel_id !== ik.id)
+          .filter((x) => x.profiel_id !== (voor?.id ?? ik.id))
           .map((x) => ({ id: x.profiel_id, naam: x.profielen?.naam ?? 'Onbekend' }))
         setOpleiders([...new Map(l.map((x) => [x.id, x])).values()].sort((a, b) => a.naam.localeCompare(b.naam)))
       })
-  }, [ik.id])
+  }, [ik.id, voor?.id])
   async function open() {
-    if (!keuze) return
     setBezig(true)
-    const { error } = await supabase!.rpc('open_cwo5_logboek', { p_opleider: keuze })
+    const { data, error } = await supabase!.rpc('open_cwo5_logboek', { p_profiel: voor?.id ?? null, p_opleider: keuze || null })
     setBezig(false)
     if (error) return toast(melding(error))
-    toast('CWO V-logboek geopend')
-    klaar()
+    toast('CWO C-logboek geopend')
+    await klaar()
+    naOpenen?.(data as string)
   }
   return (
     <div className="card" style={{ maxWidth: 640 }}>
-      <h3>CWO V-logboek openen</h3>
+      <h3>CWO C-logboek openen{voor ? ' voor ' + voor.naam : ''}</h3>
       <p className="muted small" style={{ marginTop: 0 }}>
-        Het logboek doortrainen niveau V: 36 uur intern in 12 dagdelen van 3 uur, daarna 12 uur externe training. Je vult per dagdeel zelf je leervraag in;
-        een trainer tekent af. Kies de opleider die verantwoordelijk is voor jouw logboek.
+        Het logboek doortrainen: 36 uur intern in 12 dagdelen van 3 uur, daarna 12 uur externe training. Per dagdeel vul je de leervraag in en kies je de
+        trainer die het gaf; die tekent af. Een verantwoordelijk opleider kiezen mag, maar hoeft niet.
       </p>
       <div className="inl" style={{ flexWrap: 'wrap' }}>
         <select value={keuze} onChange={(e) => setKeuze(e.target.value)} style={{ flex: '1 1 220px' }} aria-label="Verantwoordelijk opleider">
-          <option value="">Kies een opleider…</option>
+          <option value="">Nog geen verantwoordelijk opleider</option>
           {opleiders.map((o) => <option key={o.id} value={o.id}>{o.naam}</option>)}
         </select>
-        <button className="btn" disabled={!keuze || bezig} onClick={open}>Logboek openen</button>
+        <button className="btn" disabled={bezig} onClick={open}>Logboek openen</button>
       </div>
     </div>
   )
 }
 
+// Trainer of opleider: een logboek openen voor iemand die er nog geen heeft
+function OpenenVoor({ ik }: { ik: Ik }) {
+  const [mensen, setMensen] = useState<Persoon[]>([])
+  const [keuze, setKeuze] = useState('')
+  useEffect(() => {
+    const db = supabase
+    if (!db) return
+    ;(async () => {
+      const [p, l] = await Promise.all([
+        ik.opleider ? db.from('profielen').select('id, naam') : db.from('deelnames').select('id:profiel_id, profielen(naam)').eq('traject_id', 'trainer'),
+        db.from('cwo5_logboeken').select('profiel_id'),
+      ])
+      const met = new Set(((l.data ?? []) as { profiel_id: string }[]).map((x) => x.profiel_id))
+      const rijen = ((p.data ?? []) as unknown as { id: string; naam?: string; profielen?: { naam: string } | null }[])
+        .map((x) => ({ id: x.id, naam: x.naam ?? x.profielen?.naam ?? 'Onbekend' }))
+        .filter((x) => x.id !== ik.id && !met.has(x.id))
+      setMensen(rijen.sort((a, b) => a.naam.localeCompare(b.naam)))
+    })()
+  }, [ik.id, ik.opleider])
+  const gekozen = mensen.find((m) => m.id === keuze) ?? null
+  if (!mensen.length) return null
+  return (
+    <div style={{ marginTop: 14 }}>
+      <div className="inl" style={{ maxWidth: 640, marginBottom: 8 }}>
+        <select value={keuze} onChange={(e) => setKeuze(e.target.value)} aria-label="Logboek openen voor">
+          <option value="">Logboek openen voor iemand anders…</option>
+          {mensen.map((m) => <option key={m.id} value={m.id}>{m.naam}</option>)}
+        </select>
+      </div>
+      {gekozen && <Openen ik={ik} voor={gekozen} klaar={async () => setKeuze('')} naOpenen={(id) => ga('/cwo5/' + id)} />}
+    </div>
+  )
+}
+
 // Het logboek zelf (ook gebruikt in het traject van de TiO)
-export function LogboekScherm({ l, ik, weergave, laden, opMijlpaal }: { l: Logboek; ik: Ik; weergave: Weergave | null; laden: () => Promise<void>; opMijlpaal?: () => void }) {
+export function LogboekScherm({ l, ik, laden, opMijlpaal }: { l: Logboek; ik: Ik; laden: () => Promise<void>; opMijlpaal?: () => void }) {
   const zelf = l.profiel_id === ik.id
-  const op = weergave === 'staf'
-  const alleenTrainer = !zelf && !op
-  const ikOpLijst = l.aftekenaars.some((a) => a.profiel_id === ik.id)
+  const op = ik.opleider
   const a = afgetekend(l)
-  const magInvullen = !l.intern_akkoord_op && (zelf || op)
+  const open = !l.intern_akkoord_op
+  const magInvullen = open && (zelf || op || ik.trainer)
   const [bewerk, setBewerk] = useState<Dagdeel | null>(null)
+  const [aftekenen, setAftekenen] = useState<Dagdeel | null>(null)
+  const [opm, setOpm] = useState('')
   const [venster, setVenster] = useState<'intern' | 'extern' | 'verstuurd' | 'diploma' | null>(null)
   const [print, setPrint] = useState(false)
 
@@ -165,7 +222,7 @@ export function LogboekScherm({ l, ik, weergave, laden, opMijlpaal }: { l: Logbo
     opMijlpaal?.()
     return true
   }
-  const magAftekenen = (d: Dagdeel) => !d.afgetekend_op && (op || (d.trainer_id === ik.id && ikOpLijst))
+  const ikGaf = (d: Dagdeel) => d.trainer_id === ik.id
 
   useEffect(() => {
     if (!print) return
@@ -185,23 +242,24 @@ export function LogboekScherm({ l, ik, weergave, laden, opMijlpaal }: { l: Logbo
       <div className="card">
         <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap', alignItems: 'flex-start' }}>
           <div>
-            <h3 style={{ marginBottom: 2 }}>Logboek doortrainen niveau V</h3>
-            <div className="muted small">Verantwoordelijk opleider: {l.opleider?.naam ?? 'onbekend'} · {status(l)}</div>
+            <h3 style={{ marginBottom: 2 }}>Logboek doortrainen (CWO C)</h3>
+            <div className="muted small">Verantwoordelijk opleider: {l.opleider?.naam ?? 'nog niet gekozen'} · {status(l)}</div>
           </div>
-          {!alleenTrainer && <button className="btn sm ghost" onClick={() => setPrint(true)}>Logboek afdrukken</button>}
+          <button className="btn sm ghost" onClick={() => setPrint(true)}>Logboek afdrukken</button>
         </div>
         <Ubar l={l} />
         <div className="lock" style={{ marginTop: 12 }}>
           Dit is de urentelling die het CWO verplicht stelt. Het staat los van de clusters van module A: die blijven houvast voor het gesprek. Handtekeningen
           zet je op het papieren logboek. Pasnummer, geboortedatum en geboorteplaats slaat de site niet op: die vul je met de hand in op de afdruk.
         </div>
+        {op && <OpleiderKiezen l={l} doe={doe} />}
       </div>
 
       <div className="card" style={{ marginTop: 14 }}>
         <h3>Deel 1 · Intern (36 uur)</h3>
         <p className="muted small" style={{ marginTop: 0 }}>
-          Onder verantwoordelijkheid van de opleider.{' '}
-          {zelf ? 'Jij vult per dagdeel in wat je hebt geleerd; de trainer tekent af.' : 'De deelnemer vult per dagdeel in wat er geleerd is; de trainer tekent af.'}
+          {zelf ? 'Je vult per dagdeel in wat je hebt geleerd en kiest de trainer die het gaf. Die tekent af.' : 'De zeiler vult per dagdeel in wat er geleerd is en kiest de trainer. Die tekent af.'}
+          {' '}Een trainer kan ook zelf een dagdeel invullen dat hij gaf; dat is dan meteen afgetekend.
         </p>
         <div style={{ overflowX: 'auto' }}>
           <table className="lb">
@@ -219,17 +277,29 @@ export function LogboekScherm({ l, ik, weergave, laden, opMijlpaal }: { l: Logbo
                   <td>
                     {d.leervraag}
                     {d.bewerkt_op && !d.afgetekend_op && <span className="muted small"> · bewerkt</span>}
+                    {d.opmerking_aftekenen && <div className="muted small">Trainer: {d.opmerking_aftekenen}</div>}
                   </td>
                   <td>{d.trainer?.naam ?? '–'}</td>
                   <td style={{ whiteSpace: 'nowrap' }}>
                     {d.afgetekend_op ? (
-                      <span className="pill p-done" title={d.af ? 'door ' + d.af.naam : undefined}>✓ afgetekend</span>
-                    ) : magAftekenen(d) ? (
-                      <button className="btn sm" onClick={() => doe(() => supabase!.rpc('teken_dagdeel_af', { p_dagdeel: d.id }), 'Dagdeel afgetekend')}>Aftekenen</button>
+                      <>
+                        <span className="pill p-done" title={d.af ? 'door ' + d.af.naam : undefined}>✓ afgetekend</span>
+                        {open && (ikGaf(d) || op) && (
+                          <>
+                            {' '}
+                            <button className="link small" style={{ padding: 0 }}
+                              onClick={() => window.confirm('De aftekening van dit dagdeel terugdraaien?') && doe(() => supabase!.rpc('trek_aftekening_in', { p_dagdeel: d.id }), 'Aftekening teruggedraaid')}>
+                              terugdraaien
+                            </button>
+                          </>
+                        )}
+                      </>
+                    ) : ikGaf(d) || op ? (
+                      <button className="btn sm" onClick={() => { setOpm(''); setAftekenen(d) }}>Aftekenen</button>
                     ) : (
                       <span className="pill p-busy">wacht op {(d.trainer?.naam ?? 'trainer').split(' ')[0]}</span>
                     )}
-                    {!d.afgetekend_op && magInvullen && (
+                    {!d.afgetekend_op && open && (zelf || op) && (
                       <>
                         {' '}
                         <button className="x" style={{ fontSize: 14 }} aria-label="Wijzigen" onClick={() => setBewerk(d)}>✎</button>
@@ -248,8 +318,8 @@ export function LogboekScherm({ l, ik, weergave, laden, opMijlpaal }: { l: Logbo
             </tbody>
           </table>
         </div>
-        {magInvullen && l.dagdelen.length < 12 && !bewerk && <DagdeelInvoer l={l} laden={laden} />}
-        {bewerk && <DagdeelInvoer l={l} laden={laden} dagdeel={bewerk} klaar={() => setBewerk(null)} />}
+        {magInvullen && l.dagdelen.length < 12 && !bewerk && <DagdeelInvoer l={l} ik={ik} laden={laden} />}
+        {bewerk && <DagdeelInvoer l={l} ik={ik} laden={laden} dagdeel={bewerk} klaar={() => setBewerk(null)} />}
         <div className="ms">
           <span>Akkoord 36 uur intern</span>
           <span>
@@ -264,13 +334,11 @@ export function LogboekScherm({ l, ik, weergave, laden, opMijlpaal }: { l: Logbo
         </div>
       </div>
 
-      {!alleenTrainer && <MagAftekenen l={l} op={op} laden={laden} />}
-
       <div className="card" style={{ marginTop: 14 }}>
         <h3>Deel 2 · Externe training (12 uur)</h3>
         <p className="muted small" style={{ marginTop: 0 }}>
-          Aaneengesloten, met minimaal twee externe trainers van de externe trainerslijst. Zij controleren vooraf het logboek en schrijven een verslag per
-          kandidaat. Externe trainers hebben geen account: de opleider registreert de uitkomst.
+          Aaneengesloten, met minimaal twee externe trainers van de externe trainerslijst. Externe trainers hebben geen account: de opleider registreert de
+          uitkomst (de go voor de externe uren).
         </p>
         {l.intern_akkoord_op ? (
           <>
@@ -288,36 +356,42 @@ export function LogboekScherm({ l, ik, weergave, laden, opMijlpaal }: { l: Logbo
         )}
       </div>
 
-      {!alleenTrainer && (
-        <div className="card" style={{ marginTop: 14 }}>
-          <h3>Afronden</h3>
-          <div className="ms">
-            <span>Logboek met verslag naar het CWO</span>
-            <span>
-              {l.verstuurd_op ? (
-                <><span className="pill p-done">✓</span><span className="dt">{dag(l.verstuurd_op)}</span></>
-              ) : op && externOk(l) ? (
-                <button className="btn sm" onClick={() => setVenster('verstuurd')}>Verstuurd</button>
-              ) : (
-                <span className="muted small">door opleider, na externe training</span>
-              )}
-            </span>
-          </div>
-          <div className="ms">
-            <span>CWO V-diploma geregistreerd (module A)</span>
-            <span>
-              {l.diploma_op ? (
-                <><span className="pill p-done">✓</span><span className="dt">{dag(l.diploma_op)}</span></>
-              ) : l.verstuurd_op ? (
-                op ? <button className="btn sm" onClick={() => setVenster('diploma')}>Registreren</button> : <span className="muted small">door opleider</span>
-              ) : (
-                <span className="muted small">na versturen</span>
-              )}
-            </span>
-          </div>
+      <div className="card" style={{ marginTop: 14 }}>
+        <h3>Afronden</h3>
+        <div className="ms">
+          <span>Logboek met verslag naar het CWO</span>
+          <span>
+            {l.verstuurd_op ? (
+              <><span className="pill p-done">✓</span><span className="dt">{dag(l.verstuurd_op)}</span></>
+            ) : op && externOk(l) ? (
+              <button className="btn sm" onClick={() => setVenster('verstuurd')}>Verstuurd</button>
+            ) : (
+              <span className="muted small">door opleider, na externe training</span>
+            )}
+          </span>
         </div>
-      )}
+        <div className="ms">
+          <span>CWO C-diploma geregistreerd (module A)</span>
+          <span>
+            {l.diploma_op ? (
+              <><span className="pill p-done">✓</span><span className="dt">{dag(l.diploma_op)}</span></>
+            ) : l.verstuurd_op ? (
+              op ? <button className="btn sm" onClick={() => setVenster('diploma')}>Registreren</button> : <span className="muted small">door opleider</span>
+            ) : (
+              <span className="muted small">na versturen</span>
+            )}
+          </span>
+        </div>
+      </div>
 
+      {aftekenen && (
+        <Venster titel="Dagdeel aftekenen" ok="Aftekenen"
+          opOk={async () => { if (await doe(() => supabase!.rpc('teken_dagdeel_af', { p_dagdeel: aftekenen.id, p_opmerking: opm.trim() || null }), 'Dagdeel afgetekend')) setAftekenen(null) }}
+          sluit={() => setAftekenen(null)}>
+          <p style={{ marginTop: 0 }}>{dag(aftekenen.datum)}: {aftekenen.leervraag}</p>
+          <div className="fld"><span>Opmerking (mag leeg)</span><textarea rows={2} value={opm} onChange={(e) => setOpm(e.target.value)} /></div>
+        </Venster>
+      )}
       {venster === 'intern' && (
         <Venster titel="Akkoord 36 uur intern" ok="Akkoord" opOk={async () => { if (await doe(() => supabase!.rpc('cwo5_stap', { p_logboek: l.id, p_stap: 'intern' }), 'Akkoord gegeven')) setVenster(null) }} sluit={() => setVenster(null)}>
           <p style={{ marginTop: 0 }}>Je geeft als opleider akkoord op de 36 uur interne training van {l.eigenaar?.naam}. Daarna kan de externe training gepland worden.</p>
@@ -330,8 +404,8 @@ export function LogboekScherm({ l, ik, weergave, laden, opMijlpaal }: { l: Logbo
         </Venster>
       )}
       {venster === 'diploma' && (
-        <Venster titel="CWO V-diploma registreren" ok="Registreren" opOk={async () => { if (await doe(() => supabase!.rpc('cwo5_stap', { p_logboek: l.id, p_stap: 'diploma' }), 'CWO V-diploma geregistreerd')) setVenster(null) }} sluit={() => setVenster(null)}>
-          <p style={{ marginTop: 0 }}>Registreer dat {l.eigenaar?.naam} het CWO V-diploma heeft behaald. Is {l.eigenaar?.naam?.split(' ')[0]} TiO, dan is module A daarmee afgesloten.</p>
+        <Venster titel="CWO C-diploma registreren" ok="Registreren" opOk={async () => { if (await doe(() => supabase!.rpc('cwo5_stap', { p_logboek: l.id, p_stap: 'diploma' }), 'CWO C-diploma geregistreerd')) setVenster(null) }} sluit={() => setVenster(null)}>
+          <p style={{ marginTop: 0 }}>Registreer dat {l.eigenaar?.naam} het CWO C-diploma heeft behaald. Is {l.eigenaar?.naam?.split(' ')[0]} TiO, dan is module A daarmee afgesloten.</p>
         </Venster>
       )}
       {venster === 'extern' && <ExternVenster l={l} sluit={() => setVenster(null)} doe={doe} />}
@@ -340,10 +414,35 @@ export function LogboekScherm({ l, ik, weergave, laden, opMijlpaal }: { l: Logbo
   )
 }
 
-function DagdeelInvoer({ l, laden, dagdeel, klaar }: { l: Logboek; laden: () => Promise<void>; dagdeel?: Dagdeel; klaar?: () => void }) {
-  const [datum, setDatum] = useState(dagdeel?.datum ?? new Date().toISOString().slice(0, 10))
+function OpleiderKiezen({ l, doe }: { l: Logboek; doe: (f: () => PromiseLike<{ error: { message: string } | null }>, ok: string) => Promise<boolean> }) {
+  const alle = useTrainers(l.profiel_id)
+  const [opl, setOpl] = useState<Persoon[]>([])
+  useEffect(() => {
+    supabase?.from('rollen').select('profiel_id').in('rol', ['opleider', 'oio']).then(({ data }) => {
+      const ids = new Set(((data ?? []) as { profiel_id: string }[]).map((x) => x.profiel_id))
+      setOpl(alle.filter((x) => ids.has(x.id)))
+    })
+  }, [alle])
+  return (
+    <div className="fld" style={{ marginTop: 10, maxWidth: 360 }}>
+      <span>Verantwoordelijk opleider</span>
+      <select value={l.opleider_id ?? ''} onChange={(e) => doe(() => supabase!.rpc('zet_cwo5_opleider', { p_logboek: l.id, p_opleider: e.target.value || null }), 'Verantwoordelijk opleider gewijzigd')}>
+        <option value="">Nog niet gekozen</option>
+        {opl.map((o) => <option key={o.id} value={o.id}>{o.naam}</option>)}
+        {l.opleider_id && !opl.some((o) => o.id === l.opleider_id) && <option value={l.opleider_id}>{l.opleider?.naam}</option>}
+      </select>
+    </div>
+  )
+}
+
+function DagdeelInvoer({ l, ik, laden, dagdeel, klaar }: { l: Logboek; ik: Ik; laden: () => Promise<void>; dagdeel?: Dagdeel; klaar?: () => void }) {
+  const zelf = l.profiel_id === ik.id
+  // Een trainer die niet zelf de zeiler is en geen opleider: voert alleen een dagdeel in dat hij zelf gaf
+  const alleenZelf = !zelf && !ik.opleider
+  const trainers = useTrainers(l.profiel_id)
+  const [datum, setDatum] = useState(dagdeel?.datum ?? vandaag())
   const [moment, setMoment] = useState(dagdeel?.moment ?? '')
-  const [trainer, setTrainer] = useState(dagdeel?.trainer_id ?? l.aftekenaars[0]?.profiel_id ?? '')
+  const [trainer, setTrainer] = useState(dagdeel?.trainer_id ?? (alleenZelf ? ik.id : ''))
   const [leer, setLeer] = useState(dagdeel?.leervraag ?? '')
   const [momenten, setMomenten] = useState<string[]>([])
   useEffect(() => {
@@ -360,7 +459,7 @@ function DagdeelInvoer({ l, laden, dagdeel, klaar }: { l: Logboek; laden: () => 
       p_logboek: l.id, p_dagdeel: dagdeel?.id ?? null, p_datum: datum, p_moment: moment, p_leervraag: leer.trim(), p_trainer: trainer,
     })
     if (error) return toast(melding(error))
-    toast(dagdeel ? 'Dagdeel bijgewerkt' : 'Dagdeel toegevoegd, wacht op aftekenen')
+    toast(dagdeel ? 'Dagdeel bijgewerkt' : trainer === ik.id && !zelf ? 'Dagdeel toegevoegd en afgetekend' : 'Dagdeel toegevoegd, wacht op aftekenen')
     if (!dagdeel) setLeer('')
     await laden()
     klaar?.()
@@ -369,91 +468,29 @@ function DagdeelInvoer({ l, laden, dagdeel, klaar }: { l: Logboek; laden: () => 
     <div className="card" style={{ marginTop: 10 }}>
       <div style={{ fontWeight: 600, marginBottom: 6 }}>{dagdeel ? 'Dagdeel wijzigen' : 'Dagdeel toevoegen (3 uur)'}</div>
       <div className="inl" style={{ margin: 0, flexWrap: 'wrap', gap: 8 }}>
-        <input type="date" value={datum} onChange={(e) => setDatum(e.target.value)} style={{ flex: '0 1 170px' }} aria-label="Datum" />
+        <input type="date" max={vandaag()} value={datum} onChange={(e) => setDatum(e.target.value)} style={{ flex: '0 1 170px' }} aria-label="Datum" />
         <select value={moment} onChange={(e) => setMoment(e.target.value)} style={{ flex: '0 1 220px' }} aria-label="Moment">
           <option value="">Los trainingsmoment</option>
           {momenten.map((m) => <option key={m} value={m}>{m}</option>)}
           {moment && !momenten.includes(moment) && <option value={moment}>{moment}</option>}
         </select>
-        <select value={trainer} onChange={(e) => setTrainer(e.target.value)} style={{ flex: '0 1 200px' }} aria-label="Trainer">
-          {l.aftekenaars.map((a) => <option key={a.profiel_id} value={a.profiel_id}>{a.profielen?.naam ?? 'Onbekend'}</option>)}
-        </select>
+        {alleenZelf ? (
+          <span className="muted small" style={{ alignSelf: 'center' }}>Trainer: jij</span>
+        ) : (
+          <select value={trainer} onChange={(e) => setTrainer(e.target.value)} style={{ flex: '0 1 200px' }} aria-label="Trainer">
+            <option value="">Wie gaf de training?</option>
+            {trainers.map((t) => <option key={t.id} value={t.id}>{t.naam}</option>)}
+          </select>
+        )}
       </div>
       <input value={leer} onChange={(e) => setLeer(e.target.value)} placeholder="Leervraag / leerdoel: wat is er geleerd?" style={{ marginTop: 8 }} />
       <div className="inl">
         <button className="btn sm" onClick={bewaar}>{dagdeel ? 'Opslaan' : 'Toevoegen'}</button>
         {dagdeel && <button className="btn sm ghost" onClick={klaar}>Annuleren</button>}
       </div>
-      <div className="muted small" style={{ marginTop: 6 }}>Je kiest een trainer van de lijst "mag aftekenen". Die tekent daarna af.</div>
-    </div>
-  )
-}
-
-function MagAftekenen({ l, op, laden }: { l: Logboek; op: boolean; laden: () => Promise<void> }) {
-  const [pool, setPool] = useState<{ id: string; naam: string; rol: string }[]>([])
-  const [keuze, setKeuze] = useState('')
-  useEffect(() => {
-    if (!op) return
-    supabase
-      ?.from('rollen')
-      .select('profiel_id, rol, profielen(naam)')
-      .in('rol', ['trainer', 'opleider', 'oio', 'hi'])
-      .then(({ data }) => {
-        const x = ((data ?? []) as unknown as { profiel_id: string; rol: string; profielen: { naam: string } | null }[]).map((r) => ({
-          id: r.profiel_id, naam: r.profielen?.naam ?? 'Onbekend', rol: r.rol,
-        }))
-        setPool([...new Map(x.map((r) => [r.id, r])).values()].sort((a, b) => a.naam.localeCompare(b.naam)))
-      })
-  }, [op])
-  async function zet(id: string, mag: boolean) {
-    const { error } = await supabase!.rpc('zet_aftekenaar', { p_logboek: l.id, p_profiel: id, p_mag: mag })
-    if (error) return toast(melding(error))
-    toast(mag ? 'Toegevoegd aan "mag aftekenen"' : 'Van de lijst gehaald')
-    setKeuze('')
-    laden()
-  }
-  async function zetOpleider(id: string) {
-    const { error } = await supabase!.rpc('zet_cwo5_opleider', { p_logboek: l.id, p_opleider: id })
-    if (error) return toast(melding(error))
-    toast('Verantwoordelijk opleider gewijzigd')
-    laden()
-  }
-  const opleiders = pool.filter((p) => p.rol === 'opleider' || p.rol === 'oio')
-  return (
-    <div className="card" style={{ marginTop: 14 }}>
-      <h3>Mag aftekenen</h3>
-      <p className="muted small" style={{ marginTop: 0 }}>
-        De opleider bepaalt wie dagdelen voor {l.eigenaar?.naam?.split(' ')[0]} mag aftekenen. Het CWO laat iedereen trainen als de opleider akkoord is; de
-        opleider blijft verantwoordelijk voor de kwaliteit.
-      </p>
-      {l.aftekenaars.map((a) => (
-        <span className="chip" key={a.profiel_id}>
-          {a.profielen?.naam ?? 'Onbekend'}
-          {op && a.profiel_id !== l.opleider_id && (
-            <button aria-label="Verwijderen" onClick={() => zet(a.profiel_id, false)}>×</button>
-          )}
-        </span>
-      ))}
-      {op && (
-        <>
-          <div className="inl" style={{ marginTop: 8 }}>
-            <select value={keuze} onChange={(e) => setKeuze(e.target.value)} aria-label="Trainer toevoegen">
-              <option value="">Kies een trainer…</option>
-              {pool.filter((p) => p.id !== l.profiel_id && !l.aftekenaars.some((a) => a.profiel_id === p.id)).map((p) => (
-                <option key={p.id} value={p.id}>{p.naam}</option>
-              ))}
-            </select>
-            <button className="btn sm ghost" disabled={!keuze} onClick={() => zet(keuze, true)}>Toevoegen</button>
-          </div>
-          <div className="fld" style={{ marginTop: 10, maxWidth: 360 }}>
-            <span>Verantwoordelijk opleider</span>
-            <select value={l.opleider_id} onChange={(e) => zetOpleider(e.target.value)}>
-              {opleiders.map((o) => <option key={o.id} value={o.id}>{o.naam}</option>)}
-              {!opleiders.some((o) => o.id === l.opleider_id) && <option value={l.opleider_id}>{l.opleider?.naam}</option>}
-            </select>
-          </div>
-        </>
-      )}
+      <div className="muted small" style={{ marginTop: 6 }}>
+        {trainer === ik.id && !zelf ? 'Je gaf dit dagdeel zelf: het is meteen afgetekend.' : 'De gekozen trainer tekent daarna af.'}
+      </div>
     </div>
   )
 }

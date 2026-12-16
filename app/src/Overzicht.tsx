@@ -1,150 +1,106 @@
 import { useEffect, useState } from 'react'
 import { supabase } from './lib/supabase'
-import { INZET_VELDEN, KADERFUNCTIE, isOpen, isVoorbij, type Ik, type Inzet, type Module, type Stand, type Weergave } from './lib/data'
+import { TRAINER_MODULE, dag, isStaf, type Ik, type Module } from './lib/data'
 import { ga } from './lib/route'
+import { balkVan, type Info, type ModuleStatus } from './lib/traject'
+import { LOGBOEK_VELDEN, sorteer, status as cwoStatus, type Logboek } from './lib/cwo5'
 import { Balk } from './onderdelen'
-import { AfTeTekenen, BegeleidNu } from './Trainers'
+import { Ubar } from './Cwo5'
 
-type Deelname = {
-  id: string
-  profiel_id: string
-  profielen: { naam: string } | null
-  clusterstand: { cluster_id: string; stand: Stand }[]
-  mijlpalen: { module_id: string; soort: 'afgerond' | 'go'; ingetrokken_op: string | null }[]
-  go_aanvragen: { module_id: string; status: string }[]
-  b4_traject: { start_go_op: string | null; b4_stappen: { stap: number }[] } | null
-}
-type InzetF = Inzet & { focus: { zelf_stand: Stand | null; bevestigd_op: string | null }[] }
+type Deelname = { id: string; profiel_id: string; traject_id: 'kader' | 'trainer'; profielen: { naam: string } | null }
 
-type Props = { ik: Ik; weergave: Weergave; modules: Module[]; filter: string }
+type Props = { ik: Ik; kModules: Module[]; tModules: Module[]; filter: string }
 
-const FILTERS: [string, string][] = [
-  ['alle', 'Alle'],
-  ['mij', 'Ik begeleid nu'],
-  ['week', 'Nu op kamp'],
-  ['wacht', 'Wacht op bevestiging'],
-  ['go', 'Go-gesprek gevraagd'],
-  ['zc', 'Zeilcoaches'],
-  ['sc', 'Schippers'],
-]
-
-// Tabbladen bovenaan voor opleiders (het tabblad HI's volgt in fase 3)
-export function StafTabs({ actief }: { actief: 'kl' | 'plan' | 'tio' }) {
-  return (
-    <div className="tabs" style={{ marginTop: 0 }}>
-      <button className={actief === 'kl' ? 'on' : ''} onClick={() => ga('/')}>Kaderleden</button>
-      <button className={actief === 'plan' ? 'on' : ''} onClick={() => ga('/planning')}>Coachplanning</button>
-      <button className={actief === 'tio' ? 'on' : ''} onClick={() => ga('/trainers')}>Trainers &amp; CWO V</button>
-    </div>
-  )
+const plusDagen = (n: number) => {
+  const d = new Date()
+  d.setDate(d.getDate() + n)
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 }
 
-// Startscherm per rol. Kaderlid: meteen naar het eigen traject.
-// Opleider: tellers, filters en alle kaderleden. HI: de kaderleden op de eigen locatie.
-export default function Overzicht({ ik, weergave, modules, filter }: Props) {
+// Startscherm. Zonder begeleidersfunctie: meteen naar het eigen traject.
+// Met een of meer begeleidersfuncties: iedereen die je mag zien, in één lijst, met filters.
+export default function Overzicht({ ik, kModules, tModules, filter }: Props) {
   const [deelnames, setDeelnames] = useState<Deelname[] | null>(null)
-  const [inzet, setInzet] = useState<InzetF[]>([])
-  const [tInzet, setTInzet] = useState<InzetF[]>([])
-  const [aantal, setAantal] = useState({ tio: 0, cwo: 0 })
+  const [status, setStatus] = useState<ModuleStatus[]>([])
+  const [info, setInfo] = useState<Map<string, Info>>(new Map())
+  const [logboeken, setLogboeken] = useState<Logboek[]>([])
+  const [zoek, setZoek] = useState('')
   const [fout, setFout] = useState('')
+  const staf = isStaf(ik)
 
   useEffect(() => {
     const db = supabase
-    if (!db || weergave === 'beheer' || weergave === 'trainer') return
+    if (!db) return
     ;(async () => {
-      if (weergave === 'tio') {
-        const t = await db.from('deelnames').select('id').eq('traject_id', 'trainer').eq('profiel_id', ik.id).maybeSingle()
-        if (t.data) return window.location.replace('#/traject/' + t.data.id)
-        return setDeelnames([])
-      }
-      const [d, w] = await Promise.all([
-        db
-          .from('deelnames')
-          .select('id, profiel_id, profielen(naam), clusterstand(cluster_id, stand), mijlpalen(module_id, soort, ingetrokken_op), go_aanvragen(module_id, status), b4_traject(start_go_op, b4_stappen(stap))')
-          .eq('traject_id', 'kader'),
-        db.from('inzet').select(INZET_VELDEN + ', focus(zelf_stand, bevestigd_op)').in('functie', ['kader', 'tio']),
+      const [d, s, i, l] = await Promise.all([
+        db.from('deelnames').select('id, profiel_id, traject_id, profielen(naam)'),
+        db.rpc('module_status'),
+        db.rpc('deelname_info'),
+        ik.trainer || ik.opleider ? db.from('cwo5_logboeken').select(LOGBOEK_VELDEN) : Promise.resolve({ data: [], error: null }),
       ])
-      const err = d.error || w.error
+      const err = d.error || s.error || i.error || l.error
       if (err) return setFout('Gegevens ophalen lukte niet: ' + err.message)
       const lijst = (d.data ?? []) as unknown as Deelname[]
-      if (weergave === 'kaderlid') {
-        const eigen = lijst.find((x) => x.profiel_id === ik.id)
+      if (!staf) {
+        const eigen = lijst.find((x) => x.traject_id === 'kader') ?? lijst.find((x) => x.traject_id === 'trainer')
         if (eigen) return window.location.replace('#/traject/' + eigen.id)
+        return window.location.replace('#/cwo5')
       }
-      setDeelnames(lijst.filter((x) => x.profiel_id !== ik.id).sort((a, b) => (a.profielen?.naam ?? '').localeCompare(b.profielen?.naam ?? '')))
-      const alle = (w.data ?? []) as unknown as InzetF[]
-      setInzet(alle.filter((x) => x.functie === 'kader'))
-      setTInzet(alle.filter((x) => x.functie === 'tio'))
-      if (weergave === 'staf') {
-        const [t, c] = await Promise.all([
-          db.from('deelnames').select('id', { count: 'exact', head: true }).eq('traject_id', 'trainer'),
-          db.from('cwo5_logboeken').select('id', { count: 'exact', head: true }),
-        ])
-        setAantal({ tio: t.count ?? 0, cwo: c.count ?? 0 })
-      }
+      setDeelnames(lijst.sort((a, b) => (a.profielen?.naam ?? '').localeCompare(b.profielen?.naam ?? '')))
+      setStatus((s.data ?? []) as ModuleStatus[])
+      setInfo(new Map(((i.data ?? []) as Info[]).map((x) => [x.deelname_id, x])))
+      setLogboeken(((l.data ?? []) as unknown as Logboek[]).map(sorteer))
     })()
-  }, [ik.id, weergave])
+  }, [ik.id, ik.trainer, ik.opleider, staf])
 
-  if (weergave === 'beheer')
+  if (fout) return <p className="melding">{fout}</p>
+  if (deelnames === null) return <p className="muted">Laden…</p>
+
+  if (!staf)
     return (
-      <>
-        <h1 style={{ fontSize: 34 }}>Beheer</h1>
-        <div className="card" style={{ marginTop: 14 }}>
-          <p style={{ margin: 0 }}>Gebruikers, rollen en de inhoud van de trajecten beheer je voorlopig in Supabase (testproject).</p>
-          <p className="muted small" style={{ margin: '6px 0 0' }}>Een beheerscherm in de site komt later.</p>
-        </div>
-      </>
-    )
-
-  if (weergave === 'trainer') return <AfTeTekenen ik={ik} />
-
-  if (weergave === 'kaderlid' || weergave === 'tio')
-    return deelnames === null ? (
-      fout ? <p className="melding">{fout}</p> : <p className="muted">Laden…</p>
-    ) : (
       <div className="card">
-        {weergave === 'tio' ? 'Je hebt nog geen traject van een trainer. De opleiders plannen je in bij een opleidingsmoment.' : 'Je hebt nog geen kadertraject. De opleiders zetten het voor je klaar.'}
+        <p style={{ marginTop: 0 }}>Je hebt nog geen traject. Een opleider zet het voor je klaar.</p>
+        <button className="btn" onClick={() => ga('/cwo5')}>Naar mijn CWO C-logboek</button>
       </div>
     )
 
-  const hi = weergave === 'hi'
-  const open = inzet.filter((x) => isOpen(x.activiteiten))
-  const weekVan = (p: string) => open.find((x) => x.persoon_id === p)
-  const functieVan = (p: string) => {
-    const w = weekVan(p)
-    if (w?.kaderfunctie) return w.kaderfunctie
-    return [...inzet].filter((x) => x.persoon_id === p && x.kaderfunctie).sort((a, b) => b.activiteiten.start.localeCompare(a.activiteiten.start))[0]?.kaderfunctie ?? null
-  }
-  const wacht = (p: string) => weekVan(p)?.focus.filter((f) => f.zelf_stand && !f.bevestigd_op).length ?? 0
-  const goGevraagd = (d: Deelname) => d.go_aanvragen.filter((g) => g.status === 'open').map((g) => modules.find((m) => m.id === g.module_id)?.code ?? '?')
-  const ikBegeleid = (p: string) => weekVan(p)?.coach_id === ik.id
+  const eigen = deelnames.filter((d) => d.profiel_id === ik.id)
+  const anderen = deelnames.filter((d) => d.profiel_id !== ik.id)
+  const st = (d: string, m: string) => status.find((x) => x.deelname_id === d && x.module_id === m)
+  const lbVan = (p: string) => logboeken.find((l) => l.profiel_id === p)
+  const alleenCwo = logboeken.filter((l) => l.profiel_id !== ik.id && !deelnames.some((d) => d.profiel_id === l.profiel_id && d.traject_id === 'trainer'))
+  const week = plusDagen(-7)
+  const actief = (d: Deelname) => (info.get(d.id)?.laatste_activiteit ?? '') >= week
+  const wacht = (d: Deelname) => (info.get(d.id)?.niet_bevestigd ?? 0) > 0
+  const go = (d: Deelname) => (info.get(d.id)?.go_gevraagd ?? 0) > 0
 
-  const alle = deelnames ?? []
-  const zonderCoach = inzet.filter((x) => !x.coach_id && !isVoorbij(x.activiteiten))
-  const perActiviteit = new Map<string, number>()
-  for (const x of zonderCoach) perActiviteit.set(x.activiteiten.naam, (perActiviteit.get(x.activiteiten.naam) ?? 0) + 1)
-  const tOpen = tInzet.filter((x) => isOpen(x.activiteiten))
-  const tZonder = tInzet.filter((x) => !x.coach_id && !isVoorbij(x.activiteiten))
-  for (const x of tZonder) perActiviteit.set(x.activiteiten.naam, (perActiviteit.get(x.activiteiten.naam) ?? 0) + 1)
-  const tWacht = tOpen.reduce((n, x) => n + x.focus.filter((f) => f.zelf_stand && !f.bevestigd_op).length, 0)
-  const tMij = tOpen.filter((x) => x.coach_id === ik.id).length
-  const nWacht = alle.reduce((n, d) => n + wacht(d.profiel_id), 0)
-  const nGo = alle.filter((d) => goGevraagd(d).length).length
-  const nMij = alle.filter((d) => ikBegeleid(d.profiel_id)).length
-  const nActief = alle.filter((d) => weekVan(d.profiel_id)).length
-
-  const rijen = alle.filter((d) => {
-    const p = d.profiel_id
+  const z = zoek.trim().toLowerCase()
+  const naamPast = (n: string | undefined | null) => !z || (n ?? '').toLowerCase().includes(z)
+  const rijen = anderen.filter((d) => {
+    if (!naamPast(d.profielen?.naam)) return false
     switch (filter) {
-      case 'mij': return ikBegeleid(p)
-      case 'week': return !!weekVan(p)
-      case 'wacht': return wacht(p) > 0
-      case 'go': return goGevraagd(d).length > 0
-      case 'zc': return functieVan(p) === 'zeilcoach'
-      case 'sc': return functieVan(p) === 'schipper'
+      case 'kader': return d.traject_id === 'kader'
+      case 'tio': return d.traject_id === 'trainer'
+      case 'cwo': return d.traject_id === 'trainer' && !!lbVan(d.profiel_id)
+      case 'wacht': return wacht(d)
+      case 'go': return go(d)
+      case 'actief': return actief(d)
       default: return true
     }
   })
+  const cwoRijen = filter === 'alle' || filter === 'cwo' ? alleenCwo.filter((l) => naamPast(l.eigenaar?.naam)) : []
+
+  const heeftKader = anderen.some((d) => d.traject_id === 'kader')
+  const heeftTio = anderen.some((d) => d.traject_id === 'trainer')
+  const filters: [string, string][] = [
+    ['alle', 'Alle'],
+    ...(heeftKader ? [['kader', 'Kaderleden'] as [string, string]] : []),
+    ...(heeftTio ? [['tio', "TiO's"] as [string, string]] : []),
+    ...(logboeken.length ? [['cwo', 'CWO C'] as [string, string]] : []),
+    ['actief', 'Nu actief'],
+    ['wacht', 'Wacht op bevestiging'],
+    ['go', 'Go-gesprek gevraagd'],
+  ]
 
   const kpi = (n: number, k: string, sub: string, doel: string, kleur?: string) => (
     <button className="card kpi kb" onClick={() => ga(doel)}>
@@ -156,109 +112,104 @@ export default function Overzicht({ ik, weergave, modules, filter }: Props) {
 
   return (
     <>
-      {!hi && <StafTabs actief="kl" />}
-      <h1 style={{ fontSize: 34 }}>{hi ? 'Kaderleden op jouw locatie' : 'Kaderleden'}</h1>
-      <div className="muted" style={{ marginBottom: hi ? 16 : 0 }}>
-        {hi ? 'Deze week op jouw locatie. Bij wie jij coach bent, voer je het eindgesprek.' : 'Traject van een kaderlid'}
+      <h1 style={{ fontSize: 34 }}>Overzicht</h1>
+      <div className="muted">
+        Iedereen die je mag zien{ik.hi && !ik.opleider ? ': alle kaderleden' : ''}. Wie wie begeleidt, spreken de opleiders vooraf af; dat staat niet in de site.
       </div>
-      {fout && <p className="melding">{fout}</p>}
-      {!hi && deelnames && (
-        <>
-          <div className="kpis">
-            {kpi(nMij + tMij, 'ik begeleid nu', nMij + ' kaderlid' + (nMij === 1 ? '' : 'en') + ' · ' + tMij + ' TiO', '/?filter=mij')}
-            {kpi(nActief + tOpen.length, 'nu actief', nActief + ' op kamp · ' + tOpen.length + ' TiO op opleiding', '/?filter=week')}
-            {kpi(zonderCoach.length + tZonder.length, 'zonder coach', [...perActiviteit].slice(0, 2).map(([a, n]) => a + ': ' + n).join(' · '), zonderCoach.length || !tZonder.length ? '/planning' : '/planning/overig', 'var(--w)')}
-            {kpi(nWacht + tWacht, 'wachten op bevestiging', 'eindgesprekken open', tWacht && !nWacht ? '/trainers' : '/?filter=wacht', 'var(--w)')}
-            {kpi(nGo, 'go-gesprek gevraagd', 'door kaderleden', '/?filter=go', 'var(--teald)')}
-          </div>
-          <div className="muted small" style={{ margin: '-6px 0 12px' }}>
-            In traject: {alle.length} kaderleden · {aantal.tio} TiO's · {aantal.cwo} met een CWO V-logboek
-          </div>
-          <div className="chips">
-            {FILTERS.map(([a, b]) => (
-              <button key={a} className={filter === a ? 'on' : ''} onClick={() => ga(a === 'alle' ? '/' : '/?filter=' + a)}>
-                {b}
-              </button>
-            ))}
-          </div>
-        </>
+
+      {eigen.length > 0 && (
+        <div className="rows" style={{ marginTop: 14 }}>
+          {eigen.map((d) => (
+            <button key={d.id} className="row" style={{ gridTemplateColumns: '1fr auto' }} onClick={() => ga('/traject/' + d.id)}>
+              <div>
+                <div style={{ fontWeight: 600 }}>Mijn traject</div>
+                <div className="muted small">{d.traject_id === 'kader' ? 'Traject van een kaderlid' : 'Traject van een trainer'}</div>
+              </div>
+              <span className="pill p-go">openen</span>
+            </button>
+          ))}
+        </div>
       )}
-      {deelnames === null && !fout && <p className="muted">Laden…</p>}
+
+      <div className="kpis">
+        {kpi(anderen.filter(actief).length, 'nu actief', 'iets vastgelegd in de laatste 7 dagen', '/?filter=actief')}
+        {kpi(anderen.filter(wacht).length, 'wachten op bevestiging', 'stand zelf gezet, nog niet bevestigd', '/?filter=wacht', 'var(--w)')}
+        {kpi(anderen.filter(go).length, 'go-gesprek gevraagd', 'door kaderleden', '/?filter=go', 'var(--teald)')}
+      </div>
+      <div className="muted small" style={{ margin: '-6px 0 12px' }}>
+        In traject: {anderen.filter((d) => d.traject_id === 'kader').length} kaderleden · {anderen.filter((d) => d.traject_id === 'trainer').length} TiO's
+        {logboeken.length ? ' · ' + logboeken.length + ' met een CWO C-logboek' : ''}
+      </div>
+      <div className="inl" style={{ margin: '0 0 6px', maxWidth: 360 }}>
+        <input value={zoek} onChange={(e) => setZoek(e.target.value)} placeholder="Zoek op naam" aria-label="Zoek op naam" />
+      </div>
+      <div className="chips">
+        {filters.map(([a, b]) => (
+          <button key={a} className={filter === a ? 'on' : ''} onClick={() => ga(a === 'alle' ? '/' : '/?filter=' + a)}>
+            {b}
+          </button>
+        ))}
+      </div>
+
       <div className="rows">
         {rijen.map((d) => {
-          const w = weekVan(d.profiel_id)
-          const mij = ikBegeleid(d.profiel_id)
-          const f = functieVan(d.profiel_id)
-          const nw = wacht(d.profiel_id)
-          const mp = d.mijlpalen.filter((m) => !m.ingetrokken_op)
-          const e = modules.find((m) => m.afsluiting === 'stappen')
-          const eKlaar = !!e && mp.some((m) => m.module_id === e.id)
-          const b4 = d.b4_traject
-          const b4Txt = b4 ? (!b4.start_go_op ? 'wacht op start-go' : b4.b4_stappen.length < 4 ? 'stap ' + (b4.b4_stappen.length + 1) + ' van 4' : 'klaar voor afronding') : ''
+          const mods = d.traject_id === 'kader' ? kModules : tModules
+          const i = info.get(d.id)
+          const l = d.traject_id === 'trainer' ? lbVan(d.profiel_id) : undefined
           return (
             <button className="row" key={d.id} onClick={() => ga('/traject/' + d.id)}>
               <div>
                 <div style={{ fontWeight: 600 }}>{d.profielen?.naam ?? 'Onbekend'}</div>
                 <div className="muted small">
-                  {f ? KADERFUNCTIE[f] : 'Kaderlid'}
-                  {mij && <> · <span style={{ color: 'var(--teald)', fontWeight: 600 }}>jij begeleidt</span></>}
+                  {d.traject_id === 'kader' ? 'Kaderlid' : 'TiO'}
+                  {l ? ' · CWO C: ' + cwoStatus(l) : ''}
                 </div>
               </div>
-              <div className="mods">
-                {modules.map((m) => {
-                  let r
-                  if (m.afsluiting === 'stappen') {
-                    const n = b4?.b4_stappen.length ?? 0
-                    r = { d: n, b: b4?.start_go_op && n < 4 ? 1 : 0, n: 4 }
-                  } else {
-                    const st = d.clusterstand.filter((c) => m.clusters.some((x) => x.id === c.cluster_id))
-                    r = { d: st.filter((c) => c.stand === 'beheerst').length, b: st.filter((c) => c.stand === 'mee_bezig').length, n: m.clusters.length }
-                  }
-                  return (
-                    <div key={m.id}>
-                      <div className="l">{m.code}</div>
-                      <Balk {...r} />
-                    </div>
-                  )
-                })}
+              <div className="mods" style={d.traject_id === 'trainer' ? { gridTemplateColumns: 'repeat(4,1fr)' } : undefined}>
+                {mods.map((m) => (
+                  <div key={m.id}>
+                    <div className="l">{m.code}</div>
+                    <Balk {...balkVan(st(d.id, m.id))} />
+                  </div>
+                ))}
               </div>
               <div className="small">
-                {w ? (
+                {i?.laatst_door ? (
                   <>
-                    {w.activiteiten.naam} · {w.locaties.naam}
-                    <div className={mij ? '' : 'muted'} style={mij ? { color: 'var(--teald)', fontWeight: 600 } : undefined}>
-                      coach {w.coach?.naam ?? 'nog niet toegewezen'}
-                    </div>
+                    Laatst begeleid door {i.laatst_door}
+                    {i.laatst_functie ? ' · ' + i.laatst_functie : ''}
+                    <div className="muted">{dag(i.laatst_op!)}</div>
                   </>
                 ) : (
-                  <span className="muted">niet op kamp</span>
+                  <span className="muted">nog niet begeleid</span>
                 )}
               </div>
               <div>
-                {nw > 0 && <><span className="pill p-busy">{nw} ter bevestiging</span> </>}
-                {goGevraagd(d).map((c) => <span key={c}><span className="pill p-go">go-gesprek {c} gevraagd</span> </span>)}
-                {mp.map((m) => {
-                  const mod = modules.find((x) => x.id === m.module_id)
-                  return (
-                    <span key={m.module_id}>
-                      <span className={'pill ' + (m.soort === 'go' ? 'p-go' : 'p-done')}>
-                        {m.soort === 'go' ? 'go ' + mod?.code : mod?.code + ' afgerond'}
-                      </span>{' '}
-                    </span>
-                  )
+                {(i?.niet_bevestigd ?? 0) > 0 && <><span className="pill p-busy">{i!.niet_bevestigd} niet bevestigd</span> </>}
+                {mods.map((m) => {
+                  const s = st(d.id, m.id)
+                  if (s?.acties.includes('go_gevraagd')) return <span key={m.id}><span className="pill p-go">go-gesprek {m.code} gevraagd</span> </span>
+                  if (s?.status !== 'afgerond') return null
+                  const tekst = d.traject_id === 'trainer' ? TRAINER_MODULE[m.code]?.mijl ?? m.code + ' afgerond' : s.mijlpaal_soort === 'go' ? 'go ' + m.code : m.code + ' afgerond'
+                  return <span key={m.id}><span className={'pill ' + (s.mijlpaal_soort === 'go' ? 'p-go' : 'p-done')}>{tekst}</span> </span>
                 })}
-                {b4 && !eKlaar && <span className="pill p-off">B4: {b4Txt}</span>}
               </div>
             </button>
           )
         })}
-        {deelnames && !rijen.length && (
-          <div className="card muted">
-            {hi ? 'Er staan deze week geen kaderleden op jouw locatie, of de week is gesloten.' : 'Geen kaderleden in deze selectie.'}
-          </div>
-        )}
+        {cwoRijen.map((l) => (
+          <button className="row" key={l.id} onClick={() => ga('/cwo5/' + l.id)}>
+            <div>
+              <div style={{ fontWeight: 600 }}>{l.eigenaar?.naam ?? 'Onbekend'}</div>
+              <div className="muted small">CWO C · geen TiO</div>
+            </div>
+            <div><Ubar l={l} /></div>
+            <div className="small muted">alleen het CWO C-logboek</div>
+            <div><span className="pill p-busy">{cwoStatus(l)}</span></div>
+          </button>
+        ))}
+        {!rijen.length && !cwoRijen.length && <div className="card muted">Niemand in deze selectie.</div>}
       </div>
-      {hi && <BegeleidNu ik={ik} />}
     </>
   )
 }
