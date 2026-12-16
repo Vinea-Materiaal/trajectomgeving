@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { supabase } from './lib/supabase'
+import { ROLNAAM, type Ik, type Module, type Stand } from './lib/data'
+import Traject from './Traject'
 
-type Stand = 'nog_niet' | 'mee_bezig' | 'beheerst'
-type Module = { id: string; code: string; naam: string; clusters: { id: string; naam: string; volgorde: number }[] }
 type Deelname = {
   id: string
   profiel_id: string
@@ -11,30 +11,24 @@ type Deelname = {
   clusterstand: { cluster_id: string; stand: Stand }[]
 }
 
-const ROLNAAM: Record<string, string> = {
-  kaderlid: 'kaderlid', hi: 'HI', opleider: 'opleider', oio: 'OiO', trainer: 'trainer', tio: 'TiO', beheerder: 'beheerder',
-}
-const STAND: Record<Stand, string> = { nog_niet: 'nog niet', mee_bezig: 'mee bezig', beheerst: 'beheerst' }
-
-// Eerste scherm: wie ben ik, en welke trajecten mag ik zien.
-// Wat je hier ziet, bepaalt de database (RLS), niet de app.
+// Startscherm: wie ben ik, en welke kadertrajecten mag ik zien.
 export default function Overzicht({ sessie }: { sessie: Session }) {
-  const [naam, setNaam] = useState('')
-  const [rollen, setRollen] = useState<string[]>([])
+  const [ik, setIk] = useState<Ik | null>(null)
   const [modules, setModules] = useState<Module[]>([])
   const [deelnames, setDeelnames] = useState<Deelname[]>([])
   const [fout, setFout] = useState('')
-  const [open, setOpen] = useState<string | null>(null)
-  const ik = sessie.user.id
+  const [gekozen, setGekozen] = useState<string | null>(null)
+  const [versie, setVersie] = useState(0)
+  const id = sessie.user.id
 
   useEffect(() => {
     const db = supabase
     if (!db) return
     ;(async () => {
       const [p, r, m, d] = await Promise.all([
-        db.from('profielen').select('naam').eq('id', ik).single(),
-        db.from('rollen').select('rol').eq('profiel_id', ik),
-        db.from('modules').select('id, code, naam, clusters(id, naam, volgorde)').eq('traject_id', 'kader').order('volgorde'),
+        db.from('profielen').select('naam').eq('id', id).single(),
+        db.from('rollen').select('rol').eq('profiel_id', id),
+        db.from('modules').select('id, code, naam, afsluiting, clusters(id, naam, volgorde)').eq('traject_id', 'kader').order('volgorde'),
         db.from('deelnames').select('id, profiel_id, profielen(naam), clusterstand(cluster_id, stand)').eq('traject_id', 'kader'),
       ])
       const err = p.error || r.error || m.error || d.error
@@ -42,67 +36,54 @@ export default function Overzicht({ sessie }: { sessie: Session }) {
         setFout('Gegevens ophalen lukte niet: ' + err.message)
         return
       }
-      setNaam(p.data.naam)
-      setRollen((r.data ?? []).map((x) => x.rol as string))
+      const rollen = (r.data ?? []).map((x) => x.rol as string)
+      setIk({ id, naam: p.data.naam, rollen, opleider: rollen.includes('opleider') || rollen.includes('oio') })
       setModules(((m.data ?? []) as Module[]).map((x) => ({ ...x, clusters: [...x.clusters].sort((a, b) => a.volgorde - b.volgorde) })))
       const lijst = (d.data ?? []) as unknown as Deelname[]
-      lijst.sort((a, b) => (a.profiel_id === ik ? -1 : b.profiel_id === ik ? 1 : (a.profielen?.naam ?? '').localeCompare(b.profielen?.naam ?? '')))
+      lijst.sort((a, b) => (a.profiel_id === id ? -1 : b.profiel_id === id ? 1 : (a.profielen?.naam ?? '').localeCompare(b.profielen?.naam ?? '')))
       setDeelnames(lijst)
-      if (lijst.length === 1) setOpen(lijst[0].id)
+      // Een kaderlid met alleen het eigen traject gaat er meteen naartoe
+      if (lijst.length === 1 && lijst[0].profiel_id === id) setGekozen((g) => g ?? lijst[0].id)
     })()
-  }, [ik])
+  }, [id, versie])
+
+  const totaal = modules.reduce((n, m) => n + m.clusters.length, 0)
+  const keuze = deelnames.find((d) => d.id === gekozen)
 
   return (
     <section>
       <div className="balk">
         <div>
-          <h1>Hoi {naam || '…'}</h1>
-          <p className="muted">{rollen.length ? 'Ingelogd als ' + rollen.map((r) => ROLNAAM[r] ?? r).join(', ') : 'Nog geen rol toegekend'}</p>
+          <h1>Hoi {ik?.naam ?? '…'}</h1>
+          <p className="muted">{ik ? (ik.rollen.length ? 'Ingelogd als ' + ik.rollen.map((r) => ROLNAAM[r] ?? r).join(', ') : 'Nog geen rol toegekend') : ''}</p>
         </div>
         <button className="knop licht" onClick={() => supabase?.auth.signOut()}>
           Uitloggen
         </button>
       </div>
-
       {fout && <p className="fout">{fout}</p>}
 
-      <h2>{deelnames.some((x) => x.profiel_id === ik) && deelnames.length === 1 ? 'Mijn traject' : 'Trajecten die je mag zien'}</h2>
-      {!deelnames.length && <div className="kaart muted">Je ziet nu geen kadertrajecten. Een coach of HI ziet een traject alleen zolang de week open is.</div>}
-
-      {deelnames.map((d) => {
-        const stand = new Map(d.clusterstand.map((c) => [c.cluster_id, c.stand]))
-        const isOpen = open === d.id
-        return (
-          <div className="kaart" key={d.id}>
-            <button className="rij" onClick={() => setOpen(isOpen ? null : d.id)} aria-expanded={isOpen}>
-              <b>{d.profiel_id === ik ? 'Mijn kadertraject' : d.profielen?.naam ?? 'Onbekend'}</b>
+      {ik && keuze ? (
+        <Traject
+          deelname={{ id: keuze.id, profiel_id: keuze.profiel_id, naam: keuze.profielen?.naam ?? 'Onbekend' }}
+          ik={ik}
+          modules={modules}
+          terug={deelnames.length > 1 || keuze.profiel_id !== id ? () => { setGekozen(null); setVersie((v) => v + 1) } : undefined}
+        />
+      ) : (
+        <>
+          <h2>Kadertrajecten die je mag zien</h2>
+          {!deelnames.length && <div className="kaart muted">Je ziet nu geen kadertrajecten. Een coach of HI ziet een traject alleen zolang de week open is.</div>}
+          {deelnames.map((d) => (
+            <button className="kaart rij klikbaar" key={d.id} onClick={() => setGekozen(d.id)}>
+              <b>{d.profiel_id === id ? 'Mijn kadertraject' : d.profielen?.naam ?? 'Onbekend'}</b>
               <span className="muted">
-                {d.clusterstand.filter((c) => c.stand === 'beheerst').length} van {modules.reduce((n, m) => n + m.clusters.length, 0)} clusters beheerst {isOpen ? '▴' : '▾'}
+                {d.clusterstand.filter((c) => c.stand === 'beheerst').length} van {totaal} clusters beheerst ›
               </span>
             </button>
-            {isOpen &&
-              modules.map((m) => (
-                <div className="module" key={m.id}>
-                  <div className="modkop">
-                    <span className="code">{m.code}</span> {m.naam}
-                  </div>
-                  <ul>
-                    {m.clusters.map((c) => {
-                      const s = stand.get(c.id) ?? 'nog_niet'
-                      return (
-                        <li key={c.id}>
-                          <span>{c.naam}</span>
-                          <span className={'stand ' + s}>{STAND[s]}</span>
-                        </li>
-                      )
-                    })}
-                  </ul>
-                </div>
-              ))}
-          </div>
-        )
-      })}
-      <p className="muted klein">Eerste versie. Weekfocus, logboek en afronden volgen in de volgende stappen.</p>
+          ))}
+        </>
+      )}
     </section>
   )
 }

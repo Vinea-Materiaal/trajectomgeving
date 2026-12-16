@@ -6,7 +6,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(45);
+select plan(49);
 
 -- ---------------------------------------------------------------------
 -- Testgegevens
@@ -209,6 +209,18 @@ select throws_ok($$ select public.teken_b4_stap('d0000000-0000-0000-0000-0000000
 select lives_ok($$ select public.geef_b4_startgo('d0000000-0000-0000-0000-000000000001') $$, 'Opleider geeft de start-go voor B4');
 select throws_ok($$ select public.teken_b4_stap('d0000000-0000-0000-0000-000000000001', 2) $$,
           'P0001', null, 'B4: de stappen gaan in vaste volgorde');
+
+-- Welke modules mag de coach deze week? (Joris heeft inmiddels C)
+select pg_temp.als('00000000-0000-0000-0000-000000000001');
+select is((select string_agg(m.code, ',' order by m.code) from public.bevoegde_modules('10000000-0000-0000-0000-000000000001') b join mo m on m.id = b),
+          'A,B,C', 'Kaderlid ziet welke modules zijn coach deze week mag begeleiden');
+select is((select count(*) from public.bevoegde_modules('10000000-0000-0000-0000-000000000003'))::int, 0,
+          'Niets over de week van een ander');
+select pg_temp.als('00000000-0000-0000-0000-000000000005');
+select ok(not exists (select 1 from public.bevoegde_modules('10000000-0000-0000-0000-000000000001') b join mo m on m.id = b where m.code = 'E'),
+          'B4 kan nooit weekfocus zijn');
+select throws_ok($$ select public.voeg_focus_toe('10000000-0000-0000-0000-000000000003', (select id from cl where code = 'E' and volgorde = 1)) $$,
+          'P0001', null, 'Ook een opleider zet geen B4-stap als weekfocus');
 
 -- ---------------------------------------------------------------------
 -- Beheerder Merel
