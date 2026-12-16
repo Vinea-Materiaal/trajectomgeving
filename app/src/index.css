@@ -154,3 +154,6 @@ details summary{cursor:pointer;padding:4px 0}
 .inlog h1{font-size:32px;margin-bottom:8px}
 .inlog form{display:grid;gap:12px;margin-top:16px}
 .inlog label{display:grid;gap:4px;font-size:13px;font-weight:600}
+
+/* Mijlpalen in de smalle zijkolom: label boven, actie eronder */
+.ms.stack{flex-direction:column;align-items:flex-start;gap:4px}.ms.stack>span:first-child{flex:none}.ms.stack .dt{display:inline;text-align:left;margin:0 0 0 6px}

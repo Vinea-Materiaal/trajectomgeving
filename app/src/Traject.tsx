@@ -522,9 +522,9 @@ function Afronding({ data, modules, zelf, opnieuw }: { data: TrajectData; module
         else if (tr && m.code === 'A') actie = <span className="muted small">{logboek ? cwoStatus(logboek) : 'nog geen CWO C-logboek'}</span>
         else actie = <span className="muted small">{m.afsluiting === 'go' ? 'go door opleider' : m.afsluiting === 'akkoord' ? 'akkoord door opleider' : 'door HI of opleider'}</span>
         return (
-          <div className="ms" key={m.id}>
-            <span><Tag code={m.code} /> <span style={{ marginLeft: 6 }}>{m.afsluiting === 'stappen' ? m.naam + ' afgerond' : label}</span></span>
-            <span style={{ flex: 'none', textAlign: 'right' }}>{actie}</span>
+          <div className="ms stack" key={m.id}>
+            <span style={{ display: 'flex', gap: 8, alignItems: 'flex-start' }}><Tag code={m.code} klein /> <span>{m.afsluiting === 'stappen' ? m.naam + ' afgerond' : label}</span></span>
+            <span style={{ paddingLeft: 32 }}>{actie}</span>
           </div>
         )
       })}
