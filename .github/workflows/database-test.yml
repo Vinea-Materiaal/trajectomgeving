@@ -27,6 +27,6 @@ jobs:
       - name: Koppelen aan testproject
         run: supabase link --project-ref "$PROJECT_REF"
       - name: Welke migraties gaan erop?
-        run: supabase db push --dry-run
+        run: supabase db push --remote --dry-run
       - name: Migraties toepassen
-        run: supabase db push
+        run: supabase db push --remote
