@@ -16,27 +16,30 @@ De hele demo v0.9 nabouwen als echte site, op het testproject met de testprofiel
 |---|---|
 | Accounts en omgevingen | GitHub-org Vinea-Materiaal, Supabase-org "Vinea Zeilscholen" (Frankfurt). Test `fvdivewsldvgftgrtwhi`, live `pemuuiqievloitnifmfl` (nog leeg, niet aanraken zonder akkoord) |
 | Site | https://vinea-materiaal.github.io/trajectomgeving/ (GitHub Pages, gekoppeld aan het testproject) |
-| Database | Migraties in `supabase/migrations/`, op het testproject gezet. Datamodel en rechten voor het **kadertraject** (zie `docs/datamodel.md`) |
-| Tests | `supabase/tests/`, 56 pgTAP-tests, draaien in GitHub bij elke push (workflow "Controle") |
-| App | Stap 1 klaar: opmaak van de demo, kop met naam en rolwissel, uitleg per rol, adressen met `#/`, lijst met kaderleden. Trajectscherm en weekscherm werken, maar krijgen in stap 2 en 3 de indeling van de demo. |
+| Database | Migraties in `supabase/migrations/`, op het testproject gezet. Datamodel en rechten voor het **kadertraject** (zie `docs/datamodel.md`), met de aanvullingen van fase 1 |
+| Tests | `supabase/tests/`, 80 pgTAP-tests, draaien in GitHub bij elke push (workflow "Controle") |
+| App | **Fase 1 (kadertraject) is gebouwd**, zie hieronder |
 
-## Nog te bouwen (uit demo v0.9)
-**Kadertraject:**
-- Indeling van de demo voor traject- en weekscherm, met de week in stappen (begin, tijdens, eind).
-- Tijdlijn en opmerkingen.
-- Tellers (KPI's) voor de opleider.
-- Go-aanvragen.
-- B4-stappenplan.
+### Fase 1: kadertraject (16 december 2026)
+- **Uiterlijk:** de CSS van demo v0.9, kop met naam en rolwissel (alleen bij meer rollen), uitleg per rol, adressen met `#/`.
+- **Overzicht opleider:** vijf tellers (ik begeleid nu, nu actief, zonder coach, wachten op bevestiging, go-gesprek gevraagd), filters (ook zeilcoaches en schippers) en rijen met balkjes per module. **HI:** kaderleden op de eigen locatie.
+- **Trajectscherm:** tabbladen Traject, Weken en Tijdlijn. Modules klappen uit tot clusters met indicatoren; de opleider wijzigt de stand met een klik; kaderlid en coach kiezen "+ focus". Zijkolom met Deze week, Mijlpalen (afronden, go geven, go-gesprek aanvragen, intrekken) en Opmerking plaatsen.
+- **Weekscherm:** coachblok met wat de coach mag begeleiden, en drie stappen: begin (focus kiezen), dagelijks gesprek, eindgesprek (zelfbeoordeling, coach bevestigt). Labels "bewerkt" en "later toegevoegd".
+- **B4:** aanmelden, start-go, vier stappen in vaste volgorde, afronden.
+- **Coachplanning:** zomerraster per week met coachkeuze per vakje en belasting per coach, voor- en naseizoen, bevoegdheden van HI's per seizoen, en **rooster inladen** (CSV, kolom functie: zeilcoach/zc, schipper/sc, kader of HI). Test-CSV: `supabase/testdata/rooster-test.csv`.
+- **Database (migratie `20261216160000_fase1_aanvullingen.sql`):** zeilcoach/schipper per week, tijdlijn als functie, één open go-aanvraag per module, `rond_b4_af`, `modules_van_coach`. En een herstel: een opleider of OiO als coach begeleidt nu A tot en met D (eerder kon een kaderlid dan geen focus in C of D kiezen).
 
-**Opleider:**
-- Coachplanning voor het hele jaar: zomer, overig en bevoegdheden.
-- Rooster inladen via CSV. De databasefunctie `importeer_rooster` bestaat al.
+### Nog niet in fase 1 (bewust)
+- Tellers voor TiO, HI en CWO V, het tabblad HI's en Trainers & CWO V: komen na fase 1.
+- Een beheerscherm voor gebruikers en rollen (nu in Supabase).
+- Een kaderlid kan na de maandag na het wisselweekend niets meer toevoegen; alleen een opleider kan dat (label "later toegevoegd"). Dat volgt het datamodel van 16 december. Op de beslislijst als het anders moet.
 
-**Trainerstraject, TiO en CWO V:**
+## Nog te bouwen
+**Trainerstraject, TiO en CWO V (fase 2):**
 - Nog niet in het datamodel. Eerst een voorstel voor de tabellen en rechten.
-- Testaccounts voor TiO en trainer.
+- Testaccounts (zie hieronder).
 
-**HI-traject:**
+**HI-traject (fase 3):**
 - Nog niet in het datamodel. Eerst een voorstel.
 
 ## Testprofielen (alleen testproject)
@@ -57,6 +60,16 @@ Alle wachtwoorden staan in Tobias' wachtwoordmanager, nooit in de chat of de rep
 3. **Tobias maakt die accounts aan** in Supabase: Create new user, met Auto Confirm User aan. Claude breidt `supabase/testdata/testproject.sql` uit en bouwt dan het trainerstraject, CWO V en het HI-traject.
 
 Claude maakt nooit zelf accounts aan en ziet nooit wachtwoorden.
+
+### Extra testprofielen voor fase 2 (voorstel 16 december 2026)
+| Account | Naam (verzonnen) | Rol |
+|---|---|---|
+| tobias.verspeek+tio@gmail.com | Bram Koster | TiO (trainer in opleiding) |
+| tobias.verspeek+trainer@gmail.com | Sem Verbeek | trainer (I4), mag aftekenen in het CWO V-logboek |
+| tobias.verspeek+oio@gmail.com | Fleur Smits | OiO (opleider in opleiding) |
+| tobias.verspeek+cwo@gmail.com | Fenna Vos | CWO V-deelnemer, geen TiO |
+
+Pas aanmaken als fase 2 begint (Create new user, Auto Confirm User aan).
 
 ## Werkwijze en valkuilen
 - **Database bijwerken:** migratie toevoegen en pushen. Daarna de workflow "Database bijwerken (testproject)" starten (`gh workflow run database-test.yml`). Die zet alleen het testproject bij.

@@ -34,3 +34,15 @@ Keuze A: de opleiders laden het bestaande rooster in als CSV met de kolommen e-m
 ## Testen
 
 `supabase test db` draait de tests in `supabase/tests/`. Dat gebeurt ook automatisch in GitHub bij elke wijziging (workflow "Controle").
+
+## Aanvullingen fase 1 (16 december 2026)
+Migratie `20261216160000_fase1_aanvullingen.sql`, tests in `supabase/tests/fase1_aanvullingen.test.sql`.
+
+| Wat | Hoe |
+|---|---|
+| Zeilcoach of schipper | Kolom `inzet.kaderfunctie` (`zeilcoach`/`schipper`), per week, alleen bij functie kader. Komt uit het rooster. |
+| Rooster inladen | Kolom functie mag nu ook `zeilcoach`/`zc` of `schipper`/`sc` zijn (wordt kader + functie), naast `kader` en `HI`. Opnieuw inladen met alleen `kader` laat een ingevulde functie staan. |
+| Tijdlijn | Functie `tijdlijn(deelname)`: opmerkingen, mijlpalen en intrekkingen, go-aanvragen, B4-stappen en afgesloten weken, met naam en rol van de schrijver. Geen eigen tabel. Alleen voor wie het traject mag inzien. |
+| Go-gesprek | Eén open aanvraag per module, alleen voor modules met een go (C/D) en niet als de go er al is. De go zelf handelt de aanvraag af. |
+| B4 afronden | Functie `rond_b4_af(deelname)`: alleen opleider/OiO, na vier stappen. |
+| Coach begeleidt | Functie `modules_van_coach(inzet)`: welke modules de coach van die week begeleidt. Een opleider of OiO als coach: A tot en met D. Een HI: A en B, plus de bevoegdheden van dat seizoen. |

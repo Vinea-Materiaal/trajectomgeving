@@ -2,21 +2,26 @@ import { useEffect, useState } from 'react'
 
 // Eenvoudige adressen met een # ervoor, zodat ze op GitHub Pages werken
 // en de terugknop van de browser doet wat je verwacht.
-//   #/                          startscherm van je rol
-//   #/traject/<deelname>        traject van een kaderlid
+//   #/                                  startscherm van je rol (lijst met kaderleden)
+//   #/?filter=wacht                     lijst met een filter
+//   #/planning/<zomer|overig|bev>       coachplanning (opleiders)
+//   #/traject/<deelname>[/weken|/tijdlijn]   traject van een kaderlid
 //   #/traject/<deelname>/week/<inzet>   één week
 export type Route =
-  | { scherm: 'start' }
+  | { scherm: 'start'; filter: string }
+  | { scherm: 'planning'; tab: string }
   | { scherm: 'traject'; deelname: string; tab: string }
   | { scherm: 'week'; deelname: string; inzet: string }
 
 export function leesRoute(hash: string): Route {
-  const d = hash.replace(/^#\/?/, '').split('/').filter(Boolean)
+  const [pad, query] = hash.replace(/^#\/?/, '').split('?')
+  const d = pad.split('/').filter(Boolean)
   if (d[0] === 'traject' && d[1]) {
     if (d[2] === 'week' && d[3]) return { scherm: 'week', deelname: d[1], inzet: d[3] }
     return { scherm: 'traject', deelname: d[1], tab: d[2] ?? 'traject' }
   }
-  return { scherm: 'start' }
+  if (d[0] === 'planning') return { scherm: 'planning', tab: d[1] ?? 'zomer' }
+  return { scherm: 'start', filter: new URLSearchParams(query ?? '').get('filter') ?? 'alle' }
 }
 
 export function ga(pad: string) {
@@ -27,8 +32,12 @@ export function useRoute(): Route {
   const [route, setRoute] = useState(() => leesRoute(window.location.hash))
   useEffect(() => {
     const bij = () => {
-      setRoute(leesRoute(window.location.hash))
-      window.scrollTo(0, 0)
+      const nieuw = leesRoute(window.location.hash)
+      setRoute((oud) => {
+        // Alleen naar boven scrollen bij een ander scherm, niet bij een ander filter of tabblad
+        if (oud.scherm !== nieuw.scherm || ('deelname' in oud && 'deelname' in nieuw && oud.deelname !== nieuw.deelname)) window.scrollTo(0, 0)
+        return nieuw
+      })
     }
     window.addEventListener('hashchange', bij)
     return () => window.removeEventListener('hashchange', bij)

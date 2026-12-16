@@ -1,279 +1,435 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useState, type ReactElement } from 'react'
 import { supabase } from './lib/supabase'
-import { STAND, clusterVan, datum, isOpen, type Ik, type Inzet, type Module, type Stand } from './lib/data'
+import { STAND, bereik, clusterVan, coachRol, dag, melding, type Ik, type Module, type Stand, type Weergave } from './lib/data'
+import { useCoachModules, type Focus, type TrajectData, type Week } from './lib/traject'
+import { CoachBlok, WeekPil } from './coach'
+import { Tag, Venster, toast } from './onderdelen'
 
-type Focus = {
-  id: string
-  cluster_id: string
-  zelf_stand: Stand | null
-  zelf_toelichting: string | null
-  bevestigd_stand: Stand | null
-  bevestigd_toelichting: string | null
-  bevestigd_op: string | null
-}
-type Log = { id: string; datum: string; tekst: string; cluster_id: string | null; auteur_id: string; bewerkt_op: string | null; profielen: { naam: string } | null }
+type Log = { id: string; datum: string; tekst: string; cluster_id: string | null; auteur_id: string; aangemaakt_op: string; bewerkt_op: string | null; profielen: { naam: string } | null }
+type Stap = 'begin' | 'tijdens' | 'eind'
 
-type Props = { inzet: Inzet; deelnaam: string; zelfVan: boolean; ik: Ik; modules: Module[]; terug: () => void }
+type Props = { week: Week; data: TrajectData; ik: Ik; weergave: Weergave; modules: Module[]; laden: () => Promise<void>; terug: () => void }
 
-// Eén week: focus kiezen, dagelijks logboek, eindgesprek (zelfbeoordeling + bevestiging).
-export default function Week({ inzet, deelnaam, zelfVan, ik, modules, terug }: Props) {
-  const [focus, setFocus] = useState<Focus[]>([])
+// Eén week in drie stappen, zoals in demo v0.9: begin (focus kiezen), dagelijks gesprek, eindgesprek.
+export default function WeekScherm({ week: w, data, ik, weergave, modules, laden, terug }: Props) {
+  const [stap, setStap] = useState<Stap>(w.afgesloten || !w.open ? 'eind' : 'tijdens')
   const [logs, setLogs] = useState<Log[]>([])
-  const [bevoegd, setBevoegd] = useState<Set<string>>(new Set())
-  const [fout, setFout] = useState('')
+  const bevoegd = useCoachModules(w.id)
+  const zelf = w.persoon_id === ik.id
+  const coach = w.coach_id === ik.id
+  const staf = weergave === 'staf'
+  const edit = w.open && !w.afgesloten
+  const magKiezen = edit && (zelf || coach)
 
-  const a = inzet.activiteiten
-  const open = isOpen(a)
-  const zelf = inzet.persoon_id === ik.id
-  const coach = inzet.coach_id === ik.id
-  const magWerken = ik.opleider || (open && (zelf || coach))
-  const afgesloten = focus.length > 0 && focus.every((f) => f.bevestigd_op)
-
-  const laden = useCallback(async () => {
-    const db = supabase
-    if (!db) return
-    const [f, l, b] = await Promise.all([
-      db.from('focus').select('id, cluster_id, zelf_stand, zelf_toelichting, bevestigd_stand, bevestigd_toelichting, bevestigd_op').eq('inzet_id', inzet.id).order('aangemaakt_op'),
-      db.from('logboek').select('id, datum, tekst, cluster_id, auteur_id, bewerkt_op, profielen(naam)').eq('inzet_id', inzet.id).order('aangemaakt_op', { ascending: false }),
-      db.rpc('bevoegde_modules', { p_inzet: inzet.id }),
-    ])
-    const err = f.error || l.error || b.error
-    if (err) return setFout('Ophalen lukte niet: ' + err.message)
-    setFocus((f.data ?? []) as Focus[])
-    setLogs((l.data ?? []) as unknown as Log[])
-    setBevoegd(new Set(((b.data ?? []) as string[])))
-  }, [inzet.id])
-
+  const ladenLog = useCallback(async () => {
+    const { data: l, error } = await supabase!
+      .from('logboek')
+      .select('id, datum, tekst, cluster_id, auteur_id, aangemaakt_op, bewerkt_op, profielen(naam)')
+      .eq('inzet_id', w.id)
+      .order('aangemaakt_op', { ascending: false })
+    if (error) return toast(melding(error))
+    setLogs((l ?? []) as unknown as Log[])
+  }, [w.id])
   useEffect(() => {
-    laden()
-  }, [laden])
+    ladenLog()
+  }, [ladenLog])
 
-  // Voert een actie uit en toont de melding van de database als die weigert
-  async function doe(actie: () => PromiseLike<{ error: { message: string } | null }>) {
-    setFout('')
-    const { error } = await actie()
-    if (error) setFout(error.message)
-    await laden()
-    return !error
+  const kop = (f: Focus, weg?: boolean) => {
+    const c = clusterVan(modules, f.cluster_id)
+    return (
+      <div className="h">
+        {c && <Tag code={c.module.code} klein />}
+        <div style={{ flex: 1 }}>
+          <div style={{ fontWeight: 600 }}>{c?.cluster.naam}</div>
+          <div className="muted small">{c?.module.naam}</div>
+        </div>
+        {weg && (
+          <button
+            className="x"
+            aria-label="Verwijderen"
+            onClick={async () => {
+              const { error } = await supabase!.rpc('verwijder_focus', { p_focus: f.id })
+              if (error) return toast(melding(error))
+              laden()
+            }}
+          >
+            ×
+          </button>
+        )}
+      </div>
+    )
   }
+
+  const coachIsHI = !!w.coach_id && coachRol(data.rollen.get(w.coach_id)) === 'HI'
 
   return (
     <div>
-      <button className="link" onClick={terug}>
-        ‹ Terug naar het traject
-      </button>
-      <div className="balk">
+      <button className="link" onClick={terug}>‹ Alle weken</button>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginTop: 4 }}>
         <div>
-          <h2 className="titel">
-            {a.naam} · {inzet.locaties.naam}
+          <h2 style={{ fontSize: 24 }}>
+            {w.activiteiten.naam} · {w.locaties.naam}
           </h2>
-          <p className="muted">
-            {zelfVan ? '' : deelnaam + ' · '}
-            {datum(a.start)} – {datum(a.eind)} · coach {inzet.coach?.naam ?? 'nog niet gekozen'}
-          </p>
+          <div className="muted small">{bereik(w.activiteiten)}</div>
         </div>
-        <span className={'pil ' + (open && !afgesloten ? 'open' : 'dicht')}>
-          {afgesloten ? 'afgesloten' : open ? 'open t/m ' + datum(a.open_tot, true) : 'gesloten'}
-        </span>
+        <WeekPil w={w} />
       </div>
-      {fout && <p className="fout melding">{fout}</p>}
-
-      <FocusKiezen focus={focus} modules={modules} bevoegd={bevoegd} mag={magWerken} isCoachHI={!!inzet.coach_id && bevoegd.size <= 2}
-        toevoegen={(c) => doe(() => supabase!.rpc('voeg_focus_toe', { p_inzet: inzet.id, p_cluster: c }))}
-        weghalen={(f) => doe(() => supabase!.rpc('verwijder_focus', { p_focus: f }))} />
-
-      <Logboek logs={logs} focus={focus} modules={modules} ik={ik} mag={magWerken}
-        schrijven={(tekst, cluster) => doe(() => supabase!.from('logboek').insert({ inzet_id: inzet.id, tekst, cluster_id: cluster || null }))}
-        bewerken={(id, tekst) => doe(() => supabase!.from('logboek').update({ tekst }).eq('id', id))} />
-
-      <Eindgesprek focus={focus} modules={modules} open={open} zelf={zelf} coach={coach} opleider={ik.opleider}
-        zelfbeoordeling={(f, s, t) => doe(() => supabase!.rpc('zelfbeoordeling', { p_focus: f, p_stand: s, p_toelichting: t }))}
-        bevestigen={(f, s, t) => doe(() => supabase!.rpc('bevestig_focus', { p_focus: f, p_stand: s, p_toelichting: t || null }))} />
-    </div>
-  )
-}
-
-function FocusKiezen(p: {
-  focus: Focus[]; modules: Module[]; bevoegd: Set<string>; mag: boolean; isCoachHI: boolean
-  toevoegen: (cluster: string) => Promise<boolean>; weghalen: (focus: string) => Promise<boolean>
-}) {
-  const [keuze, setKeuze] = useState('')
-  const gekozen = new Set(p.focus.map((f) => f.cluster_id))
-  const kan = p.modules.filter((m) => p.bevoegd.has(m.id))
-  return (
-    <div className="kaart">
-      <h3 className="kaartkop">1. Focus van deze week</h3>
-      <p className="muted klein">Kies aan het begin van de week samen met je coach één tot drie clusters.</p>
-      {!p.focus.length && <p className="muted">Nog geen focus gekozen.</p>}
-      <ul className="lijst">
-        {p.focus.map((f) => {
-          const c = clusterVan(p.modules, f.cluster_id)
-          return (
-            <li key={f.id}>
-              <span>
-                <span className="code">{c?.module.code}</span> {c?.cluster.naam}
-              </span>
-              {p.mag && !f.bevestigd_op && (
-                <button className="link klein" onClick={() => p.weghalen(f.id)}>
-                  weghalen
-                </button>
-              )}
-            </li>
-          )
-        })}
-      </ul>
-      {p.mag && p.focus.length < 3 && (
-        <div className="regel">
-          <select value={keuze} onChange={(e) => setKeuze(e.target.value)} aria-label="Cluster kiezen">
-            <option value="">Kies een cluster…</option>
-            {kan.map((m) => (
-              <optgroup key={m.id} label={`${m.code} · ${m.naam}`}>
-                {m.clusters.filter((c) => !gekozen.has(c.id)).map((c) => (
-                  <option key={c.id} value={c.id}>{c.naam}</option>
-                ))}
-              </optgroup>
-            ))}
-          </select>
-          <button className="knop" disabled={!keuze} onClick={async () => { if (await p.toevoegen(keuze)) setKeuze('') }}>
-            Toevoegen
+      <CoachBlok week={w} rollen={data.rollen} modules={modules} bevoegd={bevoegd} titel={zelf ? undefined : 'Coach deze week'} />
+      <div className="steps">
+        {(
+          [
+            ['begin', 'Begin'],
+            ['tijdens', 'Dagelijks gesprek'],
+            ['eind', 'Eindgesprek'],
+          ] as [Stap, string][]
+        ).map(([a, b]) => (
+          <button key={a} className={stap === a ? 'on' : ''} onClick={() => setStap(a)}>
+            {b}
           </button>
-        </div>
+        ))}
+      </div>
+
+      {stap === 'begin' && (
+        <Begin w={w} data={data} modules={modules} bevoegd={bevoegd} magKiezen={magKiezen} edit={edit} coachIsHI={coachIsHI} kop={kop} laden={laden} />
       )}
-      {p.mag && p.isCoachHI && <p className="muted klein">De coach begeleidt deze week module A en B. Andere modules kennen de opleiders per seizoen toe.</p>}
+      {stap === 'tijdens' && (
+        <Tijdens w={w} data={data} ik={ik} modules={modules} logs={logs} magSchrijven={(edit && (zelf || coach)) || staf} laden={ladenLog} />
+      )}
+      {stap === 'eind' && <Eind w={w} data={data} ik={ik} staf={staf} edit={edit} kop={kop} laden={laden} />}
     </div>
   )
 }
 
-function Logboek(p: {
-  logs: Log[]; focus: Focus[]; modules: Module[]; ik: Ik; mag: boolean
-  schrijven: (tekst: string, cluster: string) => Promise<boolean>; bewerken: (id: string, tekst: string) => Promise<boolean>
+// ---------------------------------------------------------------------
+// Begin: focus kiezen
+// ---------------------------------------------------------------------
+function Begin(p: {
+  w: Week; data: TrajectData; modules: Module[]; bevoegd: Set<string> | null; magKiezen: boolean; edit: boolean; coachIsHI: boolean
+  kop: (f: Focus, weg?: boolean) => ReactElement; laden: () => Promise<void>
 }) {
-  const [tekst, setTekst] = useState('')
-  const [cluster, setCluster] = useState('')
-  const [bewerk, setBewerk] = useState<{ id: string; tekst: string } | null>(null)
+  const { w } = p
+  const [kies, setKies] = useState(false)
   return (
-    <div className="kaart">
-      <h3 className="kaartkop">2. Dagelijks gesprek</h3>
-      <p className="muted klein">Kort vastleggen wat je besprak en wat je morgen doet.</p>
-      {p.mag && (
-        <div className="schrijf">
-          <textarea rows={3} value={tekst} onChange={(e) => setTekst(e.target.value)} placeholder="Wat ging goed, wat pak je morgen op?" />
-          <div className="regel">
-            <select value={cluster} onChange={(e) => setCluster(e.target.value)} aria-label="Bij welk cluster">
-              <option value="">Algemeen</option>
-              {p.focus.map((f) => {
+    <>
+      <p className="muted small">
+        Aan het begin van de week kies je samen met je coach één tot drie clusters als focus.
+        {p.coachIsHI ? ' Je coach is HI, dus de focus ligt deze week op de organisatiefase (module A of B), plus wat de opleiders je coach dit seizoen extra toevertrouwen.' : ''}
+      </p>
+      {w.focus.map((f) => {
+        const c = clusterVan(p.modules, f.cluster_id)
+        return (
+          <div className="it" key={f.id}>
+            {p.kop(f, p.magKiezen && !f.zelf_stand && !f.bevestigd_op)}
+            <details style={{ margin: '8px 0 0 34px' }}>
+              <summary className="small muted">Indicatoren als houvast</summary>
+              <ul className="il">
+                {c?.cluster.indicatoren.map((t, i) => (
+                  <li key={i}>{t.tekst}</li>
+                ))}
+              </ul>
+            </details>
+          </div>
+        )
+      })}
+      {!w.focus.length && <p className="muted">Nog geen focus gekozen.</p>}
+      {p.magKiezen ? (
+        w.focus.length < 3 ? (
+          <button className="btn ghost" onClick={() => setKies(true)}>+ Focuscluster kiezen</button>
+        ) : (
+          <div className="lock">Drie focusclusters is het maximum voor één week.</div>
+        )
+      ) : p.edit ? (
+        <div className="lock">Het kaderlid en de coach kiezen de focus.</div>
+      ) : null}
+      {kies && <Kiezen {...p} sluit={() => setKies(false)} />}
+    </>
+  )
+}
+
+function Kiezen(p: { w: Week; data: TrajectData; modules: Module[]; bevoegd: Set<string> | null; coachIsHI: boolean; laden: () => Promise<void>; sluit: () => void }) {
+  const { w, data } = p
+  const [gekozen, setGekozen] = useState<string[]>([])
+  const [bezig, setBezig] = useState(false)
+  const al = new Set(w.focus.map((f) => f.cluster_id))
+  const ruimte = 3 - w.focus.length
+  const mag = p.modules.filter((m) => m.afsluiting !== 'stappen' && p.bevoegd?.has(m.id))
+  const bezigMet = mag.flatMap((m) => m.clusters.filter((c) => data.stand.get(c.id) === 'mee_bezig' && !al.has(c.id)).map((c) => ({ m, c })))
+  const coachNaam = w.coach?.naam ?? 'je coach'
+
+  const regel = (m: Module, c: Module['clusters'][number]) => {
+    const aan = gekozen.includes(c.id)
+    return (
+      <label key={c.id}>
+        <input
+          type="checkbox"
+          checked={aan}
+          disabled={!aan && gekozen.length >= ruimte}
+          onChange={() => setGekozen((g) => (aan ? g.filter((x) => x !== c.id) : [...g, c.id]))}
+        />
+        <Tag code={m.code} />
+        <span>
+          <b style={{ fontWeight: 600 }}>{c.naam}</b>
+          <span className="muted small" style={{ display: 'block' }}>
+            {m.naam} · {STAND[data.stand.get(c.id) ?? 'nog_niet']}
+          </span>
+        </span>
+      </label>
+    )
+  }
+
+  async function toevoegen() {
+    if (!gekozen.length) return toast('Kies minstens één cluster')
+    setBezig(true)
+    for (const c of gekozen) {
+      const { error } = await supabase!.rpc('voeg_focus_toe', { p_inzet: w.id, p_cluster: c })
+      if (error) {
+        setBezig(false)
+        toast(melding(error))
+        return p.laden()
+      }
+    }
+    setBezig(false)
+    toast(gekozen.length + ' focuscluster(s) toegevoegd')
+    p.sluit()
+    p.laden()
+  }
+
+  return (
+    <Venster titel="Focus kiezen voor deze week" ok="Toevoegen" bezig={bezig} opOk={toevoegen} sluit={p.sluit}>
+      <p className="muted small" style={{ marginTop: 0 }}>
+        Kies samen met je coach ({coachNaam}) één tot drie clusters. Je kunt er nog {ruimte} kiezen.
+      </p>
+      <div className="pick">
+        {bezigMet.length > 0 && (
+          <>
+            <h3>Suggesties: nog mee bezig</h3>
+            {bezigMet.map(({ m, c }) => regel(m, c))}
+          </>
+        )}
+        {mag.map((m) => {
+          const l = m.clusters.filter((c) => !al.has(c.id) && data.stand.get(c.id) !== 'mee_bezig' && data.stand.get(c.id) !== 'beheerst')
+          return l.length ? (
+            <div key={m.id}>
+              <h3>
+                {m.code} · {m.naam}
+              </h3>
+              {l.map((c) => regel(m, c))}
+            </div>
+          ) : null
+        })}
+        {p.coachIsHI && (
+          <div className="lock">
+            Je coach is HI en begeleidt deze week alleen de modules hierboven. De andere modules kies je in een week met een opleider of OiO als coach.
+            Beoordelaar 4 loopt apart, via stappen.
+          </div>
+        )}
+      </div>
+    </Venster>
+  )
+}
+
+// ---------------------------------------------------------------------
+// Tijdens: dagelijks gesprek
+// ---------------------------------------------------------------------
+function Tijdens(p: { w: Week; data: TrajectData; ik: Ik; modules: Module[]; logs: Log[]; magSchrijven: boolean; laden: () => Promise<void> }) {
+  const { w } = p
+  const [cluster, setCluster] = useState(w.focus[0]?.cluster_id ?? '')
+  const [tekst, setTekst] = useState('')
+  const [bewerk, setBewerk] = useState<{ id: string; tekst: string } | null>(null)
+
+  const rolVan = (id: string) => (id === w.persoon_id ? 'kaderlid' : coachRol(p.data.rollen.get(id)) || (id === w.coach_id ? 'coach' : ''))
+
+  async function plaats() {
+    if (!tekst.trim()) return
+    const { error } = await supabase!.from('logboek').insert({ inzet_id: w.id, tekst: tekst.trim(), cluster_id: cluster || null })
+    if (error) return toast(melding(error))
+    setTekst('')
+    toast('Gesprek vastgelegd')
+    p.laden()
+  }
+  async function opslaan() {
+    if (!bewerk?.tekst.trim()) return
+    const { error } = await supabase!.from('logboek').update({ tekst: bewerk.tekst.trim() }).eq('id', bewerk.id)
+    if (error) return toast(melding(error))
+    setBewerk(null)
+    p.laden()
+  }
+
+  return (
+    <>
+      <p className="muted small">
+        Elke dag een kort gesprek met je coach: wat ging goed, wat pak je morgen op? Zet het hier in een paar zinnen neer. Anderen, zoals de HI, plaatsen
+        een opmerking op de tijdlijn.
+      </p>
+      {p.magSchrijven && (
+        <div className="card" style={{ marginBottom: 12 }}>
+          <div className="inl" style={{ margin: 0, flexWrap: 'wrap' }}>
+            <select value={cluster} onChange={(e) => setCluster(e.target.value)} style={{ flex: '0 1 220px' }} aria-label="Bij welk cluster">
+              {w.focus.map((f) => {
                 const c = clusterVan(p.modules, f.cluster_id)
-                return <option key={f.id} value={f.cluster_id}>{c?.module.code} · {c?.cluster.naam}</option>
+                return (
+                  <option key={f.id} value={f.cluster_id}>
+                    {c?.module.code} · {c?.cluster.naam}
+                  </option>
+                )
               })}
+              <option value="">algemeen</option>
             </select>
-            <button className="knop" disabled={!tekst.trim()} onClick={async () => { if (await p.schrijven(tekst.trim(), cluster)) setTekst('') }}>
-              Opslaan
-            </button>
+            <input
+              value={tekst}
+              onChange={(e) => setTekst(e.target.value)}
+              onKeyDown={(e) => e.key === 'Enter' && plaats()}
+              placeholder="Kort verslag van het gesprek van vandaag…"
+              style={{ flex: '1 1 240px' }}
+            />
+            <button className="btn sm" onClick={plaats} disabled={!tekst.trim()}>Plaats</button>
           </div>
         </div>
       )}
-      {!p.logs.length && <p className="muted">Nog niets vastgelegd.</p>}
       {p.logs.map((l) => {
         const c = clusterVan(p.modules, l.cluster_id)
+        const rol = rolVan(l.auteur_id)
+        const later = l.aangemaakt_op.slice(0, 10) > w.activiteiten.open_tot
         return (
-          <div className="log" key={l.id}>
-            <div className="muted klein">
-              {datum(l.datum, true)} · {l.profielen?.naam ?? 'onbekend'}
-              {c && <> · <span className="code">{c.module.code}</span> {c.cluster.naam}</>}
-              {l.bewerkt_op && <> · bewerkt</>}
+          <div className="note" key={l.id}>
+            <div className="w">
+              {dag(l.datum)} · {l.profielen?.naam ?? 'Onbekend'}
+              {rol ? ' · ' + rol : ''}
+              {c ? ` · ${c.module.code} ${c.cluster.naam}` : ''}
+              {l.bewerkt_op ? ' · bewerkt' : ''}
+              {later ? ' · later toegevoegd' : ''}
               {l.auteur_id === p.ik.id && bewerk?.id !== l.id && (
-                <> · <button className="link klein" onClick={() => setBewerk({ id: l.id, tekst: l.tekst })}>bewerk</button></>
+                <>
+                  {' · '}
+                  <button className="link small" style={{ padding: 0 }} onClick={() => setBewerk({ id: l.id, tekst: l.tekst })}>
+                    bewerk
+                  </button>
+                </>
               )}
             </div>
             {bewerk?.id === l.id ? (
-              <div className="schrijf">
+              <>
                 <textarea rows={3} value={bewerk.tekst} onChange={(e) => setBewerk({ id: l.id, tekst: e.target.value })} />
-                <div className="regel">
-                  <button className="knop" onClick={async () => { if (await p.bewerken(l.id, bewerk.tekst.trim())) setBewerk(null) }}>Opslaan</button>
-                  <button className="link" onClick={() => setBewerk(null)}>annuleren</button>
+                <div className="inl">
+                  <button className="btn sm" onClick={opslaan}>Opslaan</button>
+                  <button className="btn sm ghost" onClick={() => setBewerk(null)}>Annuleren</button>
                 </div>
-              </div>
+              </>
             ) : (
-              <p className="logtekst">{l.tekst}</p>
+              <div style={{ whiteSpace: 'pre-wrap' }}>{l.tekst}</div>
             )}
           </div>
         )
       })}
-    </div>
+      {!p.logs.length && <p className="muted">Nog geen gesprekken vastgelegd.</p>}
+    </>
   )
 }
 
-function Eindgesprek(p: {
-  focus: Focus[]; modules: Module[]; open: boolean; zelf: boolean; coach: boolean; opleider: boolean
-  zelfbeoordeling: (focus: string, stand: Stand, toelichting: string) => Promise<boolean>
-  bevestigen: (focus: string, stand: Stand, toelichting: string) => Promise<boolean>
-}) {
+// ---------------------------------------------------------------------
+// Eind: zelfbeoordeling en bevestiging
+// ---------------------------------------------------------------------
+const NAAM: Record<Stand, string> = { nog_niet: 'Nog niet', mee_bezig: 'Mee bezig', beheerst: 'Beheerst' }
+
+function Eind(p: { w: Week; data: TrajectData; ik: Ik; staf: boolean; edit: boolean; kop: (f: Focus) => ReactElement; laden: () => Promise<void> }) {
+  const { w } = p
+  const zelf = w.persoon_id === p.ik.id
+  const coach = w.coach_id === p.ik.id
   return (
-    <div className="kaart">
-      <h3 className="kaartkop">3. Eindgesprek</h3>
-      <p className="muted klein">
-        <b>Stap 1:</b> het kaderlid vult per focuscluster in of het beheerst is of nog bezig. <b>Stap 2:</b> de coach bevestigt of past aan. Zijn alle clusters bevestigd, dan is de week afgesloten.
+    <>
+      <p className="muted small">
+        <b>Stap 1:</b> het kaderlid vult per focuscluster zelf in of het beheerst is of nog bezig, met een korte reflectie. <b>Stap 2:</b> in het
+        eindgesprek bevestigt de coach of past het aan. Zijn alle clusters bevestigd, dan sluit de week.
       </p>
-      {!p.focus.length && <p className="muted">Eerst een focus kiezen.</p>}
-      {p.focus.map((f) => (
-        <EindCluster key={f.id} f={f} {...p} />
+      {w.focus.map((f) => (
+        <EindCluster key={f.id} f={f} w={w} zelf={zelf} coach={coach} staf={p.staf} edit={p.edit} kop={p.kop} laden={p.laden} />
       ))}
-    </div>
+      {!w.focus.length && <p className="muted">Nog geen focus gekozen.</p>}
+    </>
   )
 }
 
-function EindCluster(p: {
-  f: Focus; modules: Module[]; open: boolean; zelf: boolean; coach: boolean; opleider: boolean
-  zelfbeoordeling: (focus: string, stand: Stand, toelichting: string) => Promise<boolean>
-  bevestigen: (focus: string, stand: Stand, toelichting: string) => Promise<boolean>
-}) {
-  const { f } = p
-  const c = clusterVan(p.modules, f.cluster_id)
-  const [zs, setZs] = useState<Stand>(f.zelf_stand ?? 'mee_bezig')
-  const [zt, setZt] = useState(f.zelf_toelichting ?? '')
-  const [bt, setBt] = useState('')
-  const magZelf = p.zelf && p.open && !f.bevestigd_op
-  const magBevestigen = (p.opleider || (p.coach && p.open)) && !!f.zelf_stand && !f.bevestigd_op
-  const ander: Stand = f.zelf_stand === 'beheerst' ? 'mee_bezig' : 'beheerst'
+function EindCluster(p: { f: Focus; w: Week; zelf: boolean; coach: boolean; staf: boolean; edit: boolean; kop: (f: Focus) => ReactElement; laden: () => Promise<void> }) {
+  const { f, w } = p
+  const [reflectie, setReflectie] = useState(f.zelf_toelichting ?? '')
+  const [opm, setOpm] = useState('')
+  const [bezig, setBezig] = useState(false)
+  const ikVulIn = p.zelf && p.edit && !f.bevestigd_op
+  const ikBevestig = ((p.coach && p.edit) || p.staf) && !!f.zelf_stand && !f.bevestigd_op
+
+  async function zelfbeoordeling(stand: Stand, tekst: string) {
+    const { error } = await supabase!.rpc('zelfbeoordeling', { p_focus: f.id, p_stand: stand, p_toelichting: tekst.trim() || null })
+    if (error) return toast(melding(error))
+    p.laden()
+  }
+  async function bevestig(stand: Stand) {
+    setBezig(true)
+    const { error } = await supabase!.rpc('bevestig_focus', { p_focus: f.id, p_stand: stand, p_toelichting: opm.trim() || null })
+    setBezig(false)
+    if (error) return toast(melding(error))
+    const rest = w.focus.filter((x) => x.id !== f.id && !x.bevestigd_op).length
+    toast(rest ? 'Bevestigd' : 'Alle clusters bevestigd, week afgesloten')
+    p.laden()
+  }
+
+  let bev
+  if (f.bevestigd_stand)
+    bev = (
+      <div className={'res ' + (f.bevestigd_stand === 'beheerst' ? 'done' : 'busy')}>
+        <b>{NAAM[f.bevestigd_stand]}</b> · bevestigd door {f.door?.naam ?? 'de coach'}
+        {f.bevestigd_stand !== f.zelf_stand ? ' (aangepast)' : ''}
+        {f.bevestigd_toelichting && <div style={{ marginTop: 3 }}>{f.bevestigd_toelichting}</div>}
+      </div>
+    )
+  else if (!f.zelf_stand) bev = <div className="lock">Wacht op de zelfbeoordeling van het kaderlid.</div>
+  else if (ikBevestig) {
+    const ander: Stand = f.zelf_stand === 'beheerst' ? 'mee_bezig' : 'beheerst'
+    bev = (
+      <div className="conf">
+        <div className="small" style={{ fontWeight: 600, marginBottom: 6 }}>{p.coach ? 'Jij bent coach: bevestigen?' : 'Als opleider bevestigen?'}</div>
+        <input value={opm} onChange={(e) => setOpm(e.target.value)} placeholder="Opmerking (optioneel)" />
+        <div className="inl">
+          <button className="btn sm" disabled={bezig} onClick={() => bevestig(f.zelf_stand!)}>Akkoord: {STAND[f.zelf_stand]}</button>
+          <button className="btn sm ghost" disabled={bezig} onClick={() => bevestig(ander)}>Aanpassen naar {STAND[ander]}</button>
+        </div>
+      </div>
+    )
+  } else bev = <div className="lock">Ter bevestiging bij coach {w.coach?.naam ?? '(nog niet toegewezen)'}.</div>
 
   return (
-    <div className="eind">
-      <div className="rij">
-        <b><span className="code">{c?.module.code}</span> {c?.cluster.naam}</b>
-        {f.bevestigd_stand ? <span className={'stand ' + f.bevestigd_stand}>bevestigd: {STAND[f.bevestigd_stand]}</span> : f.zelf_stand ? <span className="pil dicht">wacht op coach</span> : null}
+    <div className="it">
+      {p.kop(f)}
+      <div style={{ marginLeft: 34 }}>
+        <div className="small muted" style={{ marginTop: 8 }}>Zelfbeoordeling{p.zelf ? '' : ' van het kaderlid'}</div>
+        <div className="seg">
+          <button className={'sd' + (f.zelf_stand === 'beheerst' ? ' on' : '')} disabled={!ikVulIn} onClick={() => zelfbeoordeling('beheerst', reflectie)}>
+            ✓ Beheerst
+          </button>
+          <button className={'sb' + (f.zelf_stand === 'mee_bezig' ? ' on' : '')} disabled={!ikVulIn} onClick={() => zelfbeoordeling('mee_bezig', reflectie)}>
+            Nog bezig
+          </button>
+        </div>
+        {ikVulIn ? (
+          <>
+            <textarea
+              rows={2}
+              value={reflectie}
+              onChange={(e) => setReflectie(e.target.value)}
+              onBlur={() => f.zelf_stand && reflectie !== (f.zelf_toelichting ?? '') && zelfbeoordeling(f.zelf_stand, reflectie)}
+              placeholder="Waarom? Wat laat je zien, wat wil je nog oefenen?"
+            />
+            {!f.zelf_stand && reflectie && <div className="muted small">Kies hierboven beheerst of nog bezig; dan wordt je reflectie bewaard.</div>}
+          </>
+        ) : (
+          f.zelf_toelichting && (
+            <div className="note">
+              <div className="w">reflectie kaderlid</div>
+              {f.zelf_toelichting}
+            </div>
+          )
+        )}
+        {bev}
       </div>
-
-      {f.zelf_stand && !magZelf && (
-        <p className="klein">
-          <span className="muted">Zelfbeoordeling:</span> {STAND[f.zelf_stand]}
-          {f.zelf_toelichting && <> — {f.zelf_toelichting}</>}
-        </p>
-      )}
-      {f.bevestigd_toelichting && <p className="klein"><span className="muted">Coach:</span> {f.bevestigd_toelichting}</p>}
-
-      {magZelf && (
-        <div className="schrijf">
-          <div className="keuzes" role="radiogroup" aria-label="Zelfbeoordeling">
-            {(['mee_bezig', 'beheerst'] as Stand[]).map((s) => (
-              <label key={s}><input type="radio" checked={zs === s} onChange={() => setZs(s)} /> {STAND[s]}</label>
-            ))}
-          </div>
-          <textarea rows={2} value={zt} onChange={(e) => setZt(e.target.value)} placeholder="Korte toelichting: waaraan zie je dat?" />
-          <div className="regel">
-            <button className="knop" onClick={() => p.zelfbeoordeling(f.id, zs, zt.trim())}>{f.zelf_stand ? 'Bijwerken' : 'Opslaan'}</button>
-          </div>
-        </div>
-      )}
-
-      {magBevestigen && (
-        <div className="schrijf">
-          <textarea rows={2} value={bt} onChange={(e) => setBt(e.target.value)} placeholder="Toelichting van de coach (optioneel)" />
-          <div className="regel">
-            <button className="knop" onClick={() => p.bevestigen(f.id, f.zelf_stand!, bt.trim())}>Eens: {STAND[f.zelf_stand!]}</button>
-            <button className="knop licht" onClick={() => p.bevestigen(f.id, ander, bt.trim())}>Aanpassen naar {STAND[ander]}</button>
-          </div>
-        </div>
-      )}
     </div>
   )
 }

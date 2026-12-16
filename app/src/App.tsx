@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { supabase } from './lib/supabase'
-import { WEERGAVE, initialen, weergavenVan, type Ik, type Module, type Weergave } from './lib/data'
+import { MODULE_VELDEN, WEERGAVE, initialen, sorteerModules, weergavenVan, type Ik, type Module, type Weergave } from './lib/data'
 import { ga, useRoute } from './lib/route'
 import Inloggen from './Inloggen'
 import Overzicht from './Overzicht'
 import Traject from './Traject'
+import Planning from './Planning'
+import { Toast } from './onderdelen'
 
 const omgeving = import.meta.env.VITE_OMGEVING ?? 'lokaal'
 const logo = `${import.meta.env.BASE_URL}vinea-logo.svg`
@@ -80,13 +82,13 @@ function Omgeving({ sessie }: { sessie: Session }) {
       const [p, r, m] = await Promise.all([
         db.from('profielen').select('naam').eq('id', id).single(),
         db.from('rollen').select('rol').eq('profiel_id', id),
-        db.from('modules').select('id, code, naam, afsluiting, clusters(id, naam, volgorde)').eq('traject_id', 'kader').order('volgorde'),
+        db.from('modules').select(MODULE_VELDEN).eq('traject_id', 'kader').order('volgorde'),
       ])
       const err = p.error || r.error || m.error
       if (err) return setFout('Gegevens ophalen lukte niet: ' + err.message)
       const rollen = (r.data ?? []).map((x) => x.rol as string)
       setIk({ id, naam: p.data.naam, rollen, opleider: rollen.includes('opleider') || rollen.includes('oio') })
-      setModules(((m.data ?? []) as Module[]).map((x) => ({ ...x, clusters: [...x.clusters].sort((a, b) => a.volgorde - b.volgorde) })))
+      setModules(sorteerModules((m.data ?? []) as unknown as Module[]))
       const mogelijk = weergavenVan(rollen)
       let bewaard: string | null = null
       try {
@@ -147,11 +149,14 @@ function Omgeving({ sessie }: { sessie: Session }) {
             <p className="muted" style={{ margin: 0 }}>Je account heeft nog geen rol. Vraag een beheerder om je een rol te geven.</p>
           </div>
         ) : route.scherm === 'start' ? (
-          <Overzicht ik={ik} weergave={weergave} modules={modules} />
+          <Overzicht ik={ik} weergave={weergave} modules={modules} filter={route.filter} />
+        ) : route.scherm === 'planning' ? (
+          weergave === 'staf' ? <Planning tab={route.tab} modules={modules} /> : <div className="card">De coachplanning is alleen voor opleiders.</div>
         ) : (
           <Traject route={route} ik={ik} weergave={weergave} modules={modules} />
         )}
       </main>
+      <Toast />
     </>
   )
 }

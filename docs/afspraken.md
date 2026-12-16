@@ -31,7 +31,9 @@ Online Supabase-projecten geven nieuwe tabellen niet automatisch rechten aan ing
 - Geen "Bekijk als": je ziet wat bij de rollen in je account hoort. Met meer rollen wissel je bovenin.
 - Adressen met `#/` (bijv. `#/traject/<id>`), zodat de terugknop werkt op GitHub Pages.
 - Een week begint via het rooster (de inzet). Er is geen knop "Week starten"; het startgesprek is het kiezen van de focus.
-- De tijdlijn wordt een afgeleide view (opmerkingen, mijlpalen, go-aanvragen, afgesloten weken), geen eigen tabel.
+- De tijdlijn is afgeleid (opmerkingen, mijlpalen, go-aanvragen, B4, afgesloten weken), geen eigen tabel. Gebouwd als databasefunctie `tijdlijn()`, zodat de rechten op één plek worden gecontroleerd.
+- Zeilcoach of schipper staat per week in het rooster (`inzet.kaderfunctie`), besluit Tobias 16 december 2026.
+- Een opleider of OiO als coach begeleidt A tot en met D, een HI A en B plus de bevoegdheden van dat seizoen.
 - Er is geen rol leercoach. Als coach kies je een HI, opleider of OiO.
 - De tellers voor de opleider tellen in fase 1 alleen kaderleden; het deel voor TiO, HI en CWO V komt na fase 1.
 - Geen schermafbeeldingen naast de demo: Tobias controleert na elke stap zelf op de testsite.

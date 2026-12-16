@@ -154,37 +154,3 @@ details summary{cursor:pointer;padding:4px 0}
 .inlog h1{font-size:32px;margin-bottom:8px}
 .inlog form{display:grid;gap:12px;margin-top:16px}
 .inlog label{display:grid;gap:4px;font-size:13px;font-weight:600}
-
-/* ---------------------------------------------------------------------
-   Overgang: klassen van de eerste, kale schermen (Traject.tsx, Week.tsx).
-   Verdwijnt zodra die schermen in stap 2 en 3 opnieuw zijn opgebouwd.
-   --------------------------------------------------------------------- */
-.kaart{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-bottom:10px}
-.klein{font-size:13px}
-.blok{display:block;margin-top:2px}
-.balk{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
-.rij{all:unset;cursor:pointer;display:flex;justify-content:space-between;width:100%;gap:12px;flex-wrap:wrap}
-.klikbaar{cursor:pointer;text-align:left;width:100%}
-.klikbaar:hover{border-color:var(--teal)}
-.knop{border:1px solid var(--teal);background:var(--teal);color:#fff;border-radius:9px;padding:9px 15px;font-weight:600;min-height:42px}
-.knop.licht{background:transparent;color:var(--teald)}
-.knop.klein{padding:5px 11px;min-height:34px;font-size:13px}
-.knop:disabled{opacity:.45;cursor:not-allowed}
-.code{display:inline-grid;place-items:center;min-width:24px;height:24px;border-radius:7px;font-family:Questrial,Inter,sans-serif;font-size:12px;font-weight:700;border:1px solid var(--teal);background:var(--pale);margin-right:6px}
-.stand{font-size:11.5px;font-weight:600;padding:3px 9px;border-radius:99px;white-space:nowrap;align-self:center}
-.stand.nog_niet{background:var(--off);color:var(--muted)}.stand.mee_bezig{background:var(--wbg);color:var(--w)}.stand.beheerst{background:var(--okbg);color:var(--ok)}
-.pil{font-size:12px;font-weight:600;padding:2px 9px;border-radius:99px;white-space:nowrap;align-self:center}
-.pil.open{background:var(--pale);color:var(--teald)}.pil.dicht{background:var(--off);color:var(--muted)}
-.module ul,.lijst{list-style:none;padding:0;margin:8px 0}
-.module li,.lijst li{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-top:1px solid var(--line);font-size:14px}
-.acties,.regel{display:flex;align-items:center;gap:10px;margin-top:10px;flex-wrap:wrap}
-.regel select{flex:1;min-width:200px}
-.schrijf{margin:10px 0 4px}
-.log,.eind{padding:10px 0;border-top:1px solid var(--line)}
-.logtekst{margin:4px 0 0;white-space:pre-wrap}
-.eind .rij{cursor:default}
-.keuzes{display:flex;gap:18px;margin-bottom:8px}
-.keuzes label{display:flex;gap:6px;align-items:center}
-.keuzes input{width:auto}
-.kaartkop{font-size:17px;margin-bottom:4px}
-h2.titel{font-size:30px;margin:6px 0 4px}
