@@ -9,6 +9,46 @@ export type Module = { id: string; code: string; naam: string; afsluiting: Afslu
 
 export type Ik = { id: string; naam: string; rollen: string[]; opleider: boolean }
 
+// Wat iemand ziet hangt af van de rol(len) in het account. Heeft iemand er meer,
+// dan kan hij of zij bovenin wisselen. Er is geen "Bekijk als" zoals in de demo.
+export type Weergave = 'staf' | 'hi' | 'kaderlid' | 'beheer'
+
+export function weergavenVan(rollen: string[]): Weergave[] {
+  const w: Weergave[] = []
+  if (rollen.includes('opleider') || rollen.includes('oio')) w.push('staf')
+  if (rollen.includes('hi')) w.push('hi')
+  if (rollen.includes('kaderlid')) w.push('kaderlid')
+  if (rollen.includes('beheerder')) w.push('beheer')
+  return w
+}
+
+export const WEERGAVE: Record<Weergave, { naam: string; uitleg: string }> = {
+  staf: {
+    naam: 'Opleider',
+    uitleg:
+      '<b>Opleider:</b> ziet alle kaderleden, maakt vooraf de <b>coachplanning</b> (één coach per kaderlid per week), rondt module A/B af en geeft als enige de <b>go op C, D en E</b>. De <b>coachplanning</b> geldt het hele jaar: zomer, voor- en naseizoen en trainingsweekenden.',
+  },
+  hi: {
+    naam: 'HI',
+    uitleg:
+      '<b>HI:</b> ziet de kaderleden op jouw locatie deze week (tot en met de maandag na het wisselweekend). Ben jij hun coach, dan begeleid je de organisatiefase (A/B), plus wat de opleiders jou dit seizoen extra toevertrouwen.',
+  },
+  kaderlid: {
+    naam: 'Kaderlid',
+    uitleg:
+      '<b>Kaderlid:</b> jij bent eigenaar van je traject. De opleiders wijzen per week één coach toe. Met je coach kies je de focus, je houdt het dagelijkse gesprek bij en vult aan het eind zelf in hoe het ging. Je coach bevestigt.',
+  },
+  beheer: {
+    naam: 'Beheerder',
+    uitleg:
+      '<b>Beheerder:</b> beheert gebruikers, rollen en de inhoud van de trajecten en ziet de audit-log. Als enige mag je iets verwijderen. Trajecten van kaderleden zie je alleen als je ook opleider bent.',
+  },
+}
+
+// Initialen voor het rondje met de naam (zoals in de demo: alleen woorden met een hoofdletter)
+export const initialen = (n: string) =>
+  n.split(' ').filter((w) => w[0] && w[0] === w[0].toUpperCase()).map((w) => w[0]).slice(0, 2).join('')
+
 export type Activiteit = { id: string; naam: string; start: string; eind: string; open_tot: string; seizoen: number }
 export type Inzet = {
   id: string

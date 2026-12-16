@@ -64,7 +64,7 @@ export default function Week({ inzet, deelnaam, zelfVan, ik, modules, terug }: P
       </button>
       <div className="balk">
         <div>
-          <h2>
+          <h2 className="titel">
             {a.naam} · {inzet.locaties.naam}
           </h2>
           <p className="muted">

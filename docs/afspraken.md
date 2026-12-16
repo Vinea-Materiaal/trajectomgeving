@@ -24,3 +24,14 @@ Stand: 16 december 2026. Gebaseerd op de klikbare demo v0.9 en de besluiten in d
 
 ## Rechten op nieuwe tabellen
 Online Supabase-projecten geven nieuwe tabellen niet automatisch rechten aan ingelogde gebruikers (lokaal en in GitHub wel). Geef bij elke nieuwe tabel in de migratie dus expliciet `grant` aan `authenticated` (en niets aan `anon`). RLS bepaalt daarna welke rijen iemand ziet. Zie `20261216140000_tabelrechten_api.sql`.
+
+## Bouw van de site (besluiten 16 december 2026)
+- Volgorde fase 1 (kadertraject): 1 basis en uiterlijk, 2 trajectscherm, 3 weekscherm in stappen, 4 B4-stappenplan, 5 overzichten met tellers, 6 coachplanning en rooster inladen, 7 testdata en eindcontrole. Daarna fase 2 (trainer, TiO, CWO V) en fase 3 (HI-traject), elk eerst met een voorstel voor datamodel en rechten.
+- Opmaak: de CSS van demo v0.9 is één op één overgenomen in `app/src/index.css`.
+- Geen "Bekijk als": je ziet wat bij de rollen in je account hoort. Met meer rollen wissel je bovenin.
+- Adressen met `#/` (bijv. `#/traject/<id>`), zodat de terugknop werkt op GitHub Pages.
+- Een week begint via het rooster (de inzet). Er is geen knop "Week starten"; het startgesprek is het kiezen van de focus.
+- De tijdlijn wordt een afgeleide view (opmerkingen, mijlpalen, go-aanvragen, afgesloten weken), geen eigen tabel.
+- Er is geen rol leercoach. Als coach kies je een HI, opleider of OiO.
+- De tellers voor de opleider tellen in fase 1 alleen kaderleden; het deel voor TiO, HI en CWO V komt na fase 1.
+- Geen schermafbeeldingen naast de demo: Tobias controleert na elke stap zelf op de testsite.

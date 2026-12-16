@@ -1,10 +1,14 @@
 import { useEffect, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { supabase } from './lib/supabase'
+import { WEERGAVE, initialen, weergavenVan, type Ik, type Module, type Weergave } from './lib/data'
+import { ga, useRoute } from './lib/route'
 import Inloggen from './Inloggen'
 import Overzicht from './Overzicht'
+import Traject from './Traject'
 
 const omgeving = import.meta.env.VITE_OMGEVING ?? 'lokaal'
+const logo = `${import.meta.env.BASE_URL}vinea-logo.svg`
 
 export default function App() {
   const [sessie, setSessie] = useState<Session | null>(null)
@@ -21,20 +25,133 @@ export default function App() {
   }, [])
 
   return (
-    <main className="wrap">
-      <header className="kop">
-        <img className="logo" src={`${import.meta.env.BASE_URL}vinea-logo.svg`} alt="Vinea" />
-        {omgeving !== 'live' && <span className="omgeving">{omgeving}omgeving</span>}
-      </header>
-      {!supabase ? (
-        <p className="lead">De database is nog niet gekoppeld.</p>
-      ) : !klaar ? (
-        <p className="muted">Laden…</p>
-      ) : sessie ? (
-        <Overzicht sessie={sessie} />
-      ) : (
-        <Inloggen testomgeving={omgeving === 'test' || omgeving === 'lokaal'} />
+    <>
+      {omgeving !== 'live' && (
+        <div className="demo">{omgeving === 'test' ? 'Testomgeving' : 'Lokale omgeving'} · alleen testaccounts en verzonnen namen</div>
       )}
-    </main>
+      {!supabase ? (
+        <Kaal tekst="De database is nog niet gekoppeld." />
+      ) : !klaar ? (
+        <Kaal tekst="Laden…" />
+      ) : sessie ? (
+        <Omgeving sessie={sessie} />
+      ) : (
+        <>
+          <header className="top">
+            <img className="logo" src={logo} alt="Vinea" />
+          </header>
+          <main>
+            <Inloggen testomgeving={omgeving === 'test' || omgeving === 'lokaal'} />
+          </main>
+        </>
+      )}
+    </>
+  )
+}
+
+function Kaal({ tekst }: { tekst: string }) {
+  return (
+    <>
+      <header className="top">
+        <img className="logo" src={logo} alt="Vinea" />
+      </header>
+      <main>
+        <p className="muted">{tekst}</p>
+      </main>
+    </>
+  )
+}
+
+const BEWAAR = 'trajectomgeving.weergave'
+
+// Ingelogd: haalt naam, rollen en de trajectinhoud op en toont het scherm dat bij het adres hoort.
+function Omgeving({ sessie }: { sessie: Session }) {
+  const [ik, setIk] = useState<Ik | null>(null)
+  const [modules, setModules] = useState<Module[]>([])
+  const [fout, setFout] = useState('')
+  const [weergave, setWeergave] = useState<Weergave | null>(null)
+  const route = useRoute()
+  const id = sessie.user.id
+
+  useEffect(() => {
+    const db = supabase
+    if (!db) return
+    ;(async () => {
+      const [p, r, m] = await Promise.all([
+        db.from('profielen').select('naam').eq('id', id).single(),
+        db.from('rollen').select('rol').eq('profiel_id', id),
+        db.from('modules').select('id, code, naam, afsluiting, clusters(id, naam, volgorde)').eq('traject_id', 'kader').order('volgorde'),
+      ])
+      const err = p.error || r.error || m.error
+      if (err) return setFout('Gegevens ophalen lukte niet: ' + err.message)
+      const rollen = (r.data ?? []).map((x) => x.rol as string)
+      setIk({ id, naam: p.data.naam, rollen, opleider: rollen.includes('opleider') || rollen.includes('oio') })
+      setModules(((m.data ?? []) as Module[]).map((x) => ({ ...x, clusters: [...x.clusters].sort((a, b) => a.volgorde - b.volgorde) })))
+      const mogelijk = weergavenVan(rollen)
+      let bewaard: string | null = null
+      try {
+        bewaard = localStorage.getItem(BEWAAR)
+      } catch {
+        /* geen opslag beschikbaar: dan de eerste weergave */
+      }
+      setWeergave(mogelijk.find((w) => w === bewaard) ?? mogelijk[0] ?? null)
+    })()
+  }, [id])
+
+  function kies(w: Weergave) {
+    setWeergave(w)
+    try {
+      localStorage.setItem(BEWAAR, w)
+    } catch {
+      /* niet erg */
+    }
+    ga('/')
+  }
+
+  const mogelijk = ik ? weergavenVan(ik.rollen) : []
+
+  return (
+    <>
+      <header className="top">
+        <img className="logo" src={logo} alt="Vinea" />
+        {mogelijk.length > 1 && (
+          <div className="roles" role="group" aria-label="Kies je rol">
+            <span className="muted small lbl">Je rol</span>
+            {mogelijk.map((w) => (
+              <button key={w} className={w === weergave ? 'on' : ''} onClick={() => kies(w)}>
+                {WEERGAVE[w].naam}
+              </button>
+            ))}
+          </div>
+        )}
+        <div className="who">
+          {ik && (
+            <>
+              <span>{ik.naam}</span>
+              <span className="av">{initialen(ik.naam)}</span>
+            </>
+          )}
+          <button className="uit" onClick={() => supabase?.auth.signOut().then(() => ga('/'))}>
+            Uitloggen
+          </button>
+        </div>
+      </header>
+      {weergave && <div className="rights" dangerouslySetInnerHTML={{ __html: WEERGAVE[weergave].uitleg }} />}
+      <main>
+        {fout && <p className="melding">{fout}</p>}
+        {!ik ? (
+          !fout && <p className="muted">Laden…</p>
+        ) : !weergave ? (
+          <div className="card">
+            <h1 style={{ fontSize: 26, marginBottom: 6 }}>Hoi {ik.naam}</h1>
+            <p className="muted" style={{ margin: 0 }}>Je account heeft nog geen rol. Vraag een beheerder om je een rol te geven.</p>
+          </div>
+        ) : route.scherm === 'start' ? (
+          <Overzicht ik={ik} weergave={weergave} modules={modules} />
+        ) : (
+          <Traject route={route} ik={ik} weergave={weergave} modules={modules} />
+        )}
+      </main>
+    </>
   )
 }

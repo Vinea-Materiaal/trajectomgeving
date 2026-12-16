@@ -9,7 +9,7 @@ De hele demo v0.9 nabouwen als echte site, op het testproject met de testprofiel
   1. Kadertraject (test in de meivakantie 2027): dat heeft voorrang.
   2. Trainerstraject en CWO V (meiopleiding).
   3. HI-traject (HI-dag).
-- **Werkwijze:** bij een grotere wijziging eerst een voorstel, pas bouwen na akkoord van Tobias. Laat per scherm een schermafbeelding zien naast die van de demo.
+- **Werkwijze:** bij een grotere wijziging eerst een voorstel, pas bouwen na akkoord van Tobias. Tobias controleert na elke stap zelf op de testsite. Volgorde en besluiten: zie `docs/afspraken.md`, "Bouw van de site".
 
 ## Wat er al is
 | Onderdeel | Stand |
@@ -18,11 +18,11 @@ De hele demo v0.9 nabouwen als echte site, op het testproject met de testprofiel
 | Site | https://vinea-materiaal.github.io/trajectomgeving/ (GitHub Pages, gekoppeld aan het testproject) |
 | Database | Migraties in `supabase/migrations/`, op het testproject gezet. Datamodel en rechten voor het **kadertraject** (zie `docs/datamodel.md`) |
 | Tests | `supabase/tests/`, 56 pgTAP-tests, draaien in GitHub bij elke push (workflow "Controle") |
-| App | Inloggen (test: wachtwoord), overzicht, trajectscherm (weken, stand per cluster, afronden/go), weekscherm (focus, logboek, eindgesprek). **Opmaak is nog kaal en lijkt niet op de demo.** |
+| App | Stap 1 klaar: opmaak van de demo, kop met naam en rolwissel, uitleg per rol, adressen met `#/`, lijst met kaderleden. Trajectscherm en weekscherm werken, maar krijgen in stap 2 en 3 de indeling van de demo. |
 
 ## Nog te bouwen (uit demo v0.9)
 **Kadertraject:**
-- Opmaak en indeling van de demo, met de week in stappen (begin, tijdens, eind).
+- Indeling van de demo voor traject- en weekscherm, met de week in stappen (begin, tijdens, eind).
 - Tijdlijn en opmerkingen.
 - Tellers (KPI's) voor de opleider.
 - Go-aanvragen.

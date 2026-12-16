@@ -38,10 +38,10 @@ export default function Inloggen({ testomgeving }: { testomgeving: boolean }) {
   }
 
   return (
-    <section>
+    <section className="inlog">
       <h1>Inloggen</h1>
-      <p className="lead">De trajectomgeving van Vinea Zeilscholen: zie waar je staat, wie je coach is en waar je aan werkt.</p>
-      <form className="kaart formulier" onSubmit={testomgeving ? metWachtwoord : metLink}>
+      <p className="muted" style={{ margin: 0 }}>De trajectomgeving van Vinea Zeilscholen: zie waar je staat, wie je coach is en waar je aan werkt.</p>
+      <form className="card" onSubmit={testomgeving ? metWachtwoord : metLink}>
         <label>
           E-mailadres
           <input type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
@@ -58,10 +58,10 @@ export default function Inloggen({ testomgeving }: { testomgeving: boolean }) {
             />
           </label>
         )}
-        <button className="knop" disabled={bezig}>
+        <button className="btn" disabled={bezig}>
           {testomgeving ? 'Inloggen' : 'Stuur mij een inloglink'}
         </button>
-        {testomgeving && <p className="muted klein">Testomgeving: inloggen met wachtwoord. Straks krijgen gebruikers een inloglink per mail.</p>}
+        {testomgeving && <p className="muted small" style={{ margin: 0 }}>Testomgeving: inloggen met wachtwoord. Straks krijgen gebruikers een inloglink per mail.</p>}
         {melding && <p className={melding.soort === 'fout' ? 'fout' : 'ok'}>{melding.tekst}</p>}
       </form>
     </section>

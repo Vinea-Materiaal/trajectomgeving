@@ -1,23 +1,45 @@
 import { useCallback, useEffect, useState } from 'react'
 import { supabase } from './lib/supabase'
-import { INZET_VELDEN, STAND, datum, isOpen, type Ik, type Inzet, type Module, type Stand } from './lib/data'
+import { INZET_VELDEN, STAND, datum, isOpen, type Ik, type Inzet, type Module, type Stand, type Weergave } from './lib/data'
+import { ga, type Route } from './lib/route'
 import Week from './Week'
 
 type Mijlpaal = { id: string; module_id: string; soort: 'afgerond' | 'go'; op: string; ingetrokken_op: string | null; door_p: { naam: string } | null }
 
-type Props = {
-  deelname: { id: string; profiel_id: string; naam: string }
-  ik: Ik
-  modules: Module[]
-  terug?: () => void
+type Deelname = { id: string; profiel_id: string; naam: string }
+type Props = { route: Exclude<Route, { scherm: 'start' }>; ik: Ik; weergave: Weergave; modules: Module[] }
+
+// Haalt het traject op dat in het adres staat. Mag je het niet zien, dan geeft de database niets terug.
+export default function Traject({ route, ik, weergave, modules }: Props) {
+  const [deelname, setDeelname] = useState<Deelname | null | undefined>(undefined)
+  useEffect(() => {
+    supabase
+      ?.from('deelnames')
+      .select('id, profiel_id, profielen(naam)')
+      .eq('id', route.deelname)
+      .maybeSingle()
+      .then(({ data }) => {
+        const d = data as unknown as { id: string; profiel_id: string; profielen: { naam: string } | null } | null
+        setDeelname(d ? { id: d.id, profiel_id: d.profiel_id, naam: d.profielen?.naam ?? 'Onbekend' } : null)
+      })
+  }, [route.deelname])
+
+  if (deelname === undefined) return <p className="muted">Laden…</p>
+  if (deelname === null)
+    return (
+      <>
+        <button className="link" onClick={() => ga('/')}>‹ Terug</button>
+        <div className="card">Dit traject kun je (nu) niet inzien. Een coach of HI ziet een traject alleen zolang de week open is.</div>
+      </>
+    )
+  return <TrajectScherm key={deelname.id} deelname={deelname} ik={ik} weergave={weergave} modules={modules} week={route.scherm === 'week' ? route.inzet : null} />
 }
 
 // Het traject van één kaderlid: weken en stand per cluster.
-export default function Traject({ deelname, ik, modules, terug }: Props) {
+function TrajectScherm({ deelname, ik, weergave, modules, week }: { deelname: Deelname; ik: Ik; weergave: Weergave; modules: Module[]; week: string | null }) {
   const [stand, setStand] = useState<Map<string, Stand>>(new Map())
   const [mijlpalen, setMijlpalen] = useState<Mijlpaal[]>([])
   const [weken, setWeken] = useState<Inzet[]>([])
-  const [week, setWeek] = useState<string | null>(null)
   const [open, setOpen] = useState<Record<string, boolean>>({})
   const [fout, setFout] = useState('')
   const zelf = deelname.profiel_id === ik.id
@@ -71,21 +93,19 @@ export default function Traject({ deelname, ik, modules, terug }: Props) {
         zelfVan={zelf}
         ik={ik}
         modules={modules}
-        terug={() => {
-          setWeek(null)
-          laden()
-        }}
+        terug={() => ga('/traject/' + deelname.id)}
       />
     )
 
   return (
     <div>
-      {terug && (
-        <button className="link" onClick={terug}>
-          ‹ Alle trajecten
+      {weergave !== 'kaderlid' && (
+        <button className="link" onClick={() => ga('/')}>
+          ‹ {weergave === 'hi' ? 'Mijn kaderleden' : 'Alle kaderleden'}
         </button>
       )}
-      <h2>{zelf ? 'Mijn kadertraject' : deelname.naam}</h2>
+      <h2 className="titel">{zelf ? 'Mijn traject' : deelname.naam}</h2>
+      <div className="muted small">Traject van een kaderlid</div>
       {fout && <p className="fout">{fout}</p>}
 
       <h3>Weken</h3>
@@ -93,7 +113,7 @@ export default function Traject({ deelname, ik, modules, terug }: Props) {
       {weken.map((w) => {
         const o = isOpen(w.activiteiten)
         return (
-          <button className="kaart rij klikbaar" key={w.id} onClick={() => setWeek(w.id)}>
+          <button className="kaart rij klikbaar" key={w.id} onClick={() => ga('/traject/' + deelname.id + '/week/' + w.id)}>
             <span>
               <b>{w.activiteiten.naam}</b> · {w.locaties.naam}
               <span className="muted klein blok">
