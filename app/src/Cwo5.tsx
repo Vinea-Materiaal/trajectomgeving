@@ -193,6 +193,7 @@ export function LogboekScherm({ l, ik, laden, opMijlpaal }: { l: Logboek; ik: Ik
   const [opm, setOpm] = useState('')
   const [venster, setVenster] = useState<'intern' | 'extern' | 'verstuurd' | 'diploma' | null>(null)
   const [print, setPrint] = useState(false)
+  const [exportVenster, setExportVenster] = useState(false)
   const [weg, setWeg] = useState<Dagdeel | null>(null)
   const opleiders = useOpleiders()
   const [verantw, setVerantw] = useState(l.opleider_id ?? (op ? ik.id : ''))
@@ -231,7 +232,7 @@ export function LogboekScherm({ l, ik, laden, opMijlpaal }: { l: Logboek; ik: Ik
             <h3 style={{ marginBottom: 2 }}>Logboek doortrainen (CWO C)</h3>
             <div className="muted small">{l.opleider ? 'Verantwoordelijk opleider: ' + l.opleider.naam + ' · ' : ''}{status(l)}</div>
           </div>
-          <button className="btn sm ghost" onClick={() => setPrint(true)}>Logboek afdrukken</button>
+          <button className="btn sm ghost" onClick={() => setExportVenster(true)}>Logboek exporteren</button>
         </div>
         <Ubar l={l} />
         <div className="lock" style={{ marginTop: 12 }}>
@@ -402,6 +403,17 @@ export function LogboekScherm({ l, ik, laden, opMijlpaal }: { l: Logboek; ik: Ik
       )}
       {venster === 'extern' && <ExternVenster l={l} sluit={() => setVenster(null)} doe={doe} />}
       {weg && <Weghalen wat="Dagdeel" sluit={() => setWeg(null)} opOk={async () => { const d = weg; setWeg(null); await doe(() => supabase!.rpc('verwijder_dagdeel', { p_dagdeel: d.id }), 'Dagdeel verwijderd') }} />}
+      {exportVenster && (
+        <Venster titel="Logboek exporteren" ok="Afdrukken of opslaan als PDF" opOk={() => { setExportVenster(false); setPrint(true) }} sluit={() => setExportVenster(false)}>
+          <p style={{ marginTop: 0 }}>
+            Je maakt een export van het CWO C-logboek van {l.eigenaar?.naam ?? 'deze deelnemer'}, in de vorm van het CWO-formulier. Bovenaan staat dat het een export is
+            uit de digitale trajectomgeving en dat de dagdelen daarin digitaal zijn afgetekend.
+          </p>
+          <p className="muted small" style={{ margin: 0 }}>
+            De ruimte voor handtekeningen blijft staan. Kies in het afdrukvenster "Opslaan als PDF" als je een bestand wilt.
+          </p>
+        </Venster>
+      )}
       {print && createPortal(<Afdruk l={l} />, document.body)}
     </>
   )
@@ -517,6 +529,14 @@ function Afdruk({ l }: { l: Logboek }) {
   const naam = l.eigenaar?.naam ?? ''
   const e = l.extern.find((x) => x.uitkomst === 'boven_niveau')
   const opl = l.opleider?.naam ?? ''
+  const [nu] = useState(() => new Date().toLocaleDateString('nl-NL', { day: 'numeric', month: 'long', year: 'numeric' }))
+  const lang = (d: string) => new Date(d).toLocaleDateString('nl-NL', { day: 'numeric', month: 'long', year: 'numeric' })
+  const exportTekst =
+    'Export uit de digitale trajectomgeving van Vinea Zeilscholen, gemaakt op ' + nu + ' (kenmerk ' + l.id.slice(0, 8) + '). ' +
+    'De dagdelen zijn digitaal afgetekend door de trainer. ' +
+    (l.intern_akkoord_op
+      ? 'De 36 uur intern zijn geverifieerd door de verantwoordelijk opleider' + (l.akk ? ' (' + l.akk.naam + ')' : '') + ' op ' + lang(l.intern_akkoord_op) + '.'
+      : 'De 36 uur intern zijn nog niet geverifieerd door een verantwoordelijk opleider.')
   const voet = (
     <table>
       <tbody>
@@ -527,8 +547,9 @@ function Afdruk({ l }: { l: Logboek }) {
   )
   return (
     <div id="printarea">
+      <p className="export">{exportTekst}</p>
       <h1>Logboek doortrainen niveau V</h1>
-      <p>Vooraf ingevuld vanuit de trajectomgeving van Vinea Zeilscholen. Handtekeningen en persoonsgegevens met de hand invullen.</p>
+      <p>Persoonsgegevens en handtekeningen met de hand invullen.</p>
       <h2>36 uur doortrainen na behalen CWO-IV</h2>
       <table>
         <tbody>
@@ -556,7 +577,8 @@ function Afdruk({ l }: { l: Logboek }) {
         </tbody>
       </table>
       {voet}
-      <h2 className="pb">Laatste 12 uur externe training</h2>
+      <p className="export pb">{exportTekst}</p>
+      <h2>Laatste 12 uur externe training</h2>
       <table>
         <tbody>
           <tr><th>Uur</th><th>Datum dagdeel</th><th>Leervraag / leerdoelen: wat is er geleerd?</th><th>Naam trainer en pasnummer</th><th>Handtekening trainer</th></tr>
