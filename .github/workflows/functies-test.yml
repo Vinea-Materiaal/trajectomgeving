@@ -24,4 +24,4 @@ jobs:
         with:
           version: 3.6.0  # vaste versie: "latest" faalt soms door de limiet van GitHub
       - name: Functie "uitnodigen" uitrollen
-        run: supabase functions deploy uitnodigen --project-ref "$PROJECT_REF" --no-verify-jwt
+        run: supabase functions deploy uitnodigen --project-ref "$PROJECT_REF" --no-verify-jwt --yes
