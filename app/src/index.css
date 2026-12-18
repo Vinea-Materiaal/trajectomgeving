@@ -176,3 +176,5 @@ details summary{cursor:pointer;padding:4px 0}
 .wat ul{margin:4px 0 0;padding-left:18px}.wat li{margin:2px 0}
 .wat .x{border:0;background:none;font-size:22px;line-height:1;color:var(--muted)}
 @media(max-width:600px){.watnaam>span:first-child{display:none}.wat{position:fixed;left:4vw;right:4vw;top:64px;width:auto}}
+.chips .cnt{display:inline-block;min-width:20px;margin-left:7px;padding:0 6px;border-radius:20px;background:var(--bg);color:var(--muted);font-size:12px;font-weight:600;text-align:center}
+.chips .cnt.aan{background:var(--wbg);color:var(--w)}
