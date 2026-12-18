@@ -207,11 +207,11 @@ select pg_temp.als('00000000-0000-0000-0000-000000000005');
 select is((select count(*) from public.deelnames)::int, 6, 'Opleider ziet alle trajecten');
 select lives_ok($$ select public.sluit_module_af(pg_temp.d('sanne'), pg_temp.m('kader', 'C'), 'Go voor PvB 4.4.') $$, 'Opleider geeft de go op C');
 select is((select status::text from public.go_aanvragen where deelname_id = pg_temp.d('sanne')), 'afgehandeld', 'De go handelt de go-aanvraag af');
-select ok((select status = 'afgerond' and procent = 100 from public.module_status(pg_temp.d('sanne')) where code = 'C'),
-          'Met een go staat de module op 100%');
+select ok((select status = 'pvb_open' and procent = 100 from public.module_status(pg_temp.d('sanne')) where code = 'C'),
+          'Met een go staat de module op 100%, met de PvB nog open');
 select lives_ok($$ select public.sluit_module_af(pg_temp.d('daan'), pg_temp.m('kader', 'D'), 'Direct.') $$,
                 'Een opleider kan de go ook direct geven, zonder aanvraag');
-select ok((select bool_or(tekst like 'Module D afgerond met go%') from public.tijdlijn(pg_temp.d('daan'))), 'Op de tijdlijn: afgerond met go');
+select ok((select bool_or(tekst like 'Go op module D: PvB KS4 kan worden afgenomen%') from public.tijdlijn(pg_temp.d('daan'))), 'Op de tijdlijn: go op D voor PvB KS4');
 select throws_ok($$ select public.teken_b4_stap(pg_temp.d('sanne'), 1) $$, 'P0001', null, 'Geen stap in module E zonder vrijgave');
 select lives_ok($$ select public.geef_b4_vrij(pg_temp.d('sanne')) $$, 'Opleider geeft module E vrij');
 select throws_ok($$ select public.teken_b4_stap(pg_temp.d('sanne'), 2) $$, 'P0001', null, 'De stappen gaan in vaste volgorde');
@@ -227,7 +227,8 @@ select ok((select bool_or(auteur = 'Joris Bakker' and persoon = 'Daan Smit') fro
 select ok((select bool_and(soort in ('gesprek', 'opmerking')) from public.tijdlijn(pg_temp.d('sanne'), 'registratie')), 'De tijdlijn filtert op soort');
 select ok(not exists (select 1 from public.module_status()
                       where (status = 'afgerond' and (procent <> 100 or acties && array['afronden', 'go_geven', 'akkoord', 'go_aanvragen']))
-                         or (status <> 'afgerond' and 'intrekken' = any(acties))),
+                         or (status = 'pvb_open' and (procent <> 100 or acties && array['afronden', 'go_geven', 'go_aanvragen']))
+                         or (status not in ('afgerond', 'pvb_open') and acties && array['intrekken', 'uitslag', 'uitslag_terug'])),
           'Overal komen status, percentage en knoppen met elkaar overeen');
 
 -- ---------------------------------------------------------------------

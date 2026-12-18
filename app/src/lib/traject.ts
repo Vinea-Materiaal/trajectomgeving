@@ -17,7 +17,7 @@ export type ModuleStatus = {
   deelname_id: string
   module_id: string
   code: string
-  status: 'afgerond' | 'bezig' | 'niet_gestart' | 'niet_vrijgegeven'
+  status: 'afgerond' | 'pvb_open' | 'bezig' | 'niet_gestart' | 'niet_vrijgegeven'
   beheerst: number
   bezig: number
   totaal: number
@@ -30,9 +30,12 @@ export type ModuleStatus = {
   acties: string[]
 }
 
-// Balk uit de modulestatus: een afgeronde module is altijd vol
+// Balk uit de modulestatus: een afgeronde module (of een go met de PvB open) is altijd vol
 export const balkVan = (s: ModuleStatus | undefined) =>
-  !s ? { d: 0, b: 0, n: 0 } : s.status === 'afgerond' ? { d: s.totaal, b: 0, n: s.totaal } : { d: s.beheerst, b: s.bezig, n: s.totaal }
+  !s ? { d: 0, b: 0, n: 0 } : s.status === 'afgerond' || s.status === 'pvb_open' ? { d: s.totaal || 1, b: 0, n: s.totaal || 1 } : { d: s.beheerst, b: s.bezig, n: s.totaal }
+
+// Voortgang van een heel traject in procenten (gemiddelde van de modules)
+export const trajectProcent = (s: ModuleStatus[]) => (s.length ? Math.round(s.reduce((n, x) => n + x.procent, 0) / s.length) : 0)
 
 export type Regel = {
   op: string

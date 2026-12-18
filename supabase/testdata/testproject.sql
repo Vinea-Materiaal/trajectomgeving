@@ -10,7 +10,7 @@
 --   tobias.verspeek+hi2@gmail.com          → Emma Visser (HI, met HI-traject)
 --   tobias.verspeek+opleider@gmail.com     → Laurens Mol (opleider)
 --   tobias.verspeek+beheerder@gmail.com    → Merel Kok (beheerder)
---   tobias.verspeek+tio@gmail.com          → Bram Koster (TiO)          (mag nog ontbreken)
+--   tobias.verspeek+tio@gmail.com          → Bram Koster (TiO én kaderlid) (mag nog ontbreken)
 --   tobias.verspeek+trainer@gmail.com      → Sem Verbeek (trainer I4)   (mag nog ontbreken)
 --   tobias.verspeek+cwo@gmail.com          → Fenna Vos (CWO C, geen TiO) (mag nog ontbreken)
 -- Plak dit script daarna in de SQL Editor van het testproject en klik op Run.
@@ -22,7 +22,7 @@ do $$
 declare
   v_ontbreekt text;
   k1 uuid; k2 uuid; h1 uuid; h2 uuid; op uuid; bh uuid; t1 uuid; t2 uuid; c1 uuid;
-  d1 uuid; d2 uuid; d_t1 uuid; lb uuid; v_extra int := 0;
+  d1 uuid; d2 uuid; d_t1 uuid; d_k1 uuid; lb uuid; v_extra int := 0;
   hj uuid; he uuid; sc uuid; r1 uuid;
 begin
   -- 1. Bestaan de accounts? (dit faalt ook in een project zonder deze testaccounts)
@@ -54,7 +54,7 @@ begin
   delete from public.rollen where profiel_id in (k1, k2, h1, h2, op, bh, t1, t2, c1);
   insert into public.rollen
   select x.id, x.rol::public.rol from (values (k1, 'kaderlid'), (k2, 'kaderlid'), (h1, 'hi'), (h2, 'hi'), (op, 'opleider'),
-                                              (bh, 'beheerder'), (t1, 'tio'), (t2, 'trainer')) x(id, rol)
+                                              (bh, 'beheerder'), (t1, 'tio'), (t1, 'kaderlid'), (t2, 'trainer')) x(id, rol)
   where x.id is not null;
   -- Fenna volgt alleen CWO C en heeft geen functie nodig
 
@@ -79,14 +79,15 @@ begin
   select id into d1 from public.deelnames where profiel_id = k1 and traject_id = 'kader';
   select id into d2 from public.deelnames where profiel_id = k2 and traject_id = 'kader';
   select id into d_t1 from public.deelnames where profiel_id = t1 and traject_id = 'trainer';
+  select id into d_k1 from public.deelnames where profiel_id = t1 and traject_id = 'kader';
 
   -- 4. Opruimen wat er al stond
-  delete from public.registraties where deelname_id in (d1, d2, d_t1) and reactie_op is null;
-  delete from public.registraties where deelname_id in (d1, d2, d_t1);
-  delete from public.voortgang    where deelname_id in (d1, d2, d_t1);
-  delete from public.clusterstand where deelname_id in (d1, d2, d_t1);
-  delete from public.mijlpalen    where deelname_id in (d1, d2, d_t1);
-  delete from public.go_aanvragen where deelname_id in (d1, d2, d_t1);
+  delete from public.registraties where deelname_id in (d1, d2, d_t1, d_k1) and reactie_op is null;
+  delete from public.registraties where deelname_id in (d1, d2, d_t1, d_k1);
+  delete from public.voortgang    where deelname_id in (d1, d2, d_t1, d_k1);
+  delete from public.clusterstand where deelname_id in (d1, d2, d_t1, d_k1);
+  delete from public.mijlpalen    where deelname_id in (d1, d2, d_t1, d_k1);
+  delete from public.go_aanvragen where deelname_id in (d1, d2, d_t1, d_k1);
   delete from public.b4_traject   where deelname_id in (d1, d2);
   delete from public.cwo5_logboeken where profiel_id in (t1, c1);
 
@@ -131,6 +132,13 @@ begin
   insert into public.voortgang (deelname_id, cluster_id, van, naar, bevestigd, toelichting, datum, door)
   select d2, c.id, null, 'beheerst', true, 'Gesprekken met de instructeurs zelfstandig gevoerd.', current_date - 1, h2
   from public.clusters c join public.modules m on m.id = c.module_id where m.traject_id = 'kader' and m.code = 'C';
+  -- Eerder al een go op C, maar PvB 4.4 niet gehaald; nu vraagt Daan opnieuw een go-gesprek aan
+  insert into public.mijlpalen (deelname_id, module_id, soort, toelichting, door, op,
+                                uitslag, uitslag_toelichting, uitslag_door, uitslag_op, ingetrokken_door, ingetrokken_op)
+  select d2, id, 'go', null, op, now() - interval '20 days',
+         'gezakt', 'In het POP-gesprek bleef Daan te veel zelf aan het woord; de instructeur kwam niet tot eigen leerpunten.',
+         op, now() - interval '16 days', op, now() - interval '16 days'
+  from public.modules where traject_id = 'kader' and code = 'C';
   insert into public.go_aanvragen (deelname_id, module_id)
   select d2, id from public.modules where traject_id = 'kader' and code = 'C';
   insert into public.b4_traject (deelname_id, vrijgegeven_door, vrijgegeven_op) values (d2, op, now() - interval '30 days');
@@ -188,6 +196,28 @@ begin
     from (values ('A', 2, 'beheerst', 'Theorie goed vertaald naar de praktijk.'), ('B', 1, 'mee_bezig', null)) v(code, nr, stand, tl)
     join public.modules m on m.traject_id = 'trainer' and m.code = v.code
     join public.clusters c on c.module_id = m.id and c.volgorde = v.nr;
+    -- Bram is ook kaderlid: A afgerond, D helemaal beheerst met de go gegeven (PvB KS4 open), B mee bezig
+    insert into public.mijlpalen (deelname_id, module_id, soort, toelichting, door, op)
+    select d_k1, id, 'afgerond', 'Organisatiefase ZC in de zomer goed gedraaid.', h1, now() - interval '120 days'
+    from public.modules where traject_id = 'kader' and code = 'A';
+    insert into public.clusterstand (deelname_id, cluster_id, stand, gewijzigd_door, bevestigd_door, bevestigd_op, bevestigd_toelichting)
+    select d_k1, c.id, 'beheerst', h2, h2, now() - interval '10 days', 'Kampweek zelfstandig geleid.'
+    from public.clusters c join public.modules m on m.id = c.module_id where m.traject_id = 'kader' and m.code = 'D';
+    insert into public.voortgang (deelname_id, cluster_id, van, naar, bevestigd, toelichting, datum, door)
+    select d_k1, c.id, null, 'beheerst', true, 'Kampweek zelfstandig geleid.', current_date - 10, h2
+    from public.clusters c join public.modules m on m.id = c.module_id where m.traject_id = 'kader' and m.code = 'D';
+    insert into public.mijlpalen (deelname_id, module_id, soort, toelichting, door, op)
+    select d_k1, id, 'go', 'Klaar voor PvB KS4.', op, now() - interval '6 days'
+    from public.modules where traject_id = 'kader' and code = 'D';
+    insert into public.clusterstand (deelname_id, cluster_id, stand, gewijzigd_door)
+    select d_k1, c.id, 'mee_bezig', t1 from public.clusters c join public.modules m on m.id = c.module_id
+    where m.traject_id = 'kader' and m.code = 'B' and c.volgorde = 1;
+    insert into public.voortgang (deelname_id, cluster_id, van, naar, bevestigd, datum, door)
+    select d_k1, c.id, null, 'mee_bezig', false, current_date - 2, t1 from public.clusters c join public.modules m on m.id = c.module_id
+    where m.traject_id = 'kader' and m.code = 'B' and c.volgorde = 1;
+    insert into public.registraties (deelname_id, soort, label, datum, tekst, auteur_id) values
+      (d_k1, 'gesprek', 'begin', current_date - 2, 'Startgesprek: deze week de kampstaf aansturen bij de avondactiviteit.', h1);
+
     insert into public.registraties (deelname_id, soort, label, datum, tekst, auteur_id) values
       (d_t1, 'gesprek', 'overig', current_date - 8, 'Na de training: de opbouw was goed, de nabespreking mag korter.', coalesce(t2, op));
 

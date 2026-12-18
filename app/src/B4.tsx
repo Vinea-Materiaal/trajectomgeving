@@ -3,23 +3,26 @@ import { supabase } from './lib/supabase'
 import { B4_STAPPEN, B4_UITLEG, dag, melding, type Module } from './lib/data'
 import type { ModuleStatus, TrajectData } from './lib/traject'
 import { Venster, toast } from './onderdelen'
+import { PvbStatus } from './Pvb'
 
 // Korte stand van module E (Beoordelaar 4)
-export function b4Tekst(data: TrajectData, afgerond: boolean): string {
+export function b4Tekst(data: TrajectData, s: ModuleStatus | undefined): string {
   const b = data.b4
-  if (afgerond) return 'afgerond'
+  if (s?.status === 'afgerond') return s.mijlpaal_soort === 'go' ? 'PvB 4.7 geslaagd' : 'afgerond'
+  if (s?.status === 'pvb_open') return 'Go PvB 4.7 open'
   if (!b) return 'nog niet vrijgegeven'
   const n = b.stappen.length
-  return n < 4 ? 'stap ' + (n + 1) + ' van 4' : 'klaar voor afronding'
+  return n < 4 ? 'stap ' + (n + 1) + ' van 4' : 'klaar voor de go'
 }
 
-// Module E: een opleider geeft hem vrij, daarna vier stappen in vaste volgorde en de afronding.
+// Module E: een opleider geeft hem vrij, daarna vier stappen in vaste volgorde, de go voor PvB 4.7 en de uitslag.
 // Alles is terug te draaien door een opleider. Welke knoppen je ziet, komt uit de modulestatus.
 export default function B4(p: { data: TrajectData; status: ModuleStatus | undefined; modules: Module[]; opnieuw: () => Promise<void> }) {
   const { data } = p
   const b = data.b4
   const a = p.status?.acties ?? []
-  const klaar = p.status?.status === 'afgerond'
+  const klaar = p.status?.status === 'afgerond' || p.status?.status === 'pvb_open'
+  const module = p.modules.find((m) => m.afsluiting === 'stappen')
   const [venster, setVenster] = useState<'vrij' | 'af' | null>(null)
   const [tekst, setTekst] = useState('')
   const [bezig, setBezig] = useState(false)
@@ -98,13 +101,21 @@ export default function B4(p: { data: TrajectData; status: ModuleStatus | undefi
         <div className="stp cur">
           <span className="sn">★</span>
           <div style={{ flex: 1 }}>
-            <b>Afronden</b>
-            <div className="muted small">Portfolio voldoende beoordeeld én positief advies van de eindverantwoordelijke beoordelaar. Daarna PvB 4.7 aanvragen bij het CWO (bij KS Beoordelaar 4 niet).</div>
+            <b>Go voor PvB 4.7</b>
+            <div className="muted small">Portfolio voldoende beoordeeld én positief advies van de eindverantwoordelijke beoordelaar. Een opleider geeft de go; daarna PvB 4.7 aanvragen bij het CWO (bij KS Beoordelaar 4 niet) en zet een opleider de uitslag.</div>
           </div>
-          {a.includes('b4_afronden') ? <button className="btn sm" onClick={() => setVenster('af')}>Afronden</button> : <span className="pill p-go">bij de opleiders</span>}
+          {a.includes('b4_afronden') ? <button className="btn sm" onClick={() => setVenster('af')}>Go geven</button> : <span className="pill p-go">bij de opleiders</span>}
         </div>
       )}
-      {klaar && (
+      {klaar && module && p.status!.mijlpaal_soort === 'go' && (
+        <div className={'stp ' + (p.status!.status === 'afgerond' ? 'done' : 'cur')}>
+          <span className="sn">★</span>
+          <div style={{ flex: 1, display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
+            <PvbStatus m={module} s={p.status!} naam={data.deelname.naam} opnieuw={p.opnieuw} />
+          </div>
+        </div>
+      )}
+      {klaar && p.status!.mijlpaal_soort !== 'go' && (
         <div className="stp done">
           <span className="sn">★</span>
           <div><b>Module E afgerond</b><div className="muted small">{dag(p.status!.afgerond_op!)}{p.status!.afgerond_door ? ' · ' + p.status!.afgerond_door : ''}</div></div>
@@ -112,14 +123,14 @@ export default function B4(p: { data: TrajectData; status: ModuleStatus | undefi
       )}
       {venster && (
         <Venster
-          titel={venster === 'vrij' ? 'Module E vrijgeven' : 'Module E afronden'}
-          ok={venster === 'vrij' ? 'Vrijgeven' : 'Afronden'}
+          titel={venster === 'vrij' ? 'Module E vrijgeven' : 'Go geven voor PvB 4.7'}
+          ok={venster === 'vrij' ? 'Vrijgeven' : 'Go geven'}
           bezig={bezig}
           sluit={() => setVenster(null)}
           opOk={() =>
             venster === 'vrij'
               ? doe(() => supabase!.rpc('geef_b4_vrij', { p_deelname: id }), 'Module E vrijgegeven')
-              : doe(() => supabase!.rpc('rond_b4_af', { p_deelname: id, p_toelichting: tekst.trim() || null }), 'Module E afgerond')
+              : doe(() => supabase!.rpc('rond_b4_af', { p_deelname: id, p_toelichting: tekst.trim() || null }), 'Go gegeven: Go PvB 4.7 open')
           }
         >
           {venster === 'vrij' ? (
@@ -129,7 +140,7 @@ export default function B4(p: { data: TrajectData; status: ModuleStatus | undefi
             </p>
           ) : (
             <>
-              <p style={{ marginTop: 0 }}>Alle vier stappen zijn afgetekend. Daarna kan PvB 4.7 worden aangevraagd bij het CWO (bij KS Beoordelaar 4 niet).</p>
+              <p style={{ marginTop: 0 }}>Alle vier stappen zijn afgetekend. Met de go kan PvB 4.7 worden aangevraagd bij het CWO (bij KS Beoordelaar 4 niet). Daarna zet een opleider de uitslag.</p>
               <div className="fld"><span>Toelichting</span><textarea rows={2} value={tekst} onChange={(e) => setTekst(e.target.value)} /></div>
             </>
           )}

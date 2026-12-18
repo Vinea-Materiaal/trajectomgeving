@@ -1,15 +1,16 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { supabase } from './lib/supabase'
-import { MODULE_VELDEN, UITLEG, initialen, isStaf, maakIk, sorteerModules, type Ik, type Module } from './lib/data'
-import { ga, useRoute } from './lib/route'
+import { MODULE_VELDEN, WAT_KAN_IK, functies, heeftEigenTraject, initialen, isStaf, maakIk, sorteerModules, type Ik, type Module } from './lib/data'
+import { ga, onthoud, useRoute, type Route } from './lib/route'
 import Inloggen from './Inloggen'
-import Overzicht from './Overzicht'
+import Deelnemers from './Deelnemers'
 import Traject from './Traject'
 import Activiteiten from './Activiteiten'
-import Begeleiding from './Begeleiding'
+import Terugblik from './Terugblik'
 import { Cwo5Pagina } from './Cwo5'
-import { HiOverzicht, HiTraject } from './Hi'
+import { HiTraject } from './Hi'
+import { MijnTrajectPagina } from './Trajectkeuze'
 import { Toast } from './onderdelen'
 
 const omgeving = import.meta.env.VITE_OMGEVING ?? 'lokaal'
@@ -68,7 +69,8 @@ function Kaal({ tekst }: { tekst: string }) {
 }
 
 // Ingelogd: haalt naam, functies en de trajectinhoud op en toont het scherm dat bij het adres hoort.
-// Iemand met meer functies ziet alles wat bij die functies hoort, zonder te wisselen.
+// Het menu is ingedeeld naar wat je komt doen: je eigen traject, de mensen die je begeleidt,
+// terugkijken (opleiders) en beheer. Rechten tellen op; er is geen wisselknop.
 function Omgeving({ sessie }: { sessie: Session }) {
   const [ik, setIk] = useState<Ik | null>(null)
   const [modules, setModules] = useState<Module[]>([])
@@ -92,68 +94,126 @@ function Omgeving({ sessie }: { sessie: Session }) {
     })()
   }, [id])
 
+  // Start: begeleiders naar Deelnemers, anderen naar Mijn traject, een beheerder naar Beheer
+  useEffect(() => {
+    if (!ik || route.scherm !== 'start') return
+    window.location.replace(isStaf(ik) ? '#/deelnemers' : heeftEigenTraject(ik) ? '#/mijn' : '#/beheer')
+  }, [ik, route.scherm])
+
   const kModules = modules.filter((x) => x.traject_id === 'kader')
   const tModules = modules.filter((x) => x.traject_id === 'trainer')
   const hModules = modules.filter((x) => x.traject_id === 'hi')
-  const uitleg = ik ? UITLEG.filter(([k]) => (k === 'opleider' ? ik.opleider : ik.rollen.includes(k))).map(([, t]) => t) : []
+  const menu = ik ? menuVan(ik) : []
+  const op = (r: Route) => {
+    if (r.scherm === 'mijn' || r.scherm === 'start') return 'mijn'
+    if (r.scherm === 'deelnemers') return 'deelnemers'
+    if (r.scherm === 'terugblik') return 'terugblik'
+    if (r.scherm === 'beheer') return 'beheer'
+    return ik && isStaf(ik) ? 'deelnemers' : 'mijn'
+  }
 
   return (
     <>
       <header className="top">
         <img className="logo" src={logo} alt="Vinea" />
-        {ik && (
+        {ik && menu.length > 0 && (
           <nav className="roles" aria-label="Menu">
-            {(isStaf(ik) || ik.rollen.includes('kaderlid') || ik.rollen.includes('tio')) && (
-              <button className={route.scherm === 'start' || route.scherm === 'traject' ? 'on' : ''} onClick={() => ga('/')}>
-                {isStaf(ik) ? 'Overzicht' : 'Mijn traject'}
-              </button>
-            )}
-            {(ik.hi || ik.opleider) && (
-              <button className={route.scherm === 'his' || route.scherm === 'hi' ? 'on' : ''} onClick={() => ga('/his')}>HI's</button>
-            )}
-            <button className={route.scherm === 'cwo5' ? 'on' : ''} onClick={() => ga('/cwo5')}>CWO C-logboek</button>
-            {ik.opleider && (
-              <>
-                <button className={route.scherm === 'begeleiding' ? 'on' : ''} onClick={() => ga('/begeleiding')}>Begeleiding</button>
-                <button className={route.scherm === 'activiteiten' ? 'on' : ''} onClick={() => ga('/activiteiten')}>Activiteiten</button>
-              </>
-            )}
+            {menu.map(([k, naam, pad]) => (
+              <button key={k} className={op(route) === k ? 'on' : ''} onClick={() => ga(pad)}>{naam}</button>
+            ))}
           </nav>
         )}
         <div className="who">
-          {ik && (
-            <>
-              <span>{ik.naam}</span>
-              <span className="av">{initialen(ik.naam)}</span>
-            </>
-          )}
+          {ik && <WatKanIk ik={ik} />}
           <button className="uit" onClick={() => supabase?.auth.signOut().then(() => ga('/'))}>
             Uitloggen
           </button>
         </div>
       </header>
-      {uitleg.length > 0 && <div className="rights" dangerouslySetInnerHTML={{ __html: uitleg.join(' ') }} />}
       <main>
         {fout && <p className="melding">{fout}</p>}
         {!ik ? (
           !fout && <p className="muted">Laden…</p>
+        ) : route.scherm === 'mijn' ? (
+          <MijnTrajectPagina ik={ik} traject={route.traject} tab={route.tab} kModules={kModules} tModules={tModules} hModules={hModules} />
+        ) : route.scherm === 'deelnemers' ? (
+          isStaf(ik) ? <Deelnemers ik={ik} kModules={kModules} tModules={tModules} hModules={hModules} groep={route.groep} filter={route.filter} />
+            : <div className="card">Deelnemers zie je als HI, trainer of opleider.</div>
         ) : route.scherm === 'cwo5' ? (
-          <Cwo5Pagina ik={ik} logboekId={route.logboek} />
-        ) : route.scherm === 'activiteiten' ? (
-          ik.opleider ? <Activiteiten /> : <div className="card">De activiteiten beheren de opleiders.</div>
-        ) : route.scherm === 'begeleiding' ? (
-          ik.opleider ? <Begeleiding /> : <div className="card">Dit overzicht is alleen voor opleiders.</div>
-        ) : route.scherm === 'his' ? (
-          ik.hi || ik.opleider ? <HiOverzicht ik={ik} modules={hModules} /> : <div className="card">Dit overzicht is voor HI's en opleiders.</div>
+          route.logboek ? <Cwo5Pagina ik={ik} logboekId={route.logboek} /> : (window.location.replace('#/mijn/cwo'), null)
+        ) : route.scherm === 'beheer' ? (
+          ik.opleider ? <Activiteiten /> : <div className="card">Activiteiten zetten de opleiders klaar. Functies en de inhoud van de trajecten beheer je voorlopig in Supabase.</div>
+        ) : route.scherm === 'terugblik' ? (
+          ik.opleider ? <Terugblik /> : <div className="card">De terugblik is alleen voor opleiders.</div>
         ) : route.scherm === 'hi' ? (
           <HiTraject ik={ik} deelnameId={route.deelname} modules={hModules} />
         ) : route.scherm === 'traject' ? (
-          <Traject route={route} ik={ik} kModules={kModules} tModules={tModules} />
+          <Traject deelname={route.deelname} tab={route.tab} ik={ik} kModules={kModules} tModules={tModules} />
         ) : (
-          <Overzicht ik={ik} kModules={kModules} tModules={tModules} filter={route.filter} />
+          <p className="muted">Laden…</p>
         )}
       </main>
       <Toast />
     </>
+  )
+}
+
+// Menu: [sleutel, naam, adres]
+function menuVan(ik: Ik): [string, string, string][] {
+  return [
+    ...(heeftEigenTraject(ik) ? [['mijn', 'Mijn traject', '/mijn'] as [string, string, string]] : []),
+    ...(isStaf(ik) ? [['deelnemers', 'Deelnemers', '/deelnemers'] as [string, string, string]] : []),
+    ...(ik.opleider ? [['terugblik', 'Terugblik', '/terugblik'] as [string, string, string]] : []),
+    ...(ik.opleider || ik.beheerder ? [['beheer', '⚙ Beheer', '/beheer'] as [string, string, string]] : []),
+  ]
+}
+
+// Naam en functies rechtsboven, met een ⓘ: "Wat kan ik?" (de eerste keer gaat het vanzelf open)
+function WatKanIk({ ik }: { ik: Ik }) {
+  const [open, setOpen] = useState(() => !onthoud('watkanik.' + ik.id))
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    onthoud('watkanik.' + ik.id, '1')
+  }, [ik.id])
+  useEffect(() => {
+    if (!open) return
+    const klik = (e: MouseEvent) => ref.current && !ref.current.contains(e.target as Node) && setOpen(false)
+    const toets = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false)
+    document.addEventListener('mousedown', klik)
+    document.addEventListener('keydown', toets)
+    return () => {
+      document.removeEventListener('mousedown', klik)
+      document.removeEventListener('keydown', toets)
+    }
+  }, [open])
+  const f = functies(ik)
+  const lijst = WAT_KAN_IK.filter(([k]) => (k === 'opleider' ? ik.opleider : ik.rollen.includes(k)))
+  return (
+    <div className="watwrap" ref={ref}>
+      <button className="watknop" aria-expanded={open} aria-haspopup="dialog" onClick={() => setOpen((x) => !x)}>
+        <span className="av">{initialen(ik.naam)}</span>
+        <span className="watnaam">
+          <span>{ik.naam}</span>
+          <span className="muted small">{f.length ? f.join(' · ') : 'geen functie'} <span className="info" aria-hidden="true">i</span></span>
+        </span>
+      </button>
+      {open && (
+        <div className="wat" role="dialog" aria-label="Wat kan ik?">
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <h3 style={{ margin: 0 }}>Wat kan ik?</h3>
+            <button className="x" onClick={() => setOpen(false)} aria-label="Sluiten">×</button>
+          </div>
+          {f.length > 1 && <p className="muted small" style={{ margin: '4px 0 0' }}>Je hebt meer functies; je rechten tellen op.</p>}
+          {lijst.map(([k, naam, regels]) => (
+            <div key={k} style={{ marginTop: 10 }}>
+              <b>{naam === 'Opleider' && !ik.rollen.includes('opleider') ? 'OiO (zelfde rechten als opleider)' : naam}</b>
+              <ul>{regels.map((r, i) => <li key={i}>{r}</li>)}</ul>
+            </div>
+          ))}
+          {!lijst.length && <p className="muted small">Je hebt nog geen functie. Een opleider zet die voor je klaar.</p>}
+          <p className="muted small" style={{ margin: '8px 0 0' }}>Kun je ergens iets niet? Bij de knop staat kort waarom.</p>
+        </div>
+      )}
+    </div>
   )
 }

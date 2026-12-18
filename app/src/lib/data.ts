@@ -2,7 +2,7 @@
 // de app gebruikt deze hulpjes alleen om knoppen te tonen of te verbergen.
 
 export type Stand = 'nog_niet' | 'mee_bezig' | 'beheerst'
-export type Afsluiting = 'coach' | 'go' | 'stappen' | 'akkoord'
+export type Afsluiting = 'coach' | 'go' | 'stappen' | 'akkoord' | 'geen'
 
 export type Cluster = { id: string; naam: string; volgorde: number; indicatoren: { tekst: string; volgorde: number }[] }
 export type Module = { id: string; traject_id: string; code: string; naam: string; doel: string | null; pvb: string | null; afsluiting: Afsluiting; clusters: Cluster[] }
@@ -29,19 +29,57 @@ export function maakIk(id: string, naam: string, rollen: string[]): Ik {
 // er is geen wisselknop. De database bepaalt wat je echt ziet en mag.
 export const isStaf = (ik: Ik) => ik.opleider || ik.hi || ik.trainer
 
+// Wie zelf een traject kan volgen, krijgt "Mijn traject" in het menu (CWO C kan iedereen beginnen)
+export const heeftEigenTraject = (ik: Ik) =>
+  ik.rollen.includes('kaderlid') || ik.rollen.includes('tio') || ik.hi || ik.trainer || !(ik.opleider || ik.beheerder)
+
 // Mag ik als begeleider iets doen in dit traject? (Alleen om knoppen te tonen; de database controleert.)
 export const begeleidt = (ik: Ik, traject: string, eigenaar: string) =>
   eigenaar !== ik.id && (ik.opleider || (traject === 'kader' && ik.hi) || (traject === 'trainer' && ik.trainer))
 
-// Korte uitleg per functie, bovenaan de site
-export const UITLEG: [string, string][] = [
-  ['opleider', '<b>Opleider:</b> ziet alle trajecten en het begeleidingsoverzicht, geeft de go op C en D, geeft module E vrij en zet de activiteiten klaar.'],
-  ['hi', '<b>HI:</b> ziet alle kaderleden, legt gesprekken en voortgang vast, bevestigt en rondt A en B af. Wie wie begeleidt, spreken de opleiders vooraf met je af.'],
-  ['trainer', '<b>Trainer:</b> ziet alle TiO\'s en alle CWO C-logboeken, legt voortgang vast en tekent de dagdelen af die je zelf gaf.'],
-  ['kaderlid', '<b>Kaderlid:</b> jij bent eigenaar van je traject. Je zet zelf je stand per cluster en legt gesprekken vast; een HI of opleider bevestigt.'],
-  ['tio', '<b>TiO:</b> je ziet je eigen traject van een trainer en je CWO C-logboek. Een trainer of opleider bevestigt je voortgang.'],
-  ['beheerder', '<b>Beheerder:</b> beheert functies en de inhoud van de trajecten en ziet de audit-log.'],
+// "Wat kan ik?" per functie (venster bij je naam). Rechten tellen op: wie meer functies heeft, ziet alles bij elkaar.
+export const WAT_KAN_IK: [string, string, string[]][] = [
+  ['kaderlid', 'Kaderlid', [
+    'Je bent eigenaar van je kadertraject: je zet zelf je stand per cluster (een HI of opleider bevestigt).',
+    'Gesprekken en opmerkingen vastleggen, ook achteraf.',
+    'Een go-gesprek aanvragen voor C (PvB 4.4) en D (PvB KS4) als alle clusters beheerst en bevestigd zijn.',
+  ]],
+  ['tio', 'TiO', [
+    'Je ziet je eigen trainerstraject en je CWO C-logboek.',
+    'Je zet zelf je stand per cluster; een trainer of opleider bevestigt.',
+    'Een go-gesprek aanvragen voor B (PvB 4.1) en D (PvB 4.8), en dagdelen invoeren in je CWO C-logboek.',
+  ]],
+  ['hi', 'HI', [
+    'Je ziet alle kaderleden en alle HI-trajecten (ook je eigen).',
+    'Gesprekken vastleggen, de stand zetten en bevestigen (ook in één keer voor meer clusters).',
+    'Module A en B afronden, en je eigen afronding intrekken. Een go op C en D geeft een opleider.',
+  ]],
+  ['trainer', 'Trainer', [
+    'Je ziet alle TiO\'s en alle CWO C-logboeken.',
+    'In het trainerstraject de stand zetten en bevestigen.',
+    'Dagdelen aftekenen die jij gaf, en een CWO C-logboek openen voor een zeiler.',
+  ]],
+  ['opleider', 'Opleider', [
+    'Je ziet alle trajecten en logboeken, en de Terugblik: wat begeleiders vastlegden, per week of activiteit.',
+    'Go geven op een PvB-module en daarna de uitslag zetten: geslaagd of gezakt (met reden).',
+    'Module E vrijgeven en de stappen aftekenen, akkoord geven, alles intrekken en terugzetten.',
+    'Activiteiten klaarzetten (Beheer) en de functies kaderlid, HI, TiO en trainer geven.',
+  ]],
+  ['beheerder', 'Beheerder', [
+    'De functies opleider, OiO en beheerder geven, en de inhoud van de trajecten beheren.',
+    'De audit-log inzien.',
+  ]],
 ]
+
+// Functies van iemand als korte namen ("Kaderlid · TiO")
+export function functies(ik: Ik): string[] {
+  const r = ik.rollen
+  return WAT_KAN_IK.filter(([k]) => (k === 'opleider' ? ik.opleider : r.includes(k))).map(([, n]) => (n === 'Opleider' && !r.includes('opleider') ? 'OiO' : n))
+}
+
+// Tekst bij een PvB-module: "Go PvB 4.4 open" en "PvB 4.4 geslaagd"
+export const goOpen = (m: { pvb: string | null }) => 'Go ' + (m.pvb ?? 'PvB') + ' open'
+export const geslaagd = (m: { pvb: string | null }) => (m.pvb ?? 'PvB') + ' geslaagd'
 
 // Initialen voor het rondje met de naam (zoals in de demo: alleen woorden met een hoofdletter)
 export const initialen = (n: string) =>
@@ -74,9 +112,9 @@ export const ROLNAAM: Record<string, string> = {
 // Traject van een trainer: begeleider en afsluiting per module (uit het DEF-document)
 export const TRAINER_MODULE: Record<string, { beg: string; afs: string; mijl: string; kort: string }> = {
   A: { beg: 'I4- of I5-trainer', afs: 'Afgesloten met het CWO C-diploma (logboek: 36 uur intern + 12 uur extern)', mijl: 'CWO C-diploma behaald', kort: 'eigen vaardigheid' },
-  B: { beg: 'Hoofdinstructeur of opleider', afs: 'PvB 4.1 · akkoord van een opleider (in opleiding)', mijl: 'Akkoord PvB 4.1', kort: 'trainingen geven' },
+  B: { beg: 'Hoofdinstructeur of opleider', afs: 'PvB 4.1 · go van een opleider, daarna de uitslag', mijl: 'PvB 4.1 geslaagd', kort: 'trainingen geven' },
   C: { beg: 'Hoofdinstructeur of opleider', afs: 'Geen onderdeel van de kwalificatie, wel van de inzet binnen Vinea', mijl: 'Afgerond (inzet binnen Vinea)', kort: 'opleidingen geven' },
-  D: { beg: 'Trainer (examinator) of opleider', afs: 'PvB 4.8 · akkoord van een opleider (in opleiding)', mijl: 'Akkoord PvB 4.8', kort: 'examineren' },
+  D: { beg: 'Trainer (examinator) of opleider', afs: 'PvB 4.8 · go van een opleider, daarna de uitslag', mijl: 'PvB 4.8 geslaagd', kort: 'examineren' },
 }
 
 // Vandaag als JJJJ-MM-DD in de tijdzone van de gebruiker
