@@ -58,7 +58,7 @@ Namen: stafleden (HI, trainer, opleider, OiO) kent iedereen; deelnemers alleen w
 | `open_cwo5_logboek(profiel?, opleider?)`, `zet_cwo5_opleider`, `bewaar_dagdeel`, `verwijder_dagdeel`, `teken_dagdeel_af(dagdeel, opmerking?)`, `trek_aftekening_in`, `cwo5_stap`, `registreer_extern`, `cwo5_tijdlijn` | CWO C-logboek. |
 
 ## Testen
-`supabase test db` draait de tests in `supabase/tests/` (`rechten_v2`, `cwo_c`, `hi_traject`: 143 tests). Dat gebeurt ook automatisch in GitHub bij elke wijziging (workflow "Controle").
+`supabase test db` draait de tests in `supabase/tests/` (`rechten_v2`, `cwo_c`, `hi_traject`, `feedback_ronde_3`: 185 tests). Dat gebeurt ook automatisch in GitHub bij elke wijziging (workflow "Controle").
 
 ## Feedbackronde 2 (17 december 2026)
 Migratie `20261217100000_feedback_ronde_2.sql`.
@@ -76,3 +76,14 @@ Migraties `20261217110000_hi_keuzelijsten.sql`, `20261217110100_inhoud_traject_h
 - **Vastleggen**: `registraties` met soort `let_op` ("Waar let ik op?") en `reflectie`, alleen door de HI zelf; anderen plaatsen een opmerking, eventueel als reactie (`reactie_op`).
 - **Zien**: de HI zelf, alle andere HI's en opleiders zien alles. Kaderleden, trainers en TiO's zien niets. Feedback van het kader op de HI komt niet in de site.
 - App: pagina **HI's** (wie kan anderen helpen per module, zelfscan per HI) en het HI-traject (`#/hi/<deelname>`) met groeilijn per module.
+
+## Feedbackronde 3 (18 december 2026)
+Migratie `20261218090000_feedback_ronde_3.sql`, tests in `supabase/tests/feedback_ronde_3.test.sql`. Besluiten Tobias na de testsessie met de opleiders.
+- **Go → PvB → uitslag.** De go rondt een module niet meer af. Na de go is de status `pvb_open` ("Go PvB 4.4 open", balk 100%). Een opleider of OiO zet de uitslag met `geef_pvb_uitslag(mijlpaal, 'geslaagd' | 'gezakt', toelichting)`:
+  - geslaagd: status `afgerond`;
+  - gezakt: reden verplicht; de go-mijlpaal wordt gesloten (`ingetrokken_op` gevuld, `uitslag = 'gezakt'`), de module is weer "bezig" en er kan opnieuw een go-gesprek worden aangevraagd. Op de tijdlijn staat "PvB 4.4 niet gehaald: <reden>", niet "ingetrokken".
+  - `trek_uitslag_in` draait "geslaagd" terug (vergissing); de PvB staat dan weer open.
+  - Acties in `module_status`: `uitslag`, `uitslag_terug`; `intrekken` alleen zolang er geen uitslag is.
+- Geldt voor kader C (PvB 4.4), kader D (PvB KS4, voorheen "Kampstaf 4"), trainer B (PvB 4.1), trainer D (PvB 4.8) en module E (PvB 4.7). Trainer B en D sluiten nu af met `go` (met go-aanvraag door de TiO); trainer A en C houden `akkoord`. Module E: `rond_b4_af` geeft na de vier stappen de go.
+- **Afronden in één keer.** `sluit_module_af` (afronden, go, akkoord) terwijl niet alle clusters beheerst en bevestigd zijn: toelichting verplicht, alle clusters gaan op "beheerst" (bevestigd), met een regel in `voortgang`. Bij intrekken blijven ze staan.
+- **Begeleidingsoverzicht** (in de app: Terugblik): nieuwe parameter `p_soort` (registratie, voortgang, mijlpaal, dagdeel) en kolommen `categorie` en `logboek_id`. Erbij: go-aanvragen (door de deelnemer zelf) en PvB-uitslagen.

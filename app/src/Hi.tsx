@@ -3,6 +3,7 @@ import { supabase } from './lib/supabase'
 import { ACT_VELDEN, activiteitenOp, dag, initialen, melding, vandaag, type Activiteit, type Ik, type Module } from './lib/data'
 import { ga } from './lib/route'
 import { Tag, Venster, Weghalen, toast } from './onderdelen'
+import { PersoonTrajecten, TerugNaarDeelnemers } from './PersoonTrajecten'
 
 // Traject van een hoofdinstructeur: een ontwikkelinstrument, er wordt niets getoetst.
 // Zelfscan per module op datum (de groei is zichtbaar), "Waar let ik op?", reflecties en reacties.
@@ -23,7 +24,7 @@ type HiDeelname = { id: string; profiel_id: string; profielen: { naam: string } 
 // ---------------------------------------------------------------------
 // Overzicht van alle HI's: zelfscan, focus en wie anderen kan helpen
 // ---------------------------------------------------------------------
-export function HiOverzicht({ ik, modules }: { ik: Ik; modules: Module[] }) {
+export function HiOverzicht({ ik, modules, ingebed }: { ik: Ik; modules: Module[]; ingebed?: boolean }) {
   const [his, setHis] = useState<HiDeelname[] | null>(null)
   const [scans, setScans] = useState<Scan[]>([])
   const [fout, setFout] = useState('')
@@ -47,9 +48,9 @@ export function HiOverzicht({ ik, modules }: { ik: Ik; modules: Module[] }) {
 
   return (
     <>
-      <h1 style={{ fontSize: 34 }}>HI's</h1>
+      {!ingebed && <h1 style={{ fontSize: 34 }}>HI's</h1>}
       <div className="muted">Traject van een hoofdinstructeur · een ontwikkelinstrument, er wordt niets getoetst. Alles is zichtbaar voor alle HI's en opleiders.</div>
-      {eigen && (
+      {eigen && !ingebed && (
         <div className="rows" style={{ marginTop: 14 }}>
           <button className="row" style={{ gridTemplateColumns: '1fr auto' }} onClick={() => ga('/hi/' + eigen.id)}>
             <div>
@@ -157,7 +158,7 @@ export function HiTraject({ ik, deelnameId, modules }: { ik: Ik; deelnameId: str
     laden()
   }, [laden])
 
-  const terug = <button className="link" onClick={() => ga('/his')}>‹ HI's</button>
+  const terug = (d === undefined || d === null || d.profiel_id !== ik.id) && <TerugNaarDeelnemers groep="hi" />
   if (fout) return <>{terug}<p className="melding">{fout}</p></>
   if (d === undefined) return <p className="muted">Laden…</p>
   if (d === null) return <>{terug}<div className="card">Dit HI-traject kun je niet inzien.</div></>
@@ -179,6 +180,7 @@ export function HiTraject({ ik, deelnameId, modules }: { ik: Ik; deelnameId: str
   return (
     <>
       {terug}
+      {!zelf && <PersoonTrajecten profiel={d.profiel_id} actief="hi" />}
       <div className="dgrid">
         <div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 4, flexWrap: 'wrap' }}>

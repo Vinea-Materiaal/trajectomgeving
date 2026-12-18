@@ -157,3 +157,22 @@ details summary{cursor:pointer;padding:4px 0}
 
 /* Mijlpalen in de smalle zijkolom: label boven, actie eronder */
 .ms.stack{flex-direction:column;align-items:flex-start;gap:4px}.ms.stack>span:first-child{flex:none}.ms.stack .dt{display:inline;text-align:left;margin:0 0 0 6px}
+/* Feedbackronde 3: trajectkeuze, waarschuwing en "Wat kan ik?" */
+.trajkeuze{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 16px}
+.trajkeuze button{display:flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:8px 14px;min-height:42px;font-weight:600;color:var(--muted)}
+.trajkeuze button.on{border-color:var(--teal);background:var(--teal);color:#fff}
+.trajkeuze button.niet{border-style:dashed;opacity:.7}
+.trajkeuze button.niet.on{background:var(--card);color:var(--ink);border-color:var(--teal);opacity:1}
+.trajkeuze .pct{font-size:12px;font-weight:600;padding:1px 7px;border-radius:20px;background:var(--bg);color:var(--muted)}
+.trajkeuze button.on .pct{background:rgba(255,255,255,.22);color:#fff}
+.trajkeuze.klein{margin:2px 0 10px}.trajkeuze.klein button{min-height:34px;padding:5px 11px;font-size:13px}
+.waarschuwing{background:var(--wbg);color:var(--ink);border:1px solid var(--w);padding:10px 12px;border-radius:8px;margin:0 0 10px;font-size:14px}
+.watwrap{position:relative}
+.watknop{display:flex;align-items:center;gap:10px;border:0;background:none;padding:2px 4px;border-radius:9px;color:var(--ink);text-align:left}
+.watknop:hover{background:var(--bg)}
+.watnaam{display:flex;flex-direction:column;line-height:1.25;font-size:13.5px}
+.info{display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;border-radius:50%;border:1px solid var(--muted);font-size:10px;font-weight:700;font-style:italic;margin-left:3px;vertical-align:1px}
+.wat{position:absolute;right:0;top:calc(100% + 8px);width:min(360px,92vw);background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 30px rgba(0,0,0,.12);padding:14px 16px;z-index:20;color:var(--ink);font-size:14px}
+.wat ul{margin:4px 0 0;padding-left:18px}.wat li{margin:2px 0}
+.wat .x{border:0;background:none;font-size:22px;line-height:1;color:var(--muted)}
+@media(max-width:600px){.watnaam>span:first-child{display:none}.wat{position:fixed;left:4vw;right:4vw;top:64px;width:auto}}

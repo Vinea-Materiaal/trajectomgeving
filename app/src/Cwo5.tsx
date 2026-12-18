@@ -5,6 +5,7 @@ import { dag, initialen, isStaf, melding, vandaag, type Ik } from './lib/data'
 import { afgetekend, externOk, status, useLogboek, type Dagdeel, type Logboek } from './lib/cwo5'
 import { ga } from './lib/route'
 import { Venster, Weghalen, toast } from './onderdelen'
+import { PersoonTrajecten, TerugNaarDeelnemers } from './PersoonTrajecten'
 
 // CWO C-logboek (voorheen CWO V). Een eigen traject: ook wie geen TiO is, kan eraan beginnen.
 // De zeiler kiest per dagdeel de trainer die het gaf; die trainer (of een opleider) tekent af.
@@ -54,7 +55,7 @@ export function Cwo5Pagina({ ik, logboekId }: { ik: Ik; logboekId: string | null
   const sleutel = logboekId ? { id: logboekId } : { profiel: ik.id }
   const { logboek, fout, laden } = useLogboek(sleutel)
   const [tab, setTab] = useState<'cwo' | 'tl'>('cwo')
-  const terug = isStaf(ik) && logboekId ? <button className="link" onClick={() => ga('/?filter=cwo')}>‹ Overzicht</button> : null
+  const terug = isStaf(ik) && logboekId ? <TerugNaarDeelnemers groep="cwo" /> : null
   if (fout) return <>{terug}<p className="melding">{fout}</p></>
   if (logboek === undefined) return <p className="muted">Laden…</p>
   if (logboek === null)
@@ -64,11 +65,7 @@ export function Cwo5Pagina({ ik, logboekId }: { ik: Ik; logboekId: string | null
         {logboekId ? (
           <div className="card">Dit logboek kun je niet inzien.</div>
         ) : (
-          <>
-            <h1 style={{ fontSize: 30, marginBottom: 12 }}>Hoi {ik.naam}</h1>
-            <Openen ik={ik} voor={null} klaar={laden} />
-            {(ik.trainer || ik.opleider) && <OpenenVoor ik={ik} />}
-          </>
+          <Openen ik={ik} voor={null} klaar={laden} />
         )}
       </>
     )
@@ -77,6 +74,7 @@ export function Cwo5Pagina({ ik, logboekId }: { ik: Ik; logboekId: string | null
   return (
     <>
       {terug}
+      {!zelf && <PersoonTrajecten profiel={logboek.profiel_id} actief="cwo" />}
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 4, flexWrap: 'wrap' }}>
         <span className="av alt" style={{ width: 44, height: 44, fontSize: 15 }}>{initialen(naam)}</span>
         <div>
@@ -94,7 +92,6 @@ export function Cwo5Pagina({ ik, logboekId }: { ik: Ik; logboekId: string | null
         <button className={tab === 'tl' ? 'on' : ''} onClick={() => setTab('tl')}>Tijdlijn</button>
       </div>
       {tab === 'cwo' ? <LogboekScherm l={logboek} ik={ik} laden={laden} /> : <Cwo5Tijdlijn logboekId={logboek.id} />}
-      {!logboekId && (ik.trainer || ik.opleider) && <OpenenVoor ik={ik} />}
     </>
   )
 }
@@ -151,7 +148,7 @@ export function Openen({ ik, voor, klaar, naOpenen }: { ik: Ik; voor: Persoon | 
 }
 
 // Trainer of opleider: een logboek openen voor iemand die er nog geen heeft
-function OpenenVoor({ ik }: { ik: Ik }) {
+export function OpenenVoor({ ik }: { ik: Ik }) {
   const [mensen, setMensen] = useState<Persoon[]>([])
   const [keuze, setKeuze] = useState('')
   useEffect(() => {

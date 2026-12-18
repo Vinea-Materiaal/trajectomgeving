@@ -1,26 +1,25 @@
 import { useState } from 'react'
 import { supabase } from './lib/supabase'
 import {
-  STAND, STKLAS, TRAINER_MODULE, activiteitenOp, begeleidt, dag, initialen, isStaf, melding, vandaag,
+  STAND, STKLAS, TRAINER_MODULE, activiteitenOp, begeleidt, dag, geslaagd, goOpen, initialen, melding, vandaag,
   type Activiteit, type Ik, type Module, type Stand,
 } from './lib/data'
-import { ga, type Route } from './lib/route'
+import { ga } from './lib/route'
 import { GEEN_FILTER, balkVan, useTijdlijn, useTraject, type Filter, type ModuleStatus, type TrajectData } from './lib/traject'
 import { status as cwoStatus, useLogboek } from './lib/cwo5'
 import { Balk, Tag, Venster, Weghalen, toast } from './onderdelen'
 import B4, { b4Tekst } from './B4'
-import { LogboekScherm, Openen } from './Cwo5'
+import { PvbStatus } from './Pvb'
+import { PersoonTrajecten, TerugNaarDeelnemers } from './PersoonTrajecten'
 
-type Props = { route: Extract<Route, { scherm: 'traject' }>; ik: Ik; kModules: Module[]; tModules: Module[] }
+type Props = { deelname: string; tab: string; ik: Ik; kModules: Module[]; tModules: Module[]; basis?: string }
 
-// Het traject van één kaderlid of TiO: tabbladen Traject en Tijdlijn (bij een TiO ook het CWO C-logboek),
-// met rechts "Vastleggen" en de afronding per module. Er is geen week en geen vaste volgorde meer.
-export default function Traject({ route, ik, kModules, tModules }: Props) {
-  const { data, fout, laden } = useTraject(route.deelname)
+// Het traject van één kaderlid of TiO: tabbladen Traject en Tijdlijn, met rechts "Vastleggen" en de afronding
+// per module. Er is geen week en geen vaste volgorde. Het CWO C-logboek is een eigen traject (knoppenrij).
+export default function Traject({ deelname, tab, ik, kModules, tModules, basis: eigenBasis }: Props) {
+  const { data, fout, laden } = useTraject(deelname)
   const [versie, setVersie] = useState(0)
-  const terug = isStaf(ik) && (
-    <button className="link" onClick={() => ga('/')}>‹ Overzicht</button>
-  )
+  const terug = !eigenBasis && <TerugNaarDeelnemers groep={data?.deelname.traject === 'trainer' ? 'tio' : 'kader'} />
   if (fout) return <>{terug}<p className="melding">{fout}</p></>
   if (data === undefined) return <p className="muted">Laden…</p>
   if (data === null) return <>{terug}<div className="card">Dit traject kun je niet inzien.</div></>
@@ -33,8 +32,7 @@ export default function Traject({ route, ik, kModules, tModules }: Props) {
   const modules = tr ? tModules : kModules
   const zelf = data.deelname.profiel_id === ik.id
   const beg = begeleidt(ik, data.deelname.traject, data.deelname.profiel_id)
-  const basis = '/traject/' + data.deelname.id
-  const tab = route.tab
+  const basis = eigenBasis ?? '/traject/' + data.deelname.id
   const opnieuw = async () => {
     await laden()
     setVersie((v) => v + 1)
@@ -44,12 +42,13 @@ export default function Traject({ route, ik, kModules, tModules }: Props) {
   return (
     <>
       {terug}
+      {!zelf && <PersoonTrajecten profiel={data.deelname.profiel_id} actief={tr ? 'trainer' : 'kader'} />}
       <div className="dgrid">
         <div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 4, flexWrap: 'wrap' }}>
             <span className={'av' + (tr ? ' alt' : '')} style={{ width: 44, height: 44, fontSize: 15 }}>{initialen(data.deelname.naam)}</span>
             <div>
-              <h1 style={{ fontSize: 30 }}>{zelf ? 'Mijn traject' : data.deelname.naam}</h1>
+              <h1 style={{ fontSize: 30 }}>{zelf ? (tr ? 'Mijn trainerstraject' : 'Mijn kadertraject') : data.deelname.naam}</h1>
               <div className="muted small">{tr ? 'Trainer in opleiding (TiO) · Traject van een trainer 2026–2027' : 'Traject van een kaderlid 2026–2027'}</div>
             </div>
             <span style={{ marginLeft: 'auto' }}>
@@ -68,14 +67,12 @@ export default function Traject({ route, ik, kModules, tModules }: Props) {
             )}
           </div>
           <div className="tabs">
-            {[['traject', 'Traject'], ['tijdlijn', 'Tijdlijn'], ...(tr ? [['cwo', 'CWO C-logboek']] : [])].map(([a, b]) => (
+            {[['traject', 'Traject'], ['tijdlijn', 'Tijdlijn']].map(([a, b]) => (
               <button key={a} className={tab === a ? 'on' : ''} onClick={() => ga(a === 'traject' ? basis : basis + '/' + a)}>{b}</button>
             ))}
           </div>
           {tab === 'tijdlijn' ? (
             <Tijdlijn data={data} versie={versie} opnieuw={opnieuw} />
-          ) : tab === 'cwo' && tr ? (
-            <CwoTab ik={ik} profiel={data.deelname.profiel_id} naam={data.deelname.naam} opMijlpaal={opnieuw} />
           ) : (
             <TrajectTab data={data} ik={ik} modules={modules} zelf={zelf} beg={beg} opnieuw={opnieuw} />
           )}
@@ -94,6 +91,7 @@ export default function Traject({ route, ik, kModules, tModules }: Props) {
 // ---------------------------------------------------------------------
 const STATUS: Record<ModuleStatus['status'], [string, string]> = {
   afgerond: ['afgerond', 'p-done'],
+  pvb_open: ['go: PvB open', 'p-go'],
   bezig: ['mee bezig', 'p-busy'],
   niet_gestart: ['nog niet gestart', 'p-off'],
   niet_vrijgegeven: ['nog niet vrijgegeven', 'p-off'],
@@ -180,8 +178,11 @@ function TrajectTab(p: { data: TrajectData; ik: Ik; modules: Module[]; zelf: boo
                 <div style={{ maxWidth: 320, marginTop: 6 }}><Balk {...r} /></div>
               </div>
               <div style={{ textAlign: 'right' }}>
-                <span className={'pill ' + (s?.mijlpaal_soort === 'go' ? 'p-go' : stKl)}>
-                  {m.afsluiting === 'stappen' ? b4Tekst(data, s?.status === 'afgerond') : s?.mijlpaal_soort === 'go' ? 'afgerond met go' : stTxt}
+                <span className={'pill ' + stKl}>
+                  {m.afsluiting === 'stappen' ? b4Tekst(data, s)
+                    : s?.status === 'pvb_open' ? goOpen(m)
+                    : s?.status === 'afgerond' && s.mijlpaal_soort === 'go' ? geslaagd(m)
+                    : stTxt}
                 </span>
                 <div className="muted small" style={{ marginTop: 4 }}>
                   {s?.procent ?? 0}% · {s?.beheerst ?? 0}/{s?.totaal ?? 0} {m.afsluiting === 'stappen' ? 'stappen' : 'beheerst'} {o ? '▴' : '▾'}
@@ -453,21 +454,32 @@ function Vastleggen({ data, zelf, opnieuw }: { data: TrajectData; zelf: boolean;
 
 // ---------------------------------------------------------------------
 // Zijkolom: afronding per module (knoppen volgen uit de modulestatus)
+// Modules met een PvB: go -> "Go PvB … open" -> uitslag geslaagd of gezakt (door een opleider).
+// Afronden, go of akkoord terwijl nog niet alles beheerst en bevestigd is: waarschuwing en een
+// verplichte reden; de database zet dan alle clusters op "beheerst".
 // ---------------------------------------------------------------------
+const UITGEZET = ['afronden', 'go_geven', 'akkoord']
+
 function Afronding({ data, modules, zelf, opnieuw }: { data: TrajectData; modules: Module[]; zelf: boolean; opnieuw: () => Promise<void> }) {
   const tr = data.deelname.traject === 'trainer'
-  const [venster, setVenster] = useState<{ m: Module; actie: string } | null>(null)
+  const [venster, setVenster] = useState<{ m: Module; s: ModuleStatus | undefined; actie: string } | null>(null)
   const [tekst, setTekst] = useState('')
   const [bezig, setBezig] = useState(false)
   const { logboek } = useLogboek({ profiel: tr ? data.deelname.profiel_id : null })
+  const naam = data.deelname.naam
+
+  // Staat er nog iets niet op "beheerst" (bevestigd)? Dan gaat de module in één keer naar 100%.
+  const nietKlaar = (s: ModuleStatus | undefined) => !!s && (s.beheerst < s.totaal || s.niet_bevestigd > 0)
+  const ineens = !!venster && nietKlaar(venster.s)
 
   async function bevestig() {
     if (!venster) return
+    if (ineens && !tekst.trim()) return toast('Schrijf kort waarom je de hele module op 100% zet')
     setBezig(true)
     const { error } = await supabase!.rpc('sluit_module_af', { p_deelname: data.deelname.id, p_module: venster.m.id, p_toelichting: tekst.trim() || null })
     setBezig(false)
     if (error) return toast(melding(error))
-    toast(venster.actie === 'go_geven' ? 'Module ' + venster.m.code + ' afgerond met go' : tr ? TRAINER_MODULE[venster.m.code]?.mijl ?? 'Afgerond' : 'Module ' + venster.m.code + ' afgerond')
+    toast(venster.actie === 'go_geven' ? 'Go gegeven: ' + goOpen(venster.m) : tr && venster.actie === 'akkoord' ? TRAINER_MODULE[venster.m.code]?.mijl ?? 'Akkoord' : 'Module ' + venster.m.code + ' afgerond')
     setVenster(null)
     setTekst('')
     opnieuw()
@@ -479,7 +491,7 @@ function Afronding({ data, modules, zelf, opnieuw }: { data: TrajectData; module
     opnieuw()
   }
   async function intrekken(s: ModuleStatus) {
-    if (!window.confirm('Deze afronding intrekken? Hij blijft zichtbaar op de tijdlijn.')) return
+    if (!window.confirm('Deze afronding intrekken? Hij blijft zichtbaar op de tijdlijn. De clusters blijven op "beheerst" staan.')) return
     const { error } = await supabase!.rpc('trek_mijlpaal_in', { p_mijlpaal: s.mijlpaal_id })
     if (error) return toast(melding(error))
     toast('Afronding ingetrokken')
@@ -487,6 +499,7 @@ function Afronding({ data, modules, zelf, opnieuw }: { data: TrajectData; module
   }
 
   const kwal = tr && ['A', 'B', 'D'].every((c) => data.status.get(modules.find((m) => m.code === c)?.id ?? '')?.status === 'afgerond')
+  const wie = tr ? 'de TiO' : 'het kaderlid'
 
   return (
     <div className="card">
@@ -494,37 +507,37 @@ function Afronding({ data, modules, zelf, opnieuw }: { data: TrajectData; module
       {modules.map((m) => {
         const s = data.status.get(m.id)
         const a = s?.acties ?? []
-        const label = tr
-          ? TRAINER_MODULE[m.code]?.mijl ?? m.naam
-          : m.afsluiting === 'go' ? m.naam + ' afgerond met go' + (m.pvb ? ' (' + m.pvb + ')' : '') : m.naam + ' afgerond'
+        const label = tr ? TRAINER_MODULE[m.code]?.mijl ?? m.naam : m.pvb ? m.naam + ' · ' + m.pvb : m.naam + ' afgerond'
         let actie
-        if (s?.status === 'afgerond')
+        if (s && m.afsluiting !== 'stappen' && (s.status === 'pvb_open' || (s.status === 'afgerond' && s.mijlpaal_soort === 'go')))
+          actie = <PvbStatus m={m} s={s} naam={naam} opnieuw={opnieuw} />
+        else if (s?.status === 'afgerond')
           actie = (
             <>
-              <span className={'pill ' + (s.mijlpaal_soort === 'go' ? 'p-go' : 'p-done')}>{s.mijlpaal_soort === 'go' ? '✓ go' : '✓'}</span>
+              <span className="pill p-done">✓</span>
               <span className="dt">{dag(s.afgerond_op!)}{s.afgerond_door ? ' · ' + s.afgerond_door : ''}</span>
               {a.includes('intrekken') && <button className="link small" style={{ padding: 0 }} onClick={() => intrekken(s)}>intrekken</button>}
             </>
           )
-        else if (m.afsluiting === 'stappen') actie = <span className="muted small">{b4Tekst(data, false)}</span>
-        else if (a.includes('afronden') || a.includes('go_geven') || a.includes('akkoord'))
+        else if (m.afsluiting === 'stappen') actie = <span className="muted small">{b4Tekst(data, s)}</span>
+        else if (a.some((x) => UITGEZET.includes(x)))
           actie = (
             <>
-              {a.includes('go_gevraagd') && <span className="pill p-busy" style={{ marginRight: 6 }}>gevraagd</span>}
-              <button className="btn sm ghost" onClick={() => setVenster({ m, actie: a.find((x) => ['afronden', 'go_geven', 'akkoord'].includes(x))! })}>
-                {a.includes('go_geven') ? 'Afronden met go' : a.includes('akkoord') ? 'Akkoord' : 'Afronden'}
+              {a.includes('go_gevraagd') && <span className="pill p-busy" style={{ marginRight: 6 }}>go-gesprek gevraagd</span>}
+              <button className="btn sm ghost" onClick={() => { setTekst(''); setVenster({ m, s, actie: a.find((x) => UITGEZET.includes(x))! }) }}>
+                {a.includes('go_geven') ? 'Go geven' : a.includes('akkoord') ? 'Akkoord' : 'Afronden'}
               </button>
             </>
           )
         else if (a.includes('go_aanvragen')) actie = <button className="btn sm ghost" onClick={() => aanvragen(m)}>Go-gesprek aanvragen</button>
         else if (a.includes('go_gevraagd')) actie = <span className="pill p-busy">go-gesprek gevraagd</span>
-        else if (zelf && m.afsluiting === 'go') actie = <span className="muted small">go-gesprek kan als alles beheerst en bevestigd is</span>
+        else if (zelf && m.afsluiting === 'go') actie = <span className="muted small">Go-gesprek aanvragen kan als alle clusters beheerst en bevestigd zijn.</span>
         else if (tr && m.code === 'A') actie = <span className="muted small">{logboek ? cwoStatus(logboek) : 'nog geen CWO C-logboek'}</span>
-        else actie = <span className="muted small">{m.afsluiting === 'go' ? 'go door opleider' : m.afsluiting === 'akkoord' ? 'akkoord door opleider' : 'door HI of opleider'}</span>
+        else actie = <span className="muted small">{m.afsluiting === 'go' ? 'Go geven: alleen een opleider.' : m.afsluiting === 'akkoord' ? 'Akkoord: alleen een opleider.' : 'Afronden: een HI of opleider.'}</span>
         return (
           <div className="ms stack" key={m.id}>
-            <span style={{ display: 'flex', gap: 8, alignItems: 'flex-start' }}><Tag code={m.code} klein /> <span>{m.afsluiting === 'stappen' ? m.naam + ' afgerond' : label}</span></span>
-            <span style={{ paddingLeft: 32 }}>{actie}</span>
+            <span style={{ display: 'flex', gap: 8, alignItems: 'flex-start' }}><Tag code={m.code} klein /> <span>{m.afsluiting === 'stappen' ? m.naam + ' · ' + (m.pvb ?? '') : label}</span></span>
+            <span style={{ paddingLeft: 32, display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>{actie}</span>
           </div>
         )
       })}
@@ -533,36 +546,42 @@ function Afronding({ data, modules, zelf, opnieuw }: { data: TrajectData; module
           {kwal ? <><b style={{ color: 'var(--ok)' }}>Kwalificatie trainer behaald.</b> De beheerder zet de functie om naar trainer.</> : 'Trainer na A, B en D. C hoort bij de inzet binnen Vinea.'}
         </div>
       )}
-      {zelf && !tr && <p className="muted small" style={{ margin: '8px 0 0' }}>A en B rondt een HI of opleider af. C en D rondt een opleider af met een go voor de PvB; een go-gesprek vraag je aan als alle clusters beheerst en bevestigd zijn.</p>}
+      {zelf && (
+        <p className="muted small" style={{ margin: '8px 0 0' }}>
+          {tr
+            ? 'Voor B (PvB 4.1) en D (PvB 4.8) vraag je een go-gesprek aan als alle clusters beheerst en bevestigd zijn. Na de go volgt de PvB; een opleider zet de uitslag.'
+            : 'A en B rondt een HI of opleider af. Voor C (PvB 4.4) en D (PvB KS4) vraag je een go-gesprek aan als alle clusters beheerst en bevestigd zijn. Na de go volgt de PvB; een opleider zet de uitslag.'}
+        </p>
+      )}
       {venster && (
         <Venster
-          titel={venster.actie === 'go_geven' ? 'Module ' + venster.m.code + ' afronden met go' : venster.actie === 'akkoord' ? TRAINER_MODULE[venster.m.code]?.mijl ?? 'Akkoord' : 'Module ' + venster.m.code + ' afronden'}
-          ok={venster.actie === 'go_geven' ? 'Afronden met go' : venster.actie === 'akkoord' ? 'Bevestigen' : 'Afronden'}
+          titel={venster.actie === 'go_geven' ? 'Go geven op module ' + venster.m.code : venster.actie === 'akkoord' ? (tr ? TRAINER_MODULE[venster.m.code]?.mijl : null) ?? 'Akkoord' : 'Module ' + venster.m.code + ' afronden'}
+          ok={venster.actie === 'go_geven' ? 'Go geven' : venster.actie === 'akkoord' ? 'Akkoord' : 'Afronden'}
           bezig={bezig}
+          okUit={ineens && !tekst.trim()}
           opOk={bevestig}
           sluit={() => setVenster(null)}
         >
           <p style={{ marginTop: 0 }}>
             {venster.actie === 'go_geven'
-              ? <>Je rondt <b>{venster.m.naam}</b> af voor {data.deelname.naam} met een go{venster.m.pvb ? <> voor <b>{venster.m.pvb}</b></> : ''}. Alleen opleiders en OiO's kunnen dit.</>
+              ? <>Je geeft {naam} de go voor <b>{venster.m.pvb ?? 'de PvB'}</b> ({venster.m.naam}). De module staat daarna op <b>{goOpen(venster.m)}</b>; na de PvB zet een opleider de uitslag.</>
               : venster.actie === 'akkoord'
-                ? 'Geef als opleider akkoord op module ' + venster.m.code + ' (' + (TRAINER_MODULE[venster.m.code]?.afs ?? '') + ').'
-                : <>Je rondt <b>{venster.m.naam}</b> af voor {data.deelname.naam}. Dat kan ook als niet alle clusters op "beheerst" staan: het oordeel ligt bij jou. Je kunt het later weer intrekken.</>}
+                ? 'Geef als opleider akkoord op module ' + venster.m.code + ' (' + (TRAINER_MODULE[venster.m.code]?.afs ?? venster.m.naam) + ').'
+                : <>Je rondt <b>{venster.m.naam}</b> af voor {naam}. Je kunt het later weer intrekken.</>}
           </p>
-          <div className="fld"><span>Toelichting</span><textarea rows={3} value={tekst} onChange={(e) => setTekst(e.target.value)} /></div>
+          {ineens && (
+            <div className="waarschuwing">
+              <b>Let op:</b> je zet nu de hele module op 100%. Alle clusters komen op "beheerst" (bevestigd)
+              {venster.s ? <> — nu {venster.s.beheerst} van {venster.s.totaal} beheerst{venster.s.niet_bevestigd ? ', ' + venster.s.niet_bevestigd + ' niet bevestigd' : ''}</> : null}.
+              Na intrekken blijven de clusters op "beheerst" staan.
+            </div>
+          )}
+          <div className="fld">
+            <span>{ineens ? 'Waarom zet je de hele module op 100%? (verplicht, zichtbaar voor ' + wie + ')' : 'Toelichting (mag leeg)'}</span>
+            <textarea rows={3} value={tekst} onChange={(e) => setTekst(e.target.value)} />
+          </div>
         </Venster>
       )}
     </div>
   )
-}
-
-// ---------------------------------------------------------------------
-// Tabblad CWO C-logboek (alleen bij een TiO)
-// ---------------------------------------------------------------------
-function CwoTab({ ik, profiel, naam, opMijlpaal }: { ik: Ik; profiel: string; naam: string; opMijlpaal: () => Promise<void> }) {
-  const { logboek, laden } = useLogboek({ profiel })
-  if (logboek === undefined) return <p className="muted">Laden…</p>
-  if (logboek) return <LogboekScherm l={logboek} ik={ik} laden={laden} opMijlpaal={opMijlpaal} />
-  if (profiel === ik.id || ik.trainer || ik.opleider) return <Openen ik={ik} voor={profiel === ik.id ? null : { id: profiel, naam }} klaar={laden} />
-  return <div className="card muted">{naam} heeft nog geen CWO C-logboek.</div>
 }
