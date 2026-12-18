@@ -1,0 +1,73 @@
+name: Back-up database
+
+# Back-up van de database (structuur, gegevens en accounts), versleuteld met een wachtwoord,
+# als download bij deze workflow (90 dagen bewaard). Twee keer per week en met de hand.
+# De back-up gaat NOOIT onversleuteld naar GitHub: de repository is openbaar.
+# Nodig in GitHub (Settings → Secrets → Actions):
+#   BACKUP_WACHTWOORD            wachtwoord voor de versleuteling (in de wachtwoordmanager!)
+#   SUPABASE_DB_PASSWORD_TEST    (staat er al)
+#   SUPABASE_DB_PASSWORD_LIVE    pas als het liveproject bestaat; zonder dit wordt live overgeslagen
+# Terugzetten: zie docs/backup.md.
+
+on:
+  schedule:
+    - cron: '17 2 * * 1,4'   # maandag en donderdag 02:17 UTC
+  workflow_dispatch:
+
+concurrency:
+  group: backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    name: Back-up ${{ matrix.naam }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - naam: test
+            ref: fvdivewsldvgftgrtwhi
+            wachtwoord: SUPABASE_DB_PASSWORD_TEST
+          - naam: live
+            ref: pemuuiqievloitnifmfl
+            wachtwoord: SUPABASE_DB_PASSWORD_LIVE
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_DB_PASSWORD: ${{ secrets[matrix.wachtwoord] }}
+      BACKUP_WACHTWOORD: ${{ secrets.BACKUP_WACHTWOORD }}
+    steps:
+      - name: Kan deze back-up?
+        id: kan
+        run: |
+          if [ -z "$BACKUP_WACHTWOORD" ]; then echo "::error::BACKUP_WACHTWOORD ontbreekt: zonder versleuteling geen back-up."; exit 1; fi
+          if [ -z "$SUPABASE_DB_PASSWORD" ]; then echo "::notice::Geen databasewachtwoord voor ${{ matrix.naam }}: overgeslagen."; echo "door=nee" >> "$GITHUB_OUTPUT"; else echo "door=ja" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/checkout@v4
+        if: steps.kan.outputs.door == 'ja'
+      - uses: supabase/setup-cli@v1
+        if: steps.kan.outputs.door == 'ja'
+        with:
+          version: 3.6.0
+      - name: Dump maken
+        if: steps.kan.outputs.door == 'ja'
+        run: |
+          supabase link --project-ref "${{ matrix.ref }}"
+          mkdir -p dump
+          supabase db dump --linked -f dump/schema.sql
+          supabase db dump --linked --data-only --use-copy -f dump/data.sql
+          supabase db dump --linked --data-only --use-copy --schema auth -f dump/auth.sql
+          supabase migration list --linked > dump/migraties.txt
+          ls -la dump
+      - name: Versleutelen
+        if: steps.kan.outputs.door == 'ja'
+        run: |
+          naam="backup-${{ matrix.naam }}-$(date -u +%Y-%m-%d)"
+          tar czf - -C dump . | gpg --batch --yes --symmetric --cipher-algo AES256 --passphrase "$BACKUP_WACHTWOORD" -o "$naam.tar.gz.gpg"
+          rm -rf dump
+          echo "BESTAND=$naam.tar.gz.gpg" >> "$GITHUB_ENV"
+      - uses: actions/upload-artifact@v4
+        if: steps.kan.outputs.door == 'ja'
+        with:
+          name: ${{ env.BESTAND }}
+          path: ${{ env.BESTAND }}
+          retention-days: 90
