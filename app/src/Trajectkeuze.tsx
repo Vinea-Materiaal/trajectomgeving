@@ -79,7 +79,7 @@ export function MijnTrajectPagina({ ik, traject, tab, kModules, tModules, hModul
           <button key={t} role="tab" aria-selected={traject === t} className={(traject === t ? 'on' : '') + (heeft(t) ? '' : ' niet')} onClick={() => ga('/mijn/' + t)}>
             <span>{NAAM[t]}</span>
             {heeft(t) && eigen.procent[t] !== undefined && <span className="pct">{eigen.procent[t]}%</span>}
-            {!heeft(t) && <span className="pct">–</span>}
+            {!heeft(t) && <span className="pct">{alAchter(ik, t) ? '✓' : '–'}</span>}
           </button>
         ))}
       </div>
@@ -89,7 +89,7 @@ export function MijnTrajectPagina({ ik, traject, tab, kModules, tModules, hModul
           <Cwo5Pagina ik={ik} logboekId={null} />
         </>
       ) : !heeft(traject) ? (
-        <div className="card"><b>{NIET[traject]}</b> <Uitleg ik={ik} traject={traject} /></div>
+        <div className="card">{alAchter(ik, traject) ? <><b>{alAchter(ik, traject)}</b> <Uitleg ik={ik} traject={traject} /></> : <><b>{NIET[traject]}</b> <Uitleg ik={ik} traject={traject} /></>}</div>
       ) : traject === 'hi' ? (
         <HiTraject ik={ik} deelnameId={eigen.deelnames.hi!} modules={hModules} />
       ) : (
@@ -100,12 +100,20 @@ export function MijnTrajectPagina({ ik, traject, tab, kModules, tModules, hModul
 }
 
 
+// Een HI heeft het kaderwerk al achter de rug, een trainer de route naar trainer (zonder nep-afrondingen in de data).
+// HI's die in de overgangsfase nog modules doen, krijgen er de functie kaderlid bij; dan staat hun traject er gewoon.
+function alAchter(ik: Ik, t: MijnTraject): string | null {
+  if (t === 'kader' && ik.hi) return 'Als HI heb je het kaderwerk al achter de rug.'
+  if (t === 'trainer' && ik.trainer) return 'Als trainer heb je deze route al afgerond.'
+  return null
+}
+
 // Waarom staat er geen traject? Een begeleidersfunctie (HI, trainer) is iets anders dan zelf een traject volgen.
 function Uitleg({ ik, traject }: { ik: Ik; traject: MijnTraject }) {
   if (traject === 'hi') return <>Het HI-traject krijg je met de functie HI.</>
   if (traject === 'kader' && (ik.hi || ik.opleider))
-    return <>Het kadertraject is voor kaderleden. Als {ik.opleider ? 'opleider' : 'HI'} begeleid je kaderleden: die vind je onder <a href="#/deelnemers?groep=kader">Deelnemers</a>.{ik.hi && <> Je eigen ontwikkeling als HI staat in het <a href="#/mijn/hi">HI-traject</a>.</>}</>
+    return <>{ik.hi ? <>Je eigen ontwikkeling staat in je <a href="#/mijn/hi">HI-traject</a>. </> : null}De kaderleden die je begeleidt, vind je onder <a href="#/deelnemers?groep=kader">Deelnemers</a>.</>
   if (traject === 'trainer' && (ik.trainer || ik.opleider))
-    return <>Het trainerstraject is voor trainers in opleiding (TiO). Als {ik.opleider ? 'opleider' : 'trainer'} begeleid je TiO's: die vind je onder <a href="#/deelnemers?groep=tio">Deelnemers</a>.</>
+    return <>{ik.trainer ? null : <>Het trainerstraject is voor trainers in opleiding (TiO). </>}De TiO's die je begeleidt, vind je onder <a href="#/deelnemers?groep=tio">Deelnemers</a>.</>
   return <>Wil je eraan beginnen? Bespreek het met een opleider; die zet het voor je klaar.</>
 }

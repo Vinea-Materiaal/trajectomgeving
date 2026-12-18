@@ -30,6 +30,7 @@ export default function Deelnemers({ ik, kModules, tModules, hModules, groep: ge
   const [logboeken, setLogboeken] = useState<Logboek[]>([])
   const [zoek, setZoek] = useState('')
   const [metInactief, setMetInactief] = useState(false)
+  const [his, setHis] = useState<Set<string>>(new Set())
   const [fout, setFout] = useState('')
   const groepen = groepenVan(ik)
   const groep = gekozen && groepen.includes(gekozen) ? gekozen : groepen[0]
@@ -38,14 +39,16 @@ export default function Deelnemers({ ik, kModules, tModules, hModules, groep: ge
     const db = supabase
     if (!db) return
     ;(async () => {
-      const [d, s, i, l] = await Promise.all([
+      const [d, s, i, l, h] = await Promise.all([
         db.from('deelnames').select('id, profiel_id, traject_id, profielen(naam, actief)').neq('profiel_id', ik.id),
         db.rpc('module_status'),
         db.rpc('deelname_info'),
         ik.trainer || ik.opleider ? db.from('cwo5_logboeken').select(LOGBOEK_VELDEN).neq('profiel_id', ik.id) : Promise.resolve({ data: [], error: null }),
+        db.from('rollen').select('profiel_id').eq('rol', 'hi'),
       ])
       const err = d.error || s.error || i.error || l.error
       if (err) return setFout('Gegevens ophalen lukte niet: ' + err.message)
+      setHis(new Set(((h.data ?? []) as { profiel_id: string }[]).map((x) => x.profiel_id)))
       setDeelnames(((d.data ?? []) as unknown as Deelname[]).sort((a, b) => (a.profielen?.naam ?? '').localeCompare(b.profielen?.naam ?? '')))
       setStatus((s.data ?? []) as ModuleStatus[])
       setInfo(new Map(((i.data ?? []) as Info[]).map((x) => [x.deelname_id, x])))
@@ -140,7 +143,7 @@ export default function Deelnemers({ ik, kModules, tModules, hModules, groep: ge
                 <button className="row" key={d.id} onClick={() => ga('/traject/' + d.id)}>
                   <div>
                     <div style={{ fontWeight: 600 }}>{d.profielen?.naam ?? 'Onbekend'}</div>
-                    <div className="muted small">{d.traject_id === 'kader' ? 'Kaderlid' : 'TiO'}</div>
+                    <div className="muted small">{d.traject_id === 'kader' ? 'Kaderlid' : 'TiO'}{d.traject_id === 'kader' && his.has(d.profiel_id) && <> <span className="pill p-go">HI</span></>}</div>
                     {l && <div className="muted small">CWO C: {cwoStatus(l)}</div>}
                   </div>
                   <div className="mods" style={d.traject_id === 'trainer' ? { gridTemplateColumns: 'repeat(4,1fr)' } : undefined}>
