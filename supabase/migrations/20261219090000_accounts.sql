@@ -11,14 +11,14 @@
 -- =====================================================================
 
 alter table public.profielen
-  add column uitgenodigd_door uuid references public.profielen (id) on delete set null,
-  add column uitgenodigd_op   timestamptz,
-  add column actief_gewijzigd_door uuid references public.profielen (id) on delete set null,
-  add column actief_gewijzigd_op   timestamptz;
+  add column if not exists uitgenodigd_door uuid references public.profielen (id) on delete set null,
+  add column if not exists uitgenodigd_op   timestamptz,
+  add column if not exists actief_gewijzigd_door uuid references public.profielen (id) on delete set null,
+  add column if not exists actief_gewijzigd_op   timestamptz;
 comment on column public.profielen.actief is 'Label: niet meer actief bij Vinea (geen blokkade). Alleen een opleider of beheerder zet het; nooit automatisch.';
 
 -- Wie mag accounts beheren (uitnodigen, naam en e-mail wijzigen, actief zetten)?
-create function public.mag_accounts_beheren()
+create or replace function public.mag_accounts_beheren()
 returns boolean language sql stable security definer set search_path = '' as $$
   select public.is_opleider() or public.is_beheerder();
 $$;
@@ -40,7 +40,7 @@ begin
 end $$;
 
 -- Lijst van alle mensen, voor Beheer → Mensen (alleen opleiders, OiO's en beheerders)
-create function public.mensen()
+create or replace function public.mensen()
 returns table (id uuid, naam text, email text, functies text[], actief boolean, laatst_ingelogd timestamptz,
                uitgenodigd_op timestamptz, uitgenodigd_door text, aangemaakt_op timestamptz, bevestigd boolean)
 language plpgsql stable security definer set search_path = '' as $$
@@ -58,7 +58,7 @@ begin
 end $$;
 
 -- Bestaat er al een account met dit e-mailadres? (voor het uitnodigen: dan alleen functies toevoegen)
-create function public.account_bij_email(p_email text)
+create or replace function public.account_bij_email(p_email text)
 returns uuid language plpgsql stable security definer set search_path = '' as $$
 begin
   if not public.mag_accounts_beheren() then raise exception 'Alleen opleiders, OiO''s en beheerders'; end if;
@@ -66,7 +66,7 @@ begin
 end $$;
 
 -- Naam wijzigen (iemand zelf kan dat al via de tabel; dit is voor opleiders en beheerders)
-create function public.zet_naam(p_profiel uuid, p_naam text)
+create or replace function public.zet_naam(p_profiel uuid, p_naam text)
 returns void language plpgsql security definer set search_path = '' as $$
 begin
   if not public.mag_accounts_beheren() and p_profiel <> auth.uid() then raise exception 'Alleen opleiders, OiO''s en beheerders'; end if;
@@ -76,7 +76,7 @@ begin
 end $$;
 
 -- Actief of inactief zetten: alleen een opleider of beheerder, nooit automatisch
-create function public.zet_actief(p_profiel uuid, p_actief boolean)
+create or replace function public.zet_actief(p_profiel uuid, p_actief boolean)
 returns void language plpgsql security definer set search_path = '' as $$
 begin
   if not public.mag_accounts_beheren() then raise exception 'Actief of inactief zet alleen een opleider of beheerder'; end if;

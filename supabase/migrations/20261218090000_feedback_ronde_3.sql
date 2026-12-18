@@ -25,19 +25,27 @@ update public.modules set pvb = 'PvB KS4' where traject_id = 'kader' and code = 
 -- ---------------------------------------------------------------------
 -- 2. PvB-uitslag op de go
 -- ---------------------------------------------------------------------
-create type public.pvb_uitslag as enum ('geslaagd', 'gezakt');
+-- Deze migratie mag vaker draaien (in het testproject is ze eerst met de hand in de SQL Editor gezet).
+do $$ begin
+  if not exists (select 1 from pg_type where typname = 'pvb_uitslag' and typnamespace = 'public'::regnamespace) then
+    create type public.pvb_uitslag as enum ('geslaagd', 'gezakt');
+  end if;
+end $$;
 
 alter table public.mijlpalen
-  add column uitslag             public.pvb_uitslag,
-  add column uitslag_toelichting text check (length(uitslag_toelichting) <= 2000),
-  add column uitslag_door        uuid references public.profielen (id),
-  add column uitslag_op          timestamptz,
+  add column if not exists uitslag             public.pvb_uitslag,
+  add column if not exists uitslag_toelichting text check (length(uitslag_toelichting) <= 2000),
+  add column if not exists uitslag_door        uuid references public.profielen (id),
+  add column if not exists uitslag_op          timestamptz;
+alter table public.mijlpalen drop constraint if exists mijlpalen_uitslag_bij_go;
+alter table public.mijlpalen drop constraint if exists mijlpalen_gezakt_met_reden;
+alter table public.mijlpalen
   add constraint mijlpalen_uitslag_bij_go check (uitslag is null or soort = 'go'),
   add constraint mijlpalen_gezakt_met_reden check (uitslag is distinct from 'gezakt' or nullif(trim(uitslag_toelichting), '') is not null);
 comment on column public.mijlpalen.uitslag is 'Uitslag van de PvB na een go. Gezakt sluit de go (ingetrokken_op gevuld); geslaagd rondt de module af.';
 
 -- Uitslag zetten: alleen een opleider of OiO
-create function public.geef_pvb_uitslag(p_mijlpaal uuid, p_uitslag public.pvb_uitslag, p_toelichting text default null)
+create or replace function public.geef_pvb_uitslag(p_mijlpaal uuid, p_uitslag public.pvb_uitslag, p_toelichting text default null)
 returns void language plpgsql security definer set search_path = '' as $$
 declare v_mp public.mijlpalen; v_tl text := nullif(trim(p_toelichting), '');
 begin
@@ -56,7 +64,7 @@ begin
 end $$;
 
 -- "Geslaagd" terugdraaien (vergissing): de go staat dan weer open
-create function public.trek_uitslag_in(p_mijlpaal uuid)
+create or replace function public.trek_uitslag_in(p_mijlpaal uuid)
 returns void language plpgsql security definer set search_path = '' as $$
 begin
   if not public.is_opleider() then raise exception 'Alleen een opleider of OiO draait een uitslag terug'; end if;
@@ -320,7 +328,8 @@ $$;
 --    Nieuw: categorie + filter p_soort, go-aanvragen (door het kaderlid zelf), PvB-uitslagen,
 --    logboek_id bij een afgetekend dagdeel (zodat de naam een link wordt).
 -- ---------------------------------------------------------------------
-drop function public.begeleidingsoverzicht(date, date, uuid, uuid, text, uuid);
+drop function if exists public.begeleidingsoverzicht(date, date, uuid, uuid, text, uuid);
+drop function if exists public.begeleidingsoverzicht(date, date, uuid, uuid, text, uuid, text);
 create function public.begeleidingsoverzicht(p_van date default null, p_tot date default null, p_auteur uuid default null,
                                              p_persoon uuid default null, p_traject text default null, p_activiteit uuid default null,
                                              p_soort text default null)
