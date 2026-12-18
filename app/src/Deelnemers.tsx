@@ -12,12 +12,6 @@ type Deelname = { id: string; profiel_id: string; traject_id: 'kader' | 'trainer
 
 type Props = { ik: Ik; kModules: Module[]; tModules: Module[]; hModules: Module[]; groep: Groep | null; filter: string }
 
-const plusDagen = (n: number) => {
-  const d = new Date()
-  d.setDate(d.getDate() + n)
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
-}
-
 const GROEPNAAM: Record<Groep, string> = { kader: 'Kaderleden', tio: "TiO's", cwo: 'CWO C', hi: "HI's" }
 
 // Welke groepen mag iemand zien? (De database bepaalt wat er echt in staat.)
@@ -64,8 +58,6 @@ export default function Deelnemers({ ik, kModules, tModules, hModules, groep: ge
 
   const st = (d: string, m: string) => status.find((x) => x.deelname_id === d && x.module_id === m)
   const lbVan = (p: string) => logboeken.find((l) => l.profiel_id === p)
-  const week = plusDagen(-7)
-  const actief = (d: Deelname) => (info.get(d.id)?.laatste_activiteit ?? '') >= week
   const wacht = (d: Deelname) => (info.get(d.id)?.niet_bevestigd ?? 0) > 0
   const go = (d: Deelname) => (info.get(d.id)?.go_gevraagd ?? 0) > 0
   const pvb = (d: Deelname) => status.some((x) => x.deelname_id === d.id && x.status === 'pvb_open')
@@ -77,34 +69,22 @@ export default function Deelnemers({ ik, kModules, tModules, hModules, groep: ge
   const z = zoek.trim().toLowerCase()
   const naamPast = (n: string | undefined | null) => !z || (n ?? '').toLowerCase().includes(z)
 
-  // Wat wacht er op jou? (over alle groepen heen)
-  const begeleid = deelnames.filter((d) => d.traject_id !== 'hi' && ((d.traject_id === 'kader' && (ik.hi || ik.opleider)) || (d.traject_id === 'trainer' && (ik.trainer || ik.opleider))))
-  const tel = {
-    wacht: begeleid.filter(wacht).length,
-    go: begeleid.filter(go).length,
-    pvb: begeleid.filter(pvb).length,
-    af: logboeken.reduce((n, l) => n + wachtAf(l), 0),
-  }
-  const doel = (f: string, g: Groep) => '/deelnemers?groep=' + g + '&filter=' + f
-  const eersteMet = (f: (d: Deelname) => boolean): Groep => (begeleid.some((d) => d.traject_id === 'kader' && f(d)) && groepen.includes('kader') ? 'kader' : groepen.includes('tio') ? 'tio' : 'kader')
-  const kpi = (n: number, k: string, sub: string, pad: string, kleur?: string) => (
-    <button className="card kpi kb" onClick={() => ga(pad)}>
-      <div className="n" style={kleur && n ? { color: kleur } : undefined}>{n}</div>
-      <div className="k">{k}</div>
-      {sub && <div className="sub">{sub}</div>}
-    </button>
-  )
-
-  const filters: [string, string][] =
-    groep === 'cwo' ? [['alle', 'Alle'], ['aftekenen', 'Af te tekenen']]
-      : [['alle', 'Alle'], ['actief', 'Nu actief'], ['wacht', 'Wacht op bevestiging'], ['go', 'Go-gesprek gevraagd'], ['pvb', 'PvB open']]
+  // Filters met het aantal in deze groep: zo zie je meteen wat er op je wacht
+  const cwoAlle = logboeken.filter((l) => naamPast(l.eigenaar?.naam))
+  const filters: [string, string, number | null][] =
+    groep === 'cwo' ? [['alle', 'Alle', null], ['aftekenen', 'Af te tekenen', cwoAlle.reduce((n, l) => n + wachtAf(l), 0)]]
+      : [
+          ['alle', 'Alle', null],
+          ['wacht', 'Wacht op bevestiging', inGroep.filter(wacht).length],
+          ['go', 'Go-gesprek gevraagd', inGroep.filter(go).length],
+          ...(ik.opleider ? [['pvb', 'PvB open', inGroep.filter(pvb).length] as [string, string, number]] : []),
+        ]
   const rijen = inGroep.filter((d) => {
     if (!naamPast(d.profielen?.naam)) return false
     switch (filter) {
       case 'wacht': return wacht(d)
       case 'go': return go(d)
       case 'pvb': return pvb(d)
-      case 'actief': return actief(d)
       default: return true
     }
   })
@@ -116,13 +96,6 @@ export default function Deelnemers({ ik, kModules, tModules, hModules, groep: ge
     <>
       <h1 style={{ fontSize: 34 }}>Deelnemers</h1>
       <div className="muted">Iedereen die je begeleidt. Wie wie begeleidt, spreken de opleiders vooraf af; dat staat niet in de site.</div>
-
-      <div className="kpis">
-        {kpi(tel.wacht, 'wachten op bevestiging', 'stand zelf gezet, nog niet bevestigd', doel('wacht', eersteMet(wacht)), 'var(--w)')}
-        {kpi(tel.go, 'go-gesprek gevraagd', 'alle clusters beheerst en bevestigd', doel('go', eersteMet(go)), 'var(--teald)')}
-        {ik.opleider && kpi(tel.pvb, 'PvB open', 'go gegeven, uitslag nog zetten', doel('pvb', eersteMet(pvb)), 'var(--teald)')}
-        {(ik.trainer || ik.opleider) && kpi(tel.af, ik.opleider ? 'dagdelen wachten op aftekenen' : 'dagdelen wachten op jou', 'CWO C-logboeken', doel('aftekenen', 'cwo'), 'var(--w)')}
-      </div>
 
       <div className="trajkeuze" role="tablist" aria-label="Groepen">
         {groepen.map((g) => (
@@ -141,9 +114,10 @@ export default function Deelnemers({ ik, kModules, tModules, hModules, groep: ge
             <input value={zoek} onChange={(e) => setZoek(e.target.value)} placeholder="Zoek op naam" aria-label="Zoek op naam" />
           </div>
           <div className="chips">
-            {filters.map(([a, b]) => (
+            {filters.map(([a, b, n]) => (
               <button key={a} className={filter === a ? 'on' : ''} onClick={() => ga('/deelnemers?groep=' + groep + (a === 'alle' ? '' : '&filter=' + a))}>
                 {b}
+                {n !== null && <span className={'cnt' + (n ? ' aan' : '')}>{n}</span>}
               </button>
             ))}
           </div>

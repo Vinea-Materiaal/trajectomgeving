@@ -67,7 +67,7 @@ _Geschiedenis. Waar dit botst met "Datamodel v2" onderaan, geldt v2._
 - Zie `docs/datamodel.md` voor de database (go → PvB → uitslag, afronden in één keer, Terugblik).
 - **Menu naar wat je komt doen:** `Mijn traject | Deelnemers | Terugblik | ⚙ Beheer`. Je ziet alleen wat bij je functies hoort.
   - **Mijn traject:** altijd de knoppenrij `Kadertraject | Trainerstraject | CWO C` (+ `HI-traject` voor HI's), met een percentage per traject. Volg je een traject niet, dan alleen de melding "Je volgt nog geen …" (bij CWO C met de knop om een logboek te openen). De laatste keuze wordt onthouden. Adres `#/mijn/<traject>`.
-  - **Deelnemers:** vervangt Overzicht, het CWO C-overzicht en de pagina HI's. Knoppenrij per groep (`Kaderleden | TiO's | CWO C | HI's`), alleen de groepen waar je rechten op hebt. Bovenaan tellers van wat op jou wacht (niet bevestigd, go-gesprek gevraagd, PvB open, dagdelen af te tekenen).
+  - **Deelnemers:** vervangt Overzicht, het CWO C-overzicht en de pagina HI's. Knoppenrij per groep (`Kaderleden | TiO's | CWO C | HI's`), alleen de groepen waar je rechten op hebt. De aantallen staan in de filterknoppen per groep (Wacht op bevestiging, Go-gesprek gevraagd, PvB open; bij CWO C Af te tekenen). De tegels bovenaan en het filter "Nu actief" zijn weggehaald (besluit Tobias 18 december 2026).
   - Bij iemand anders staat bovenaan dezelfde knoppenrij met alleen de trajecten die jij mag zien.
   - **Terugblik** = het oude Begeleiding, met filter op soort. De telling en de knoppen per begeleider zijn op verzoek van Tobias weggehaald (18 december 2026).
   - **Beheer:** Activiteiten (later accounts en functies).
