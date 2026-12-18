@@ -89,7 +89,7 @@ export function MijnTrajectPagina({ ik, traject, tab, kModules, tModules, hModul
           <Cwo5Pagina ik={ik} logboekId={null} />
         </>
       ) : !heeft(traject) ? (
-        <div className="card"><b>{NIET[traject]}</b> {traject === 'hi' ? 'Het HI-traject krijg je met de functie HI.' : 'Een opleider zet het voor je klaar.'}</div>
+        <div className="card"><b>{NIET[traject]}</b> <Uitleg ik={ik} traject={traject} /></div>
       ) : traject === 'hi' ? (
         <HiTraject ik={ik} deelnameId={eigen.deelnames.hi!} modules={hModules} />
       ) : (
@@ -99,3 +99,13 @@ export function MijnTrajectPagina({ ik, traject, tab, kModules, tModules, hModul
   )
 }
 
+
+// Waarom staat er geen traject? Een begeleidersfunctie (HI, trainer) is iets anders dan zelf een traject volgen.
+function Uitleg({ ik, traject }: { ik: Ik; traject: MijnTraject }) {
+  if (traject === 'hi') return <>Het HI-traject krijg je met de functie HI.</>
+  if (traject === 'kader' && (ik.hi || ik.opleider))
+    return <>Het kadertraject is voor kaderleden. Als {ik.opleider ? 'opleider' : 'HI'} begeleid je kaderleden: die vind je onder <a href="#/deelnemers?groep=kader">Deelnemers</a>.{ik.hi && <> Je eigen ontwikkeling als HI staat in het <a href="#/mijn/hi">HI-traject</a>.</>}</>
+  if (traject === 'trainer' && (ik.trainer || ik.opleider))
+    return <>Het trainerstraject is voor trainers in opleiding (TiO). Als {ik.opleider ? 'opleider' : 'trainer'} begeleid je TiO's: die vind je onder <a href="#/deelnemers?groep=tio">Deelnemers</a>.</>
+  return <>Wil je eraan beginnen? Bespreek het met een opleider; die zet het voor je klaar.</>
+}
