@@ -74,3 +74,9 @@ _Geschiedenis. Waar dit botst met "Datamodel v2" onderaan, geldt v2._
 - Het CWO C-logboek is geen tabblad meer in het trainerstraject, maar een eigen traject in de knoppenrij.
 - **Wat kan ik?** Rechtsboven je naam en functies met een ⓘ; het venster gaat de eerste keer vanzelf open. Het rechtenbalkje onder de kop is vervallen. Kun je iets niet, dan staat bij de knop kort waarom.
 - Oude adressen (`#/begeleiding`, `#/activiteiten`, `#/his`, `#/?filter=…`) sturen door.
+
+## Accounts (18 december 2026)
+- Uitnodiging per mail met een knop naar de site; daarna inloggen met een code van 6 cijfers. Code kwijt of uitgelogd: op de site opnieuw aanvragen. Je blijft ingelogd tot je uitlogt.
+- Beheer → Mensen: iemand uitnodigen of een lijst plakken (naam; e-mail; functies), naam, e-mail en functies wijzigen, inlogcode sturen.
+- Inactief = niet meer actief bij Vinea; geen blokkade, nooit automatisch, alles blijft bewaard. Hulpfilters: "nog nooit ingelogd" en "langer dan een jaar niet ingelogd" (jaarlijks nakijken, bijv. in het najaar).
+- In de testomgeving blijft inloggen met een wachtwoord mogelijk; live alleen met een code.

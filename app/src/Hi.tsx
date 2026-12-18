@@ -33,7 +33,7 @@ export function HiOverzicht({ ik, modules, ingebed }: { ik: Ik; modules: Module[
     if (!db) return
     ;(async () => {
       const [d, s] = await Promise.all([
-        db.from('deelnames').select('id, profiel_id, profielen(naam)').eq('traject_id', 'hi'),
+        db.from('deelnames').select('id, profiel_id, profielen!inner(naam, actief)').eq('traject_id', 'hi').eq('profielen.actief', true),
         db.from('hi_scans').select(SCAN_VELDEN),
       ])
       if (d.error || s.error) return setFout('Ophalen lukte niet: ' + (d.error || s.error)!.message)

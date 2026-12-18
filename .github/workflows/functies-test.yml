@@ -1,0 +1,27 @@
+name: Edge Functions bijwerken (testproject)
+
+# Zet de Edge Functions uit supabase/functions op het TESTPROJECT.
+# Alleen met de hand te starten (Actions → deze workflow → Run workflow).
+# Het liveproject staat hier bewust niet in.
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: functies-test
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Edge Functions naar testproject
+    runs-on: ubuntu-latest
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      PROJECT_REF: fvdivewsldvgftgrtwhi
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 3.6.0  # vaste versie: "latest" faalt soms door de limiet van GitHub
+      - name: Functie "uitnodigen" uitrollen
+        run: supabase functions deploy uitnodigen --project-ref "$PROJECT_REF" --no-verify-jwt

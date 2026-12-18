@@ -63,10 +63,10 @@ export const WAT_KAN_IK: [string, string, string[]][] = [
     'Je ziet alle trajecten en logboeken, en de Terugblik: wat begeleiders vastlegden, per week of activiteit.',
     'Go geven op een PvB-module en daarna de uitslag zetten: geslaagd of gezakt (met reden).',
     'Module E vrijgeven en de stappen aftekenen, akkoord geven, alles intrekken en terugzetten.',
-    'Activiteiten klaarzetten (Beheer) en de functies kaderlid, HI, TiO en trainer geven.',
+    'Beheer: mensen uitnodigen (ook een hele lijst), functies kaderlid, HI, TiO en trainer geven, iemand op inactief zetten, en de activiteiten klaarzetten.',
   ]],
   ['beheerder', 'Beheerder', [
-    'De functies opleider, OiO en beheerder geven, en de inhoud van de trajecten beheren.',
+    'Beheer: mensen uitnodigen en alle functies geven, ook opleider, OiO en beheerder; de inhoud van de trajecten beheren.',
     'De audit-log inzien.',
   ]],
 ]
