@@ -465,6 +465,12 @@
     // },
   },
 
+  // Edge Functions. "uitnodigen" controleert het ingelogde account zelf (getUser), daarom
+  // geen controle vooraf door het platform.
+  "functions": {
+    "uitnodigen": { "verify_jwt": false }
+  },
+
   "analytics": {
     "enabled": true,
     "port": 54327,

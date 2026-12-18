@@ -6,7 +6,7 @@ import { ga, onthoud, useRoute, type Route } from './lib/route'
 import Inloggen from './Inloggen'
 import Deelnemers from './Deelnemers'
 import Traject from './Traject'
-import Activiteiten from './Activiteiten'
+import Beheer from './Beheer'
 import Terugblik from './Terugblik'
 import { Cwo5Pagina } from './Cwo5'
 import { HiTraject } from './Hi'
@@ -142,7 +142,7 @@ function Omgeving({ sessie }: { sessie: Session }) {
         ) : route.scherm === 'cwo5' ? (
           route.logboek ? <Cwo5Pagina ik={ik} logboekId={route.logboek} /> : (window.location.replace('#/mijn/cwo'), null)
         ) : route.scherm === 'beheer' ? (
-          ik.opleider ? <Activiteiten /> : <div className="card">Activiteiten zetten de opleiders klaar. Functies en de inhoud van de trajecten beheer je voorlopig in Supabase.</div>
+          ik.opleider || ik.beheerder ? <Beheer ik={ik} /> : <div className="card">Beheer is voor opleiders, OiO's en beheerders.</div>
         ) : route.scherm === 'terugblik' ? (
           ik.opleider ? <Terugblik /> : <div className="card">De terugblik is alleen voor opleiders.</div>
         ) : route.scherm === 'hi' ? (

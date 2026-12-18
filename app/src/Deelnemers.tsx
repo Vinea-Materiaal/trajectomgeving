@@ -8,7 +8,7 @@ import { Balk } from './onderdelen'
 import { OpenenVoor, Ubar } from './Cwo5'
 import { HiOverzicht } from './Hi'
 
-type Deelname = { id: string; profiel_id: string; traject_id: 'kader' | 'trainer' | 'hi'; profielen: { naam: string } | null }
+type Deelname = { id: string; profiel_id: string; traject_id: 'kader' | 'trainer' | 'hi'; profielen: { naam: string; actief: boolean } | null }
 
 type Props = { ik: Ik; kModules: Module[]; tModules: Module[]; hModules: Module[]; groep: Groep | null; filter: string }
 
@@ -29,6 +29,7 @@ export default function Deelnemers({ ik, kModules, tModules, hModules, groep: ge
   const [info, setInfo] = useState<Map<string, Info>>(new Map())
   const [logboeken, setLogboeken] = useState<Logboek[]>([])
   const [zoek, setZoek] = useState('')
+  const [metInactief, setMetInactief] = useState(false)
   const [fout, setFout] = useState('')
   const groepen = groepenVan(ik)
   const groep = gekozen && groepen.includes(gekozen) ? gekozen : groepen[0]
@@ -38,7 +39,7 @@ export default function Deelnemers({ ik, kModules, tModules, hModules, groep: ge
     if (!db) return
     ;(async () => {
       const [d, s, i, l] = await Promise.all([
-        db.from('deelnames').select('id, profiel_id, traject_id, profielen(naam)').neq('profiel_id', ik.id),
+        db.from('deelnames').select('id, profiel_id, traject_id, profielen(naam, actief)').neq('profiel_id', ik.id),
         db.rpc('module_status'),
         db.rpc('deelname_info'),
         ik.trainer || ik.opleider ? db.from('cwo5_logboeken').select(LOGBOEK_VELDEN).neq('profiel_id', ik.id) : Promise.resolve({ data: [], error: null }),
@@ -55,6 +56,9 @@ export default function Deelnemers({ ik, kModules, tModules, hModules, groep: ge
   if (!groep) return <div className="card">Je begeleidt (nog) niemand. Je eigen trajecten staan onder Mijn traject.</div>
   if (fout) return <p className="melding">{fout}</p>
   if (deelnames === null) return <p className="muted">Laden…</p>
+  // Inactief is een label: standaard niet in de lijst, wel met "Toon inactief"
+  const nInactief = deelnames.filter((d) => d.profielen?.actief === false).length
+  const zichtbaar = metInactief ? deelnames : deelnames.filter((d) => d.profielen?.actief !== false)
 
   const st = (d: string, m: string) => status.find((x) => x.deelname_id === d && x.module_id === m)
   const lbVan = (p: string) => logboeken.find((l) => l.profiel_id === p)
@@ -65,7 +69,7 @@ export default function Deelnemers({ ik, kModules, tModules, hModules, groep: ge
   const wachtAf = (l: Logboek | undefined) => (l ? l.dagdelen.filter((x) => !x.afgetekend_op && (ik.opleider || x.trainer_id === ik.id)).length : 0)
 
   const traject = groep === 'tio' ? 'trainer' : 'kader'
-  const inGroep = deelnames.filter((d) => d.traject_id === traject && groep !== 'cwo' && groep !== 'hi')
+  const inGroep = zichtbaar.filter((d) => d.traject_id === traject && groep !== 'cwo' && groep !== 'hi')
   const z = zoek.trim().toLowerCase()
   const naamPast = (n: string | undefined | null) => !z || (n ?? '').toLowerCase().includes(z)
 
@@ -90,7 +94,7 @@ export default function Deelnemers({ ik, kModules, tModules, hModules, groep: ge
   })
   const cwoRijen = groep === 'cwo' ? logboeken.filter((l) => naamPast(l.eigenaar?.naam) && (filter !== 'aftekenen' || wachtAf(l) > 0)) : []
   const aantal = (g: Groep) =>
-    g === 'cwo' ? logboeken.length : g === 'hi' ? deelnames.filter((d) => d.traject_id === 'hi').length : deelnames.filter((d) => d.traject_id === (g === 'tio' ? 'trainer' : 'kader')).length
+    g === 'cwo' ? logboeken.length : g === 'hi' ? zichtbaar.filter((d) => d.traject_id === 'hi').length : zichtbaar.filter((d) => d.traject_id === (g === 'tio' ? 'trainer' : 'kader')).length
 
   return (
     <>
@@ -114,6 +118,11 @@ export default function Deelnemers({ ik, kModules, tModules, hModules, groep: ge
             <input value={zoek} onChange={(e) => setZoek(e.target.value)} placeholder="Zoek op naam" aria-label="Zoek op naam" />
           </div>
           <div className="chips">
+            {nInactief > 0 && (
+              <button className={metInactief ? 'on' : ''} onClick={() => setMetInactief((x) => !x)}>
+                Toon inactief<span className="cnt">{nInactief}</span>
+              </button>
+            )}
             {filters.map(([a, b, n]) => (
               <button key={a} className={filter === a ? 'on' : ''} onClick={() => ga('/deelnemers?groep=' + groep + (a === 'alle' ? '' : '&filter=' + a))}>
                 {b}
@@ -172,7 +181,7 @@ export default function Deelnemers({ ik, kModules, tModules, hModules, groep: ge
               <button className="row" key={l.id} onClick={() => ga('/cwo5/' + l.id)}>
                 <div>
                   <div style={{ fontWeight: 600 }}>{l.eigenaar?.naam ?? 'Onbekend'}</div>
-                  <div className="muted small">CWO C{deelnames.some((d) => d.profiel_id === l.profiel_id && d.traject_id === 'trainer') ? ' · TiO' : ''}</div>
+                  <div className="muted small">CWO C{zichtbaar.some((d) => d.profiel_id === l.profiel_id && d.traject_id === 'trainer') ? ' · TiO' : ''}</div>
                 </div>
                 <div><Ubar l={l} /></div>
                 <div className="small muted">{cwoStatus(l)}</div>

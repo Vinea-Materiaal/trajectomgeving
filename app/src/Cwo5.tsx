@@ -38,11 +38,11 @@ function useTrainers(zonder: string) {
   useEffect(() => {
     supabase
       ?.from('rollen')
-      .select('profiel_id, profielen(naam)')
+      .select('profiel_id, profielen(naam, actief)')
       .in('rol', ['trainer', 'opleider', 'oio'])
       .then(({ data }) => {
-        const l = ((data ?? []) as unknown as { profiel_id: string; profielen: { naam: string } | null }[])
-          .filter((x) => x.profiel_id !== zonder)
+        const l = ((data ?? []) as unknown as { profiel_id: string; profielen: { naam: string; actief: boolean } | null }[])
+          .filter((x) => x.profiel_id !== zonder && x.profielen?.actief !== false)
           .map((x) => ({ id: x.profiel_id, naam: x.profielen?.naam ?? 'Onbekend' }))
         setLijst([...new Map(l.map((x) => [x.id, x])).values()].sort((a, b) => a.naam.localeCompare(b.naam)))
       })
@@ -156,7 +156,7 @@ export function OpenenVoor({ ik }: { ik: Ik }) {
     if (!db) return
     ;(async () => {
       const [p, l] = await Promise.all([
-        ik.opleider ? db.from('profielen').select('id, naam') : db.from('deelnames').select('id:profiel_id, profielen(naam)').eq('traject_id', 'trainer'),
+        ik.opleider ? db.from('profielen').select('id, naam').eq('actief', true) : db.from('deelnames').select('id:profiel_id, profielen!inner(naam, actief)').eq('traject_id', 'trainer').eq('profielen.actief', true),
         db.from('cwo5_logboeken').select('profiel_id'),
       ])
       const met = new Set(((l.data ?? []) as { profiel_id: string }[]).map((x) => x.profiel_id))
@@ -424,10 +424,10 @@ function useOpleiders() {
   useEffect(() => {
     supabase
       ?.from('rollen')
-      .select('profiel_id, profielen(naam)')
+      .select('profiel_id, profielen(naam, actief)')
       .in('rol', ['opleider', 'oio'])
       .then(({ data }) => {
-        const l = ((data ?? []) as unknown as { profiel_id: string; profielen: { naam: string } | null }[]).map((x) => ({ id: x.profiel_id, naam: x.profielen?.naam ?? 'Onbekend' }))
+        const l = ((data ?? []) as unknown as { profiel_id: string; profielen: { naam: string; actief: boolean } | null }[]).filter((x) => x.profielen?.actief !== false).map((x) => ({ id: x.profiel_id, naam: x.profielen?.naam ?? 'Onbekend' }))
         setLijst([...new Map(l.map((x) => [x.id, x])).values()].sort((a, b) => a.naam.localeCompare(b.naam)))
       })
   }, [])

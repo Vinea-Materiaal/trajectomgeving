@@ -1,0 +1,13 @@
+<!-- Supabase → Authentication → Emails → "Invite user"
+     Onderwerp: Je bent uitgenodigd voor de trajectomgeving van Vinea Zeilscholen -->
+<div style="font-family:Arial,Helvetica,sans-serif;max-width:520px;margin:0 auto;color:#1d2b33;line-height:1.5">
+  <h2 style="color:#0a8f8f;margin:0 0 12px">Welkom bij de trajectomgeving</h2>
+  <p>Hoi {{ .Data.naam }},</p>
+  <p>Je bent uitgenodigd voor de online trajectomgeving van Vinea Zeilscholen. Daar zie je waar je staat in je traject, wat er met je besproken is en waar je aan werkt.</p>
+  <p style="margin:24px 0">
+    <a href="{{ .ConfirmationURL }}" style="background:#0a8f8f;color:#ffffff;text-decoration:none;padding:12px 20px;border-radius:8px;font-weight:bold;display:inline-block">Naar de trajectomgeving</a>
+  </p>
+  <p>Daarna log je in met dit e-mailadres: je krijgt dan steeds een code van 6 cijfers per mail. Een wachtwoord heb je niet nodig.</p>
+  <p style="color:#6b7a83;font-size:13px">Werkt de knop niet meer (hij is 24 uur geldig)? Ga dan naar de site en vul je e-mailadres in; je krijgt een code.<br>Verwachtte je deze mail niet? Dan kun je hem negeren.</p>
+  <p style="color:#6b7a83;font-size:13px">De opleiders van Vinea Zeilscholen</p>
+</div>
