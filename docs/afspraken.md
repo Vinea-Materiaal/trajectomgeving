@@ -69,7 +69,7 @@ _Geschiedenis. Waar dit botst met "Datamodel v2" onderaan, geldt v2._
   - **Mijn traject:** altijd de knoppenrij `Kadertraject | Trainerstraject | CWO C` (+ `HI-traject` voor HI's), met een percentage per traject. Volg je een traject niet, dan alleen de melding "Je volgt nog geen …" (bij CWO C met de knop om een logboek te openen). De laatste keuze wordt onthouden. Adres `#/mijn/<traject>`.
   - **Deelnemers:** vervangt Overzicht, het CWO C-overzicht en de pagina HI's. Knoppenrij per groep (`Kaderleden | TiO's | CWO C | HI's`), alleen de groepen waar je rechten op hebt. Bovenaan tellers van wat op jou wacht (niet bevestigd, go-gesprek gevraagd, PvB open, dagdelen af te tekenen).
   - Bij iemand anders staat bovenaan dezelfde knoppenrij met alleen de trajecten die jij mag zien.
-  - **Terugblik** = het oude Begeleiding, met filter op soort en een telling van de selectie.
+  - **Terugblik** = het oude Begeleiding, met filter op soort. De telling en de knoppen per begeleider zijn op verzoek van Tobias weggehaald (18 december 2026).
   - **Beheer:** Activiteiten (later accounts en functies).
 - Het CWO C-logboek is geen tabblad meer in het trainerstraject, maar een eigen traject in de knoppenrij.
 - **Wat kan ik?** Rechtsboven je naam en functies met een ⓘ; het venster gaat de eerste keer vanzelf open. Het rechtenbalkje onder de kop is vervallen. Kun je iets niet, dan staat bij de knop kort waarom.

@@ -24,12 +24,6 @@ const TRAJECT: Record<string, string> = { kader: 'kadertraject', trainer: 'train
 const SOORT: [string, string][] = [
   ['', 'Alles'], ['registratie', 'Gesprekken en opmerkingen'], ['voortgang', 'Clusterstand'], ['mijlpaal', 'Mijlpalen'], ['dagdeel', 'Dagdelen'],
 ]
-// Telling bovenaan, in deze volgorde
-const TELLING: [string, string][] = [
-  ['go aangevraagd', 'go aangevraagd'], ['go gegeven', 'go gegeven'], ['geslaagd', 'geslaagd'], ['gezakt', 'gezakt'],
-  ['afgerond', 'afgerond'], ['akkoord', 'akkoord'], ['dagdeel afgetekend', 'dagdelen afgetekend'],
-]
-
 // Alleen voor opleiders: achteraf terugkijken. Wie heeft iets vastgelegd, voor wie, wanneer, bij welke activiteit en wat er staat.
 // Met de filters Activiteit en Mijlpalen zie je per week wat er is aangevraagd, gegeven en afgerond.
 export default function Terugblik() {
@@ -75,17 +69,6 @@ export default function Terugblik() {
   }, [f.van, f.tot, f.auteur, f.persoon, f.traject, f.activiteit, f.soort])
 
   const zet = (k: keyof typeof f, v: string) => setF((x) => ({ ...x, [k]: v }))
-  const perAuteur = new Map<string, { naam: string; n: number; voor: Set<string> }>()
-  const telling = new Map<string, number>()
-  for (const r of rijen ?? []) telling.set(r.soort, (telling.get(r.soort) ?? 0) + 1)
-  const act = acts.find((a) => a.id === f.activiteit)
-  for (const r of rijen ?? []) {
-    if (r.auteur_id === r.persoon_id) continue // een go-aanvraag doet het kaderlid zelf
-    const x = perAuteur.get(r.auteur_id) ?? { naam: r.auteur ?? 'Onbekend', n: 0, voor: new Set<string>() }
-    x.n++
-    x.voor.add(r.persoon_id)
-    perAuteur.set(r.auteur_id, x)
-  }
 
   return (
     <>
@@ -118,21 +101,6 @@ export default function Terugblik() {
       </div>
       {fout && <p className="melding">{fout}</p>}
       {rijen === null && !fout && <p className="muted">Laden…</p>}
-      {rijen && rijen.length > 0 && TELLING.some(([k]) => telling.get(k)) && (
-        <div className="lock" style={{ margin: '0 0 12px' }}>
-          <b>{act ? act.naam : 'Deze selectie'}:</b>{' '}
-          {TELLING.filter(([k]) => telling.get(k)).map(([k, v]) => telling.get(k) + ' ' + v).join(' · ')}
-        </div>
-      )}
-      {perAuteur.size > 0 && (
-        <div className="chips">
-          {[...perAuteur.entries()].sort((a, b) => b[1].n - a[1].n).map(([id, x]) => (
-            <button key={id} className={f.auteur === id ? 'on' : ''} onClick={() => zet('auteur', f.auteur === id ? '' : id)}>
-              {x.naam}: {x.n}× bij {x.voor.size} {x.voor.size === 1 ? 'persoon' : 'personen'}
-            </button>
-          ))}
-        </div>
-      )}
       {rijen && (
         <div style={{ overflowX: 'auto' }}>
           <table className="lb">
