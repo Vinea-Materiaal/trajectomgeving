@@ -87,3 +87,10 @@ Migratie `20261218090000_feedback_ronde_3.sql`, tests in `supabase/tests/feedbac
 - Geldt voor kader C (PvB 4.4), kader D (PvB KS4, voorheen "Kampstaf 4"), trainer B (PvB 4.1), trainer D (PvB 4.8) en module E (PvB 4.7). Trainer B en D sluiten nu af met `go` (met go-aanvraag door de TiO); trainer A en C houden `akkoord`. Module E: `rond_b4_af` geeft na de vier stappen de go.
 - **Afronden in één keer.** `sluit_module_af` (afronden, go, akkoord) terwijl niet alle clusters beheerst en bevestigd zijn: toelichting verplicht, alle clusters gaan op "beheerst" (bevestigd), met een regel in `voortgang`. Bij intrekken blijven ze staan.
 - **Begeleidingsoverzicht** (in de app: Terugblik): nieuwe parameter `p_soort` (registratie, voortgang, mijlpaal, dagdeel) en kolommen `categorie` en `logboek_id`. Erbij: go-aanvragen (door de deelnemer zelf) en PvB-uitslagen.
+
+## Accounts (18 december 2026)
+Migratie `20261219090000_accounts.sql`, tests in `supabase/tests/accounts.test.sql`, Edge Function `supabase/functions/uitnodigen`. Instellen: `docs/accounts-instellen.md`.
+- Alleen op uitnodiging (zelf aanmelden staat uit). De Edge Function `uitnodigen` maakt het account aan en stuurt de uitnodiging (knop naar de site), of wijzigt een e-mailadres. Ze controleert met `mag_accounts_beheren()` (opleider, OiO of beheerder) en zoekt met `account_bij_email()` of het adres al bestaat. Functies zet de app daarna via de tabel `rollen` (opleider: kaderlid, HI, TiO, trainer; beheerder: alles).
+- Inloggen met een e-mailcode van 6 cijfers (`signInWithOtp` zonder nieuwe accounts, `verifyOtp`). Code kwijt: opnieuw aanvragen.
+- `profielen.actief` is een **label**, geen blokkade: inactieven kunnen inloggen en hun traject zien, maar staan niet in Deelnemers en de keuzelijsten. Alleen `zet_actief()` door een opleider of beheerder, nooit automatisch.
+- `mensen()`: lijst voor Beheer → Mensen (naam, e-mail, functies, actief, laatst ingelogd, uitgenodigd door). `zet_naam()`.
