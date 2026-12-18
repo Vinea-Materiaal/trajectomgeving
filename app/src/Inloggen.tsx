@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from 'react'
 import { supabase } from './lib/supabase'
 
-// Inloggen met een code van 6 cijfers per e-mail (besluit Tobias 18 december 2026).
+// Inloggen met een code van 6 cijfers per e-mail (de site accepteert ook langere codes, tot 10 cijfers,
+// als de lengte in Supabase anders staat) (besluit Tobias 18 december 2026).
 // Alleen wie is uitgenodigd, krijgt een code: een account aanmaken kan hier niet.
 // Code kwijt of uitgelogd? Gewoon opnieuw je e-mailadres invullen. Je blijft ingelogd tot je uitlogt.
 // In de testomgeving kan het ook met een wachtwoord (voor de testprofielen). Dat staat NIET aan in de live-versie.
@@ -77,7 +78,7 @@ export default function Inloggen({ testomgeving }: { testomgeving: boolean }) {
           {melding && <p className={melding.soort}>{melding.tekst}</p>}
           <label>
             Code
-            <input inputMode="numeric" autoComplete="one-time-code" pattern="[0-9 ]*" maxLength={7} required autoFocus
+            <input inputMode="numeric" autoComplete="one-time-code" pattern="[0-9 ]*" maxLength={12} required autoFocus
               value={code} onChange={(e) => setCode(e.target.value)} style={{ fontSize: 22, letterSpacing: 6, textAlign: 'center' }} />
           </label>
           <button className="btn" disabled={bezig || code.replace(/\D/g, '').length < 6}>Inloggen</button>
