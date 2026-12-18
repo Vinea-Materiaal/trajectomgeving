@@ -465,6 +465,45 @@
     // },
   },
 
+  // Instellingen van de online projecten (test en live), zodat ze niet met de hand hoeven.
+  // Zetten met de workflow "Instellingen bijwerken" (supabase config push). Wat hier niet staat,
+  // komt uit het gedeelte hierboven (dat is ook de lokale ontwikkelomgeving).
+  // De SMTP-gegevens van Brevo staan als geheim in GitHub (BREVO_SMTP_LOGIN, BREVO_SMTP_KEY), nooit hier.
+  "remotes": {
+    "test": {
+      "project_id": "fvdivewsldvgftgrtwhi",
+      "auth": {
+        "site_url": "https://vinea-materiaal.github.io/trajectomgeving/",
+        "additional_redirect_urls": ["https://vinea-materiaal.github.io/trajectomgeving/**", "http://127.0.0.1:5173/trajectomgeving/**"],
+        "enable_signup": false,
+        "rate_limit": { "email_sent": 100, "token_verifications": 30, "sign_in_sign_ups": 30 },
+        "email": {
+          "enabled": true,
+          "enable_confirmations": true,
+          "otp_length": 6,
+          "otp_expiry": 3600,
+          "max_frequency": "60s",
+          "template": {
+            "invite": { "subject": "Je bent uitgenodigd voor de trajectomgeving van Vinea Zeilscholen", "content_path": "./supabase/templates/uitnodiging.html" },
+            "magic_link": { "subject": "Je inlogcode voor de Vinea trajectomgeving", "content_path": "./supabase/templates/inlogcode.html" },
+            "confirmation": { "subject": "Je inlogcode voor de Vinea trajectomgeving", "content_path": "./supabase/templates/inlogcode.html" }
+          },
+          "smtp": {
+            "enabled": true,
+            "host": "smtp-relay.brevo.com",
+            "port": 587,
+            "user": "env(BREVO_SMTP_LOGIN)",
+            "pass": "env(BREVO_SMTP_KEY)",
+            "admin_email": "vinea.materiaal@gmail.com",
+            "sender_name": "Vinea trajectomgeving"
+          }
+        }
+      }
+    }
+    // "live": dezelfde instellingen met project_id "pemuuiqievloitnifmfl" en het adres van het domein;
+    // pas toevoegen als het liveproject wordt ingericht (afzender dan noreply@ het eigen domein).
+  },
+
   // Edge Functions. "uitnodigen" controleert het ingelogde account zelf (getUser), daarom
   // geen controle vooraf door het platform.
   "functions": {

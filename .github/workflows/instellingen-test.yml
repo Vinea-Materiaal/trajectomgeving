@@ -1,0 +1,46 @@
+name: Instellingen bijwerken (testproject)
+
+# Zet de inlog- en mailinstellingen uit supabase/config.jsonc ("remotes" → "test") op het TESTPROJECT:
+# zelf aanmelden uit, code van 6 cijfers, adres van de site, mailsjablonen, Brevo (SMTP), limieten.
+# Alleen met de hand te starten. Eerst zonder "toepassen" draaien: dan zie je alleen wat er zou veranderen.
+# Nodig in GitHub (Settings → Secrets → Actions): BREVO_SMTP_LOGIN en BREVO_SMTP_KEY.
+
+on:
+  workflow_dispatch:
+    inputs:
+      toepassen:
+        description: 'Wijzigingen echt doorvoeren (anders alleen laten zien)'
+        type: boolean
+        default: false
+
+concurrency:
+  group: instellingen-test
+  cancel-in-progress: false
+
+jobs:
+  config:
+    name: Instellingen naar testproject
+    runs-on: ubuntu-latest
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      BREVO_SMTP_LOGIN: ${{ secrets.BREVO_SMTP_LOGIN }}
+      BREVO_SMTP_KEY: ${{ secrets.BREVO_SMTP_KEY }}
+      PROJECT_REF: fvdivewsldvgftgrtwhi
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 3.6.0
+      - name: Geheimen aanwezig?
+        run: |
+          if [ -z "$BREVO_SMTP_LOGIN" ] || [ -z "$BREVO_SMTP_KEY" ]; then
+            echo "::error::Zet eerst BREVO_SMTP_LOGIN en BREVO_SMTP_KEY als secret in GitHub."
+            exit 1
+          fi
+      - name: Wat zou er veranderen?
+        if: ${{ !inputs.toepassen }}
+        # Zonder --yes laat de CLI de verschillen zien en verandert hij niets
+        run: supabase config push --project-ref "$PROJECT_REF" || echo "Alleen bekeken, niets veranderd. Draai opnieuw met 'toepassen' aan."
+      - name: Instellingen toepassen
+        if: ${{ inputs.toepassen }}
+        run: supabase config push --project-ref "$PROJECT_REF" --yes
