@@ -12,6 +12,7 @@ import { Cwo5Pagina } from './Cwo5'
 import { HiTraject } from './Hi'
 import { MijnTrajectPagina } from './Trajectkeuze'
 import { Toast } from './onderdelen'
+import Privacy from './Privacy'
 
 const omgeving = import.meta.env.VITE_OMGEVING ?? 'lokaal'
 const logo = `${import.meta.env.BASE_URL}vinea-logo.svg`
@@ -19,6 +20,7 @@ const logo = `${import.meta.env.BASE_URL}vinea-logo.svg`
 export default function App() {
   const [sessie, setSessie] = useState<Session | null>(null)
   const [klaar, setKlaar] = useState(false)
+  const route = useRoute()
 
   useEffect(() => {
     if (!supabase) return
@@ -47,8 +49,11 @@ export default function App() {
             <img className="logo" src={logo} alt="Vinea" />
           </header>
           <main>
-            <Inloggen testomgeving={omgeving === 'test' || omgeving === 'lokaal'} />
+            {route.scherm === 'privacy'
+              ? <Privacy terug={() => ga('/')} />
+              : <Inloggen testomgeving={omgeving === 'test' || omgeving === 'lokaal'} />}
           </main>
+          <Voet />
         </>
       )}
     </>
@@ -143,6 +148,8 @@ function Omgeving({ sessie }: { sessie: Session }) {
           route.logboek ? <Cwo5Pagina ik={ik} logboekId={route.logboek} /> : (window.location.replace('#/mijn/cwo'), null)
         ) : route.scherm === 'beheer' ? (
           ik.opleider || ik.beheerder ? <Beheer ik={ik} /> : <div className="card">Beheer is voor opleiders, OiO's en beheerders.</div>
+        ) : route.scherm === 'privacy' ? (
+          <Privacy terug={() => window.history.back()} />
         ) : route.scherm === 'terugblik' ? (
           ik.opleider ? <Terugblik /> : <div className="card">De terugblik is alleen voor opleiders.</div>
         ) : route.scherm === 'hi' ? (
@@ -153,8 +160,18 @@ function Omgeving({ sessie }: { sessie: Session }) {
           <p className="muted">Laden…</p>
         )}
       </main>
+      <Voet />
       <Toast />
     </>
+  )
+}
+
+// Onderaan elke pagina: de link naar de privacytekst
+function Voet() {
+  return (
+    <footer className="voet">
+      Vinea Zeilscholen · trajectomgeving · <a href="#/privacy">Privacy</a>
+    </footer>
   )
 }
 

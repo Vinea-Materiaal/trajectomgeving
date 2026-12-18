@@ -80,3 +80,10 @@ _Geschiedenis. Waar dit botst met "Datamodel v2" onderaan, geldt v2._
 - Beheer → Mensen: iemand uitnodigen of een lijst plakken (naam; e-mail; functies), naam, e-mail en functies wijzigen, inlogcode sturen.
 - Inactief = niet meer actief bij Vinea; geen blokkade, nooit automatisch, alles blijft bewaard. Hulpfilters: "nog nooit ingelogd" en "langer dan een jaar niet ingelogd" (jaarlijks nakijken, bijv. in het najaar).
 - In de testomgeving blijft inloggen met een wachtwoord mogelijk; live alleen met een code.
+
+## Privacy (18 december 2026, besluiten Tobias)
+- Privacytekst in lagen op `#/privacy` (ook zonder in te loggen): eerst kort, daaronder de volledige tekst. Link op het inlogscherm, onderaan elke pagina en in de uitnodigingsmail. Tekst in `app/src/Privacy.tsx` (versie bovenaan).
+- Bewaren zolang iemand actief is en tot **2 jaar nadat iemand op inactief is gezet**; daarna verwijderen of anonimiseren bij de jaarlijkse controle in het najaar.
+- Geen apart contactadres: vragen via de opleiders.
+- **Concept**: nog laten nakijken door kantoor van Vinea (wie is verantwoordelijk, grondslag).
+- Nog te bouwen: in Beheer → Mensen een filter "langer dan 2 jaar inactief" en een manier om iemand te verwijderen of te anonimiseren.
