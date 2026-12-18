@@ -178,3 +178,12 @@ details summary{cursor:pointer;padding:4px 0}
 @media(max-width:600px){.watnaam>span:first-child{display:none}.wat{position:fixed;left:4vw;right:4vw;top:64px;width:auto}}
 .chips .cnt{display:inline-block;min-width:20px;margin-left:7px;padding:0 6px;border-radius:20px;background:var(--bg);color:var(--muted);font-size:12px;font-weight:600;text-align:center}
 .chips .cnt.aan{background:var(--wbg);color:var(--w)}
+
+/* Privacy en voettekst */
+.voet{text-align:center;color:var(--muted);font-size:12.5px;padding:0 14px 28px}
+.voet a{color:var(--teald)}
+.privacy{max-width:760px;margin:0 auto}
+.privacy h3{font-size:16px;margin:18px 0 4px}
+.privacy p,.privacy li{font-size:14.5px;line-height:1.55}
+.privacy .kort dt{font-weight:600;margin-top:10px}
+.privacy .kort dd{margin:2px 0 0}

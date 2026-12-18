@@ -104,6 +104,9 @@ export default function Inloggen({ testomgeving }: { testomgeving: boolean }) {
         </form>
       )}
 
+      <p className="muted small" style={{ marginTop: 10 }}>
+        Wat we met je gegevens doen, lees je in de <a href="#/privacy">privacytekst</a>.
+      </p>
       {testomgeving && (
         <p className="muted small" style={{ marginTop: 10 }}>
           Testomgeving:{' '}

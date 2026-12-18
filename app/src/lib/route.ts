@@ -9,7 +9,8 @@ import { useEffect, useState } from 'react'
 //   #/cwo5[/<logboek>]                   CWO C-logboek van een ander (eigen: #/mijn/cwo)
 //   #/hi/<deelname>                      HI-traject van een andere HI
 //   #/terugblik                          terugblik: wat begeleiders vastlegden (opleiders)
-//   #/beheer                             beheer: activiteiten van het jaar (opleiders)
+//   #/beheer                             beheer: mensen en activiteiten (opleiders, beheerders)
+//   #/privacy                            privacytekst (ook zonder in te loggen)
 // Oude adressen (#/begeleiding, #/activiteiten, #/his, #/?filter=…) werken nog.
 export type MijnTraject = 'kader' | 'trainer' | 'cwo' | 'hi'
 export type Groep = 'kader' | 'tio' | 'cwo' | 'hi'
@@ -23,6 +24,7 @@ export type Route =
   | { scherm: 'hi'; deelname: string }
   | { scherm: 'terugblik' }
   | { scherm: 'beheer' }
+  | { scherm: 'privacy' }
 
 const MIJN: MijnTraject[] = ['kader', 'trainer', 'cwo', 'hi']
 const GROEP: Groep[] = ['kader', 'tio', 'cwo', 'hi']
@@ -44,6 +46,7 @@ export function leesRoute(hash: string): Route {
   if (d[0] === 'hi' && d[1]) return { scherm: 'hi', deelname: d[1] }
   if (d[0] === 'terugblik' || d[0] === 'begeleiding') return { scherm: 'terugblik' }
   if (d[0] === 'beheer' || d[0] === 'activiteiten') return { scherm: 'beheer' }
+  if (d[0] === 'privacy') return { scherm: 'privacy' }
   if (d[0] === 'his') return { scherm: 'deelnemers', groep: 'hi', filter: 'alle' }
   // Oud: #/?filter=… was het overzicht
   const f = q.get('filter')
