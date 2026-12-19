@@ -24,11 +24,14 @@ export default function Inloggen({ testomgeving }: { testomgeving: boolean }) {
     setBezig(false)
     if (error) {
       const wacht = /seconds|rate|frequency/i.test(error.message)
+      const nietKlaar = /signups? not allowed|not confirmed/i.test(error.message)
       return setMelding({
         soort: 'fout',
         tekst: wacht
           ? 'Je hebt net al een code gevraagd. Wacht een minuut en probeer het opnieuw.'
-          : 'Dat lukte niet. Is dit het e-mailadres waarop je bent uitgenodigd? Vraag het anders na bij de opleiders.',
+          : nietKlaar
+            ? 'Je account is nog niet klaar of je bent niet uitgenodigd op dit e-mailadres. Vraag een opleider om je een inlogcode te sturen.'
+            : 'Dat lukte niet. Is dit het e-mailadres waarop je bent uitgenodigd? Vraag het anders na bij de opleiders.',
       })
     }
     setCode('')

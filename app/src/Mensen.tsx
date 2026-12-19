@@ -321,6 +321,9 @@ function Bewerken({ ik, m, sluit, klaar }: { ik: Ik; m: Mens; sluit: () => void;
     klaar()
   }
   async function codeSturen() {
+    // Eerst klaarzetten (bevestigen): nodig voor uitnodigingen van vóór 19 december 2026.
+    const k = await functie({ actie: 'klaarzetten', id: m.id, email: m.email })
+    if (!k.ok) return toast(k.fout ?? 'Klaarzetten lukte niet')
     const { error } = await supabase!.auth.signInWithOtp({ email: m.email, options: { shouldCreateUser: false } })
     toast(error ? melding(error) : 'Inlogcode gestuurd naar ' + m.email)
   }

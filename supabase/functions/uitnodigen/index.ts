@@ -4,6 +4,11 @@
 //   { actie: 'uitnodigen', naam, email }  → nieuw account + uitnodigingsmail met een knop naar de site.
 //                                           Bestaat het e-mailadres al: { bestaat: true, id }.
 //   { actie: 'email', id, email }         → e-mailadres van een account wijzigen.
+//   { actie: 'klaarzetten', id, email }   → account bevestigen, zodat inloggen met een code werkt
+//                                           (voor uitnodigingen van vóór 19 december 2026).
+//
+// Een uitgenodigd account wordt meteen bevestigd (19 december 2026). Inloggen gaat altijd met een
+// code; de knop in de uitnodiging is alleen een link naar de site en verloopt dus niet.
 //
 // Alleen voor opleiders, OiO's en beheerders: dat controleert de database (mag_accounts_beheren) met
 // het account van wie de functie aanroept. Functies zet de app daarna zelf, met de gewone regels
@@ -79,6 +84,9 @@ Deno.serve(async (req) => {
       redirectTo: site,
     })
     if (error) return antwoord(400, { fout: 'Uitnodigen lukte niet: ' + error.message })
+    // Meteen bevestigen: anders weigert Supabase later een inlogcode ("Signups not allowed for otp").
+    const { error: bevFout } = await beheer.auth.admin.updateUserById(data.user.id, { email_confirm: true })
+    if (bevFout) return antwoord(400, { fout: 'Uitgenodigd, maar klaarzetten lukte niet: ' + bevFout.message })
     return antwoord(200, { bestaat: false, id: data.user.id })
   }
 
@@ -87,6 +95,13 @@ Deno.serve(async (req) => {
     if (bestaand && bestaand !== body.id) return antwoord(400, { fout: 'Er is al een ander account met dit e-mailadres' })
     const { error } = await beheer.auth.admin.updateUserById(body.id, { email, email_confirm: true })
     if (error) return antwoord(400, { fout: 'E-mailadres wijzigen lukte niet: ' + error.message })
+    return antwoord(200, { ok: true })
+  }
+
+  if (body.actie === 'klaarzetten') {
+    if (!body.id || bestaand !== body.id) return antwoord(400, { fout: 'Dit e-mailadres hoort niet bij dit account' })
+    const { error } = await beheer.auth.admin.updateUserById(body.id, { email_confirm: true })
+    if (error) return antwoord(400, { fout: 'Klaarzetten lukte niet: ' + error.message })
     return antwoord(200, { ok: true })
   }
 
