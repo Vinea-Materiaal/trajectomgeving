@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { UitlegPagina } from './Uitleg'
 import type { Session } from '@supabase/supabase-js'
 import { supabase } from './lib/supabase'
 import { MODULE_VELDEN, WAT_KAN_IK, functies, heeftEigenTraject, initialen, isStaf, maakIk, sorteerModules, type Ik, type Module } from './lib/data'
@@ -110,7 +111,7 @@ function Omgeving({ sessie }: { sessie: Session }) {
   const hModules = modules.filter((x) => x.traject_id === 'hi')
   const menu = ik ? menuVan(ik) : []
   const op = (r: Route) => {
-    if (r.scherm === 'mijn' || r.scherm === 'start') return 'mijn'
+    if (r.scherm === 'mijn' || r.scherm === 'start' || r.scherm === 'uitleg') return 'mijn'
     if (r.scherm === 'deelnemers') return 'deelnemers'
     if (r.scherm === 'terugblik') return 'terugblik'
     if (r.scherm === 'beheer') return 'beheer'
@@ -148,6 +149,8 @@ function Omgeving({ sessie }: { sessie: Session }) {
           route.logboek ? <Cwo5Pagina ik={ik} logboekId={route.logboek} /> : (window.location.replace('#/mijn/cwo'), null)
         ) : route.scherm === 'beheer' ? (
           ik.opleider || ik.beheerder ? <Beheer ik={ik} /> : <div className="card">Beheer is voor opleiders, OiO's en beheerders.</div>
+        ) : route.scherm === 'uitleg' ? (
+          <UitlegPagina traject={route.traject} kModules={kModules} tModules={tModules} hModules={hModules} />
         ) : route.scherm === 'privacy' ? (
           <Privacy terug={() => window.history.back()} />
         ) : route.scherm === 'terugblik' ? (

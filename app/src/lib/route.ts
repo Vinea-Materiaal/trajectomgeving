@@ -10,6 +10,7 @@ import { useEffect, useState } from 'react'
 //   #/hi/<deelname>                      HI-traject van een andere HI
 //   #/terugblik                          terugblik: wat begeleiders vastlegden (opleiders)
 //   #/beheer                             beheer: mensen en activiteiten (opleiders, beheerders)
+//   #/uitleg/<kader|trainer|hi>          uitleg over een traject ("Over dit traject")
 //   #/privacy                            privacytekst (ook zonder in te loggen)
 // Oude adressen (#/begeleiding, #/activiteiten, #/his, #/?filter=…) werken nog.
 export type MijnTraject = 'kader' | 'trainer' | 'cwo' | 'hi'
@@ -24,6 +25,7 @@ export type Route =
   | { scherm: 'hi'; deelname: string }
   | { scherm: 'terugblik' }
   | { scherm: 'beheer' }
+  | { scherm: 'uitleg'; traject: 'kader' | 'trainer' | 'hi' }
   | { scherm: 'privacy' }
 
 const MIJN: MijnTraject[] = ['kader', 'trainer', 'cwo', 'hi']
@@ -46,6 +48,7 @@ export function leesRoute(hash: string): Route {
   if (d[0] === 'hi' && d[1]) return { scherm: 'hi', deelname: d[1] }
   if (d[0] === 'terugblik' || d[0] === 'begeleiding') return { scherm: 'terugblik' }
   if (d[0] === 'beheer' || d[0] === 'activiteiten') return { scherm: 'beheer' }
+  if (d[0] === 'uitleg') return { scherm: 'uitleg', traject: d[1] === 'trainer' || d[1] === 'hi' ? d[1] : 'kader' }
   if (d[0] === 'privacy') return { scherm: 'privacy' }
   if (d[0] === 'his') return { scherm: 'deelnemers', groep: 'hi', filter: 'alle' }
   // Oud: #/?filter=… was het overzicht

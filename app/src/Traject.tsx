@@ -11,6 +11,7 @@ import { Balk, Tag, Venster, Weghalen, toast } from './onderdelen'
 import B4, { b4Tekst } from './B4'
 import { PvbStatus } from './Pvb'
 import { PersoonTrajecten, TerugNaarDeelnemers } from './PersoonTrajecten'
+import Trajectkaart from './Kaart'
 
 type Props = { deelname: string; tab: string; ik: Ik; kModules: Module[]; tModules: Module[]; basis?: string }
 
@@ -153,8 +154,17 @@ function TrajectTab(p: { data: TrajectData; ik: Ik; modules: Module[]; zelf: boo
 
   const naamVan = (id: string) => p.modules.flatMap((m) => m.clusters.map((c) => ({ c, m }))).find((x) => x.c.id === id)
 
+  // Klik op een module in de kaart: open die module en scrol ernaartoe
+  function naarModule(code: string) {
+    const m = p.modules.find((x) => x.code === code)
+    if (!m) return
+    setOpen((x) => ({ ...x, [m.id]: true }))
+    setTimeout(() => document.getElementById('mod-' + code)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 0)
+  }
+
   return (
     <>
+      <Trajectkaart traject={data.deelname.traject} modules={p.modules} status={data.status} opKies={naarModule} inklapbaar />
       <p className="muted small" style={{ marginTop: 0 }}>
         Per cluster zie je waar {zelf ? 'je' : tr ? 'de TiO' : 'het kaderlid'} staat. De indicatoren zijn houvast voor het gesprek, geen afvinklijst.
         {zelf && ' Je zet je stand zelf; een begeleider bevestigt.'}
@@ -168,7 +178,7 @@ function TrajectTab(p: { data: TrajectData; ik: Ik; modules: Module[]; zelf: boo
         const gekozen = m.clusters.filter((c) => keuze.has(c.id))
         const [stTxt, stKl] = s ? STATUS[s.status] : STATUS.niet_gestart
         return (
-          <div className="mod" key={m.id}>
+          <div className="mod" key={m.id} id={'mod-' + m.code} style={{ scrollMarginTop: 12 }}>
             <button aria-expanded={o} onClick={() => setOpen((x) => ({ ...x, [m.id]: !o }))}>
               <Tag code={m.code} />
               <div>
@@ -498,7 +508,6 @@ function Afronding({ data, modules, zelf, opnieuw }: { data: TrajectData; module
     opnieuw()
   }
 
-  const kwal = tr && ['A', 'B', 'D'].every((c) => data.status.get(modules.find((m) => m.code === c)?.id ?? '')?.status === 'afgerond')
   const wie = tr ? 'de TiO' : 'het kaderlid'
 
   return (
@@ -507,7 +516,7 @@ function Afronding({ data, modules, zelf, opnieuw }: { data: TrajectData; module
       {modules.map((m) => {
         const s = data.status.get(m.id)
         const a = s?.acties ?? []
-        const label = tr ? TRAINER_MODULE[m.code]?.mijl ?? m.naam : m.pvb ? m.naam + ' · ' + m.pvb : m.naam + ' afgerond'
+        const label = tr ? TRAINER_MODULE[m.code]?.mijl ?? m.naam : m.pvb ? (m.pvb.startsWith(m.naam) ? m.pvb : m.naam + ' · ' + m.pvb) : m.naam + ' afgerond'
         let actie
         if (s && m.afsluiting !== 'stappen' && (s.status === 'pvb_open' || (s.status === 'afgerond' && s.mijlpaal_soort === 'go')))
           actie = <PvbStatus m={m} s={s} naam={naam} opnieuw={opnieuw} />
@@ -541,16 +550,11 @@ function Afronding({ data, modules, zelf, opnieuw }: { data: TrajectData; module
           </div>
         )
       })}
-      {tr && (
-        <div className="lock" style={{ marginTop: 10 }}>
-          {kwal ? <><b style={{ color: 'var(--ok)' }}>Kwalificatie trainer behaald.</b> De beheerder zet de functie om naar trainer.</> : 'Trainer na A, B en D. C hoort bij de inzet binnen Vinea.'}
-        </div>
-      )}
       {zelf && (
         <p className="muted small" style={{ margin: '8px 0 0' }}>
           {tr
             ? 'Voor B (PvB 4.1) en D (PvB 4.8) vraag je een go-gesprek aan als alle clusters beheerst en bevestigd zijn. Na de go volgt de PvB; een opleider zet de uitslag.'
-            : 'A en B rondt een HI of opleider af. Voor C (PvB 4.4) en D (PvB KS4) vraag je een go-gesprek aan als alle clusters beheerst en bevestigd zijn. Na de go volgt de PvB; een opleider zet de uitslag.'}
+            : 'A en B rondt een HI of opleider af. Voor C (PvB 4.4) en D (Kampmanagement 4) vraag je een go-gesprek aan als alle clusters beheerst en bevestigd zijn. Na de go volgt de PvB; een opleider zet de uitslag.'}
         </p>
       )}
       {venster && (

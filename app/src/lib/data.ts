@@ -42,7 +42,7 @@ export const WAT_KAN_IK: [string, string, string[]][] = [
   ['kaderlid', 'Kaderlid', [
     'Je bent eigenaar van je kadertraject: je zet zelf je stand per cluster (een HI of opleider bevestigt).',
     'Gesprekken en opmerkingen vastleggen, ook achteraf.',
-    'Een go-gesprek aanvragen voor C (PvB 4.4) en D (PvB KS4) als alle clusters beheerst en bevestigd zijn.',
+    'Een go-gesprek aanvragen voor C (PvB 4.4) en D (Kampmanagement 4) als alle clusters beheerst en bevestigd zijn.',
   ]],
   ['tio', 'TiO', [
     'Je ziet je eigen trainerstraject en je CWO C-logboek.',
