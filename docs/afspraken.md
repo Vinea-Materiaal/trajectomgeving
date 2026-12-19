@@ -90,10 +90,9 @@ _Geschiedenis. Waar dit botst met "Datamodel v2" onderaan, geldt v2._
 
 ## Trajectkaart en uitleg (19 december 2026)
 - **Trajectkaart** bovenaan het tabblad Traject (kader- en trainerstraject), naar figuur 2 van het *Traject van een kaderlid* en figuur 1 van het *Traject van een trainer*: modules → kwalificatie → verbreding. Standaard ingeklapt; met de + klap je hem uit (onthouden per browser). Klik op een module opent die module. Op de telefoon verticaal.
-- De modules op de kaart tonen geen voortgang. Een kwalificatie (en verbreding) staat op "nog niet gestart", "op weg" of "behaald". Behaald: alle modules afgerond (bij C, D en E: PvB geslaagd).
-- Leercoach 4 en KS Leercoach 4 vragen ook PvB 4.5; die staat niet in de site, dus daar komt de kaart niet verder dan "op weg".
-- Het HI-kader omvat Leercoach 4 en Kampmanagement 4; Beoordelaar 4 staat erbuiten, met een pijl vanuit Leercoach 4. Module E is dezelfde route voor Beoordelaar 4 en KS Beoordelaar 4 en telt bij de lijn waarvan de leercoachmodules afgerond zijn.
+- De kaart is alleen de figuur, zonder voortgang bij modules, kwalificaties of verbreding (besluit Tobias, 19 december 2026). De voortgang staat bij de modules zelf.
+- Het HI-kader omvat Leercoach 4 en Kampmanagement 4; Beoordelaar 4 staat erbuiten, met een pijl vanuit Leercoach 4. Module E is dezelfde route voor Beoordelaar 4 en KS Beoordelaar 4.
 - Trainerstraject: A + B + D → kwalificatie trainer; module C (Geven van opleidingen) staat los, zonder kwalificatie.
 - Welke modules bij welke kwalificatie horen, staat in `app/src/lib/kwalificaties.ts`, niet in de database. Het HI-traject heeft geen kaart.
-- **Uitlegpagina** `#/uitleg/<kader|trainer|hi>`, via "ⓘ Over dit traject" naast de trajectknoppen (op één plek): korte uitleg, kaart zonder stand, de modules met begeleider en kwalificatie, en "Zo werk je ermee". Teksten vastgesteld door Tobias (19 december 2026). De DEF-pdf's blijven het naslagwerk en krijgen bij livegang alleen een kort kader met de link naar de site.
+- **Uitlegpagina** `#/uitleg/<kader|trainer|hi>`, via "ⓘ Over dit traject" naast de titel van de kaart (bij het HI-traject in de regel onder de titel): korte uitleg, kaart zonder stand, de modules met begeleider en kwalificatie, en "Zo werk je ermee". Teksten vastgesteld door Tobias (19 december 2026). De DEF-pdf's blijven het naslagwerk en krijgen bij livegang alleen een kort kader met de link naar de site.
 - Kader module D heet voortaan **Kampmanagement 4** (was "PvB KS4"), migratie `20261219120000_kampmanagement_4.sql`.

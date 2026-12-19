@@ -164,7 +164,7 @@ function TrajectTab(p: { data: TrajectData; ik: Ik; modules: Module[]; zelf: boo
 
   return (
     <>
-      <Trajectkaart traject={data.deelname.traject} modules={p.modules} status={data.status} opKies={naarModule} inklapbaar />
+      <Trajectkaart traject={data.deelname.traject} modules={p.modules} opKies={naarModule} inklapbaar />
       <p className="muted small" style={{ marginTop: 0 }}>
         Per cluster zie je waar {zelf ? 'je' : tr ? 'de TiO' : 'het kaderlid'} staat. De indicatoren zijn houvast voor het gesprek, geen afvinklijst.
         {zelf && ' Je zet je stand zelf; een begeleider bevestigt.'}

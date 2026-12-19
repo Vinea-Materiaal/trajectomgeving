@@ -187,7 +187,7 @@ export function HiTraject({ ik, deelnameId, modules }: { ik: Ik; deelnameId: str
             <span className="av alt" style={{ width: 44, height: 44, fontSize: 15 }}>{initialen(naam)}</span>
             <div>
               <h1 style={{ fontSize: 30 }}>{zelf ? 'Mijn HI-traject' : naam}</h1>
-              <div className="muted small">Traject van een hoofdinstructeur 2026–2027 · ontwikkelinstrument, er wordt niets getoetst</div>
+              <div className="muted small">Traject van een hoofdinstructeur 2026–2027 · ontwikkelinstrument, er wordt niets getoetst · <a href="#/uitleg/hi">ⓘ Over dit traject</a></div>
             </div>
           </div>
           <div className="lock" style={{ marginTop: 12 }}>
