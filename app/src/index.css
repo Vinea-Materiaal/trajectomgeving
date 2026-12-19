@@ -189,43 +189,42 @@ details summary{cursor:pointer;padding:4px 0}
 .privacy .kort dd{margin:2px 0 0}
 
 /* Trajectkaart: modules → kwalificatie → verbreding (figuur uit het trajectdocument) */
-.kaart{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:14px}
-.kkop{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:8px}
-.kkop h3{font-size:17px}
-.kassen,.krij{display:grid;grid-template-columns:minmax(0,1.7fr) 22px minmax(0,1fr) 22px minmax(0,1fr);gap:8px;align-items:center}
-.kassen{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600;margin:0 0 4px}
-.krij{margin:8px 0}
+.kaart{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:14px}
+.kkop{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;padding:0;text-align:left;cursor:pointer;color:var(--ink)}
+.kkop h3{font-size:16px}
+.kplusknop{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:7px;border:1px solid var(--teal);color:var(--teald);font-weight:700;line-height:1;flex:none}
+.kkop[aria-expanded="true"]{margin-bottom:10px}
+.kgrid{display:grid;grid-template-columns:minmax(0,1fr) 22px max-content 22px max-content;column-gap:8px;row-gap:8px;align-items:center;position:relative}
+.kgrid.k3{grid-template-columns:minmax(0,1fr) 22px max-content}
+.kcel{position:relative;z-index:1;min-width:0}
+.kas{font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.kframe{align-self:stretch;justify-self:stretch;border:1.5px dashed var(--teal);border-radius:12px;margin:-6px -8px;pointer-events:none}
+.kgroepnaam{font-size:12.5px;color:var(--muted);line-height:1.35}
+.kgroepnaam b{color:var(--ink)}
 .kmods{display:flex;align-items:stretch;gap:6px;min-width:0}
-.kplus{align-self:center;color:var(--muted);font-weight:700}
-.kchip{display:flex;flex-direction:column;gap:1px;flex:1;min-width:0;text-align:left;border:1px solid var(--line);border-left:4px solid;border-radius:8px;padding:6px 9px;font:inherit;color:var(--ink)}
+.kplus{align-self:center;color:var(--muted);font-weight:700;font-size:13px}
+.kchip{display:flex;flex-direction:column;justify-content:center;gap:1px;flex:1 1 0;min-width:0;text-align:left;border:1px solid var(--line);border-left:4px solid;border-radius:8px;padding:5px 8px;font:inherit;color:var(--ink)}
 button.kchip{cursor:pointer}
 button.kchip:hover{box-shadow:0 0 0 2px var(--pale)}
 button.kchip:focus-visible{outline:2px solid var(--teald);outline-offset:2px}
-.kcode{font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
-.knaam{font-weight:600;font-size:14px;line-height:1.2}
-.kstat{font-size:12px;color:var(--muted)}
-.ks-afgerond .kstat{color:var(--ok);font-weight:600}
-.ks-pvb_open .kstat{color:var(--teald);font-weight:600}
-.ks-bezig .kstat{color:var(--w)}
-.kpijl{color:var(--muted);text-align:center;font-size:18px}
-.kkwal,.kverb{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;border-radius:22px;padding:8px 12px;min-height:46px;background:var(--teald);color:#fff;font-weight:600}
+.kcode{font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.knaam{font-weight:600;font-size:13px;line-height:1.2}
+.kpijl{display:block;color:var(--muted);text-align:center;font-size:15px}
+.kkwal,.kverb{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;border-radius:20px;padding:6px 12px;min-height:40px;background:var(--teald);color:#fff;font-weight:600;font-size:13px;white-space:nowrap}
 .kverb{background:var(--pale);color:var(--teald)}
-.kkwal small,.kverb small{font-weight:400;font-size:12px;opacity:.9}
+.kkwal small,.kverb small{font-weight:400;font-size:11.5px;opacity:.95}
 .kkwal.k-niet,.kverb.k-niet{background:var(--off);color:var(--muted)}
-.kkwal.k-weg,.kverb.k-weg{background:var(--pale);color:var(--teald);border:1px solid var(--teal)}
-.kkwal.k-klaar{background:var(--okbg);color:var(--ok);border:1px dashed var(--ok)}
+.kkwal.k-weg,.kverb.k-weg{background:var(--pale);color:var(--teald);box-shadow:inset 0 0 0 1px var(--teal)}
 .kkwal.k-behaald,.kverb.k-behaald{background:var(--teald);color:#fff}
-.kkwal.k-los{background:transparent;color:var(--muted);border:1px dashed var(--line)}
-.kgroep{border:1.5px dashed var(--teal);border-radius:12px;padding:4px 10px 8px;margin:6px -10px 10px}
-.kgroepnaam{font-size:13px;margin-top:2px}
-@media(max-width:700px){
-  .kassen{display:none}
-  .krij{grid-template-columns:1fr;gap:4px;padding-bottom:8px;border-bottom:1px solid var(--line)}
-  .krij:last-child{border-bottom:0}
-  .kpijl{transform:rotate(90deg);line-height:1}
-  .kleeg{display:none}
-  .kmods{flex-direction:column}.kplus{align-self:flex-start;padding-left:8px}
-  .kgroep{margin:6px 0 10px}
+@media(max-width:620px){
+  .kgrid,.kgrid.k3{grid-template-columns:1fr;row-gap:4px}
+  .kgrid>*{grid-row:auto!important;grid-column:auto!important}
+  .kas,.kframe{display:none}
+  .kpijl{transform:rotate(90deg)}
+  .kmods{flex-direction:column}.kplus{align-self:flex-start;padding-left:10px}
+  .kgroepnaam{background:var(--pale);border-radius:8px;padding:6px 9px;margin:2px 0 10px}
+  .kkwal,.kverb{white-space:normal}
+  .keind{margin-bottom:14px}
 }
 
 /* Uitlegpagina per traject */
@@ -233,7 +232,6 @@ button.kchip:focus-visible{outline:2px solid var(--teald);outline-offset:2px}
 .uitleg h1{font-size:30px;margin:4px 0 4px}
 .uitleg h2{font-size:21px;margin:22px 0 8px}
 .uitleg p,.uitleg li{line-height:1.55}
-.uitleg .concept{background:var(--wbg);color:var(--w);border-radius:9px;padding:8px 12px;font-size:13px;margin:10px 0}
 .utabel{width:100%;border-collapse:collapse;font-size:14px}
 .utabel td,.utabel th{border-bottom:1px solid var(--line);padding:8px 6px;text-align:left;vertical-align:top}
 .utabel th{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:600}
