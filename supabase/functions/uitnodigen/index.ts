@@ -48,7 +48,7 @@ Deno.serve(async (req) => {
   const publiek = sleutel('SUPABASE_ANON_KEY', 'SUPABASE_PUBLISHABLE_KEYS')
   const geheim = sleutel('SUPABASE_SERVICE_ROLE_KEY', 'SUPABASE_SECRET_KEYS')
   if (!url || !publiek || !geheim) return antwoord(500, { fout: 'De functie mist de sleutels van het project' })
-  const site = Deno.env.get('SITE_URL') ?? 'https://vinea-materiaal.github.io/trajectomgeving/'
+  const site = Deno.env.get('SITE_URL') ?? 'https://traject-test.vineastaf.nl/'
 
   // 1. Wie roept aan, en mag die accounts beheren?
   const auth = req.headers.get('Authorization') ?? ''

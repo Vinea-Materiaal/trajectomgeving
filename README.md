@@ -17,8 +17,8 @@ Zien waar je staat, wie je laatst begeleidde en waar je aan werkt. De werking st
 
 | | Supabase-project | Site |
 |---|---|---|
-| **Test** | `fvdivewsldvgftgrtwhi` | https://vinea-materiaal.github.io/trajectomgeving/ |
-| **Live** | `pemuuiqievloitnifmfl` | volgt later |
+| **Test** | `fvdivewsldvgftgrtwhi` | https://traject-test.vineastaf.nl/ |
+| **Live** | `pemuuiqievloitnifmfl` | volgt later (voorstel: https://traject.vineastaf.nl/) |
 
 We bouwen en testen eerst alleen op **test**. Live raken we pas aan als de test is afgerond.
 
