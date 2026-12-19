@@ -5,7 +5,7 @@ import { Tag } from './onderdelen'
 
 // Uitlegpagina per traject ("Over dit traject"): wat het traject is, de kaart zonder stand, de modules
 // en hoe je er op de site mee werkt. De beleidstekst staat in de DEF-documenten (het naslagwerk);
-// hier alleen wat je nodig hebt om ermee te werken. Teksten: concept 19 december 2026, nog na te kijken door Tobias.
+// hier alleen wat je nodig hebt om ermee te werken. Teksten vastgesteld door Tobias op 19 december 2026.
 
 type Traject = Exclude<MijnTraject, 'cwo'>
 
@@ -22,7 +22,7 @@ const KADER: Record<string, [string, string]> = {
 const TRAINER: Record<string, [string, string]> = {
   A: ['I4- of I5-trainer', 'Onderdeel van trainer · CWO C-diploma'],
   B: ['Hoofdinstructeur of opleider', 'Onderdeel van trainer · PvB 4.1'],
-  C: ['Hoofdinstructeur of opleider', 'Geen onderdeel van de kwalificatie, wel van de inzet binnen Vinea'],
+  C: ['Hoofdinstructeur of opleider', 'Geen onderdeel van de kwalificatie'],
   D: ['Examinator of opleider', 'Onderdeel van trainer · PvB 4.8'],
 }
 
@@ -34,7 +34,6 @@ export function UitlegPagina({ traject, kModules, tModules, hModules }: { trajec
       <button className="link small" onClick={() => (window.history.length > 1 ? window.history.back() : ga('/mijn/' + traject))}>← Terug</button>
       <div className="muted small">Over dit traject</div>
       <h1>{TITEL[traject]}</h1>
-      <div className="concept">Concepttekst (19 december 2026), nog niet vastgesteld.</div>
 
       {traject === 'kader' && <KaderIntro />}
       {traject === 'trainer' && <TrainerIntro />}
@@ -43,7 +42,7 @@ export function UitlegPagina({ traject, kModules, tModules, hModules }: { trajec
       {traject !== 'hi' && (
         <>
           <h2>{traject === 'kader' ? 'Van modules naar kwalificaties' : 'Van modules naar de kwalificatie trainer'}</h2>
-          <Trajectkaart traject={traject} modules={modules} zonderKop />
+          <Trajectkaart traject={traject} modules={modules} />
         </>
       )}
 
@@ -116,8 +115,8 @@ function TrainerIntro() {
     <>
       <p>
         Na de selectie (minimaal I3) werk je als trainer in opleiding (TiO) aan vier modules. Eigen vaardigheid (A), het geven van
-        trainingen (B) en examineren (D) vormen samen de kwalificatie trainer. Het geven van opleidingen (C) hoort daar niet bij,
-        maar is wel een belangrijk deel van je inzet binnen Vinea.
+        trainingen (B) en examineren (D) vormen samen de kwalificatie trainer. Aan het geven van opleidingen (C) werk je ook als TiO,
+        maar die module is geen onderdeel van de kwalificatie.
       </p>
       <p>
         <b>Geen afvinklijst.</b> Je doorloopt de modules niet in een vaste volgorde. Afhankelijk van je ervaring en leerbehoefte werk je
@@ -140,7 +139,7 @@ function TrainerWerken() {
         <li><b>Waar sta je?</b> Per cluster zet je zelf je stand. Een trainer of opleider bevestigt dat, en schrijft bij "beheerst" kort waarom.</li>
         <li><b>Vastleggen en tijdlijn.</b> Gesprekken, observaties en opmerkingen leg je vast met een datum. Alles staat op één tijdlijn die jij en je begeleiders zien.</li>
         <li><b>CWO C-logboek.</b> Eigen vaardigheid (A) toon je aan met het CWO C-diploma (voorheen CWO V). Je logboek staat als eigen traject in de knoppenrij. Per dagdeel kies je de trainer die het gaf; die tekent het af.</li>
-        <li><b>Afronden.</b> Voor B (PvB 4.1) en D (PvB 4.8) vraag je een go-gesprek aan zodra alle clusters beheerst en bevestigd zijn. Na de go volgt de PvB en zet een opleider de uitslag. Op A en C geeft een opleider akkoord.</li>
+        <li><b>Afronden.</b> Voor B (PvB 4.1) en D (PvB 4.8) vraag je een go-gesprek aan zodra alle clusters beheerst en bevestigd zijn. Na de go volgt de PvB en zet een opleider de uitslag. Op A geeft een opleider akkoord zodra je het CWO C-diploma hebt.</li>
         <li><b>Kwalificatie behaald?</b> Zijn A, B en D afgerond, dan zet de beheerder je functie om naar trainer.</li>
       </ul>
     </>

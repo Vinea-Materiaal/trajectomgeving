@@ -113,7 +113,7 @@ export const ROLNAAM: Record<string, string> = {
 export const TRAINER_MODULE: Record<string, { beg: string; afs: string; mijl: string; kort: string }> = {
   A: { beg: 'I4- of I5-trainer', afs: 'Afgesloten met het CWO C-diploma (logboek: 36 uur intern + 12 uur extern)', mijl: 'CWO C-diploma behaald', kort: 'eigen vaardigheid' },
   B: { beg: 'Hoofdinstructeur of opleider', afs: 'PvB 4.1 · go van een opleider, daarna de uitslag', mijl: 'PvB 4.1 geslaagd', kort: 'trainingen geven' },
-  C: { beg: 'Hoofdinstructeur of opleider', afs: 'Geen onderdeel van de kwalificatie, wel van de inzet binnen Vinea', mijl: 'Afgerond (inzet binnen Vinea)', kort: 'opleidingen geven' },
+  C: { beg: 'Hoofdinstructeur of opleider', afs: 'Geen onderdeel van de kwalificatie', mijl: 'Afgerond', kort: 'opleidingen geven' },
   D: { beg: 'Trainer (examinator) of opleider', afs: 'PvB 4.8 · go van een opleider, daarna de uitslag', mijl: 'PvB 4.8 geslaagd', kort: 'examineren' },
 }
 
