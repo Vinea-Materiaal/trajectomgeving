@@ -87,3 +87,12 @@ _Geschiedenis. Waar dit botst met "Datamodel v2" onderaan, geldt v2._
 - Geen apart contactadres: vragen via de opleiders.
 - **Concept**: nog laten nakijken door kantoor van Vinea (wie is verantwoordelijk, grondslag).
 - Nog te bouwen: in Beheer → Mensen een filter "langer dan 2 jaar inactief" en een manier om iemand te verwijderen of te anonimiseren.
+
+## Trajectkaart en uitleg (19 december 2026)
+- **Trajectkaart** bovenaan het tabblad Traject (kader- en trainerstraject), naar figuur 2 van het *Traject van een kaderlid* en figuur 1 van het *Traject van een trainer*: modules → kwalificatie → verbreding, met de status per module uit `module_status`. Klik op een module opent die module. Inklapbaar (onthouden per browser). Op de telefoon verticaal.
+- Welke modules bij welke kwalificatie horen, staat in `app/src/lib/kwalificaties.ts`, niet in de database.
+- Een kwalificatie staat op "behaald" als alle modules afgerond zijn (bij C, D en E: PvB geslaagd). Leercoach 4 en KS Leercoach 4 vragen ook PvB 4.5; die staat niet in de site, dus daar komt de kaart niet verder dan "modules klaar · ook PvB 4.5 nodig".
+- Module E is dezelfde route voor Beoordelaar 4 en KS Beoordelaar 4; op de kaart telt E mee bij de lijn waarvan de leercoachmodules afgerond zijn.
+- Het HI-traject heeft geen kaart (niets getoetst).
+- **Uitlegpagina** `#/uitleg/<kader|trainer|hi>` ("ⓘ Over dit traject" naast de trajectknoppen en in de kaart): korte uitleg, kaart zonder stand, de modules met begeleider en kwalificatie, en "Zo werk je ermee" op de site. Teksten zijn een concept; Tobias kijkt ze na. De DEF-pdf's blijven het naslagwerk en krijgen bij livegang alleen een kort kader met de link naar de site.
+- Kader module D heet voortaan **Kampmanagement 4** (was "PvB KS4"), migratie `20261219120000_kampmanagement_4.sql`.

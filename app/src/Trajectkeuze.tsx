@@ -82,6 +82,7 @@ export function MijnTrajectPagina({ ik, traject, tab, kModules, tModules, hModul
             {!heeft(t) && <span className="pct">{alAchter(ik, t) ? '✓' : '–'}</span>}
           </button>
         ))}
+        {traject !== 'cwo' && <a className="small" href={'#/uitleg/' + traject} style={{ alignSelf: 'center', marginLeft: 4 }}>ⓘ Over dit traject</a>}
       </div>
       {traject === 'cwo' ? (
         <>

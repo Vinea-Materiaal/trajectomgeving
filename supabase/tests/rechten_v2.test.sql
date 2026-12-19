@@ -211,7 +211,7 @@ select ok((select status = 'pvb_open' and procent = 100 from public.module_statu
           'Met een go staat de module op 100%, met de PvB nog open');
 select lives_ok($$ select public.sluit_module_af(pg_temp.d('daan'), pg_temp.m('kader', 'D'), 'Direct.') $$,
                 'Een opleider kan de go ook direct geven, zonder aanvraag');
-select ok((select bool_or(tekst like 'Go op module D: PvB KS4 kan worden afgenomen%') from public.tijdlijn(pg_temp.d('daan'))), 'Op de tijdlijn: go op D voor PvB KS4');
+select ok((select bool_or(tekst like 'Go op module D: Kampmanagement 4 kan worden afgenomen%') from public.tijdlijn(pg_temp.d('daan'))), 'Op de tijdlijn: go op D voor PvB KS4');
 select throws_ok($$ select public.teken_b4_stap(pg_temp.d('sanne'), 1) $$, 'P0001', null, 'Geen stap in module E zonder vrijgave');
 select lives_ok($$ select public.geef_b4_vrij(pg_temp.d('sanne')) $$, 'Opleider geeft module E vrij');
 select throws_ok($$ select public.teken_b4_stap(pg_temp.d('sanne'), 2) $$, 'P0001', null, 'De stappen gaan in vaste volgorde');

@@ -84,7 +84,7 @@ Migratie `20261218090000_feedback_ronde_3.sql`, tests in `supabase/tests/feedbac
   - gezakt: reden verplicht; de go-mijlpaal wordt gesloten (`ingetrokken_op` gevuld, `uitslag = 'gezakt'`), de module is weer "bezig" en er kan opnieuw een go-gesprek worden aangevraagd. Op de tijdlijn staat "PvB 4.4 niet gehaald: <reden>", niet "ingetrokken".
   - `trek_uitslag_in` draait "geslaagd" terug (vergissing); de PvB staat dan weer open.
   - Acties in `module_status`: `uitslag`, `uitslag_terug`; `intrekken` alleen zolang er geen uitslag is.
-- Geldt voor kader C (PvB 4.4), kader D (PvB KS4, voorheen "Kampstaf 4"), trainer B (PvB 4.1), trainer D (PvB 4.8) en module E (PvB 4.7). Trainer B en D sluiten nu af met `go` (met go-aanvraag door de TiO); trainer A en C houden `akkoord`. Module E: `rond_b4_af` geeft na de vier stappen de go.
+- Geldt voor kader C (PvB 4.4), kader D (Kampmanagement 4; tot 19 december 2026 "PvB KS4", daarvoor "Kampstaf 4"), trainer B (PvB 4.1), trainer D (PvB 4.8) en module E (PvB 4.7). Trainer B en D sluiten nu af met `go` (met go-aanvraag door de TiO); trainer A en C houden `akkoord`. Module E: `rond_b4_af` geeft na de vier stappen de go.
 - **Afronden in één keer.** `sluit_module_af` (afronden, go, akkoord) terwijl niet alle clusters beheerst en bevestigd zijn: toelichting verplicht, alle clusters gaan op "beheerst" (bevestigd), met een regel in `voortgang`. Bij intrekken blijven ze staan.
 - **Begeleidingsoverzicht** (in de app: Terugblik): nieuwe parameter `p_soort` (registratie, voortgang, mijlpaal, dagdeel) en kolommen `categorie` en `logboek_id`. Erbij: go-aanvragen (door de deelnemer zelf) en PvB-uitslagen.
 

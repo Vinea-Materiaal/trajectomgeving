@@ -196,7 +196,7 @@ begin
     from (values ('A', 2, 'beheerst', 'Theorie goed vertaald naar de praktijk.'), ('B', 1, 'mee_bezig', null)) v(code, nr, stand, tl)
     join public.modules m on m.traject_id = 'trainer' and m.code = v.code
     join public.clusters c on c.module_id = m.id and c.volgorde = v.nr;
-    -- Bram is ook kaderlid: A afgerond, D helemaal beheerst met de go gegeven (PvB KS4 open), B mee bezig
+    -- Bram is ook kaderlid: A afgerond, D helemaal beheerst met de go gegeven (Go Kampmanagement 4 open), B mee bezig
     insert into public.mijlpalen (deelname_id, module_id, soort, toelichting, door, op)
     select d_k1, id, 'afgerond', 'Organisatiefase ZC in de zomer goed gedraaid.', h1, now() - interval '120 days'
     from public.modules where traject_id = 'kader' and code = 'A';
@@ -207,7 +207,7 @@ begin
     select d_k1, c.id, null, 'beheerst', true, 'Kampweek zelfstandig geleid.', current_date - 10, h2
     from public.clusters c join public.modules m on m.id = c.module_id where m.traject_id = 'kader' and m.code = 'D';
     insert into public.mijlpalen (deelname_id, module_id, soort, toelichting, door, op)
-    select d_k1, id, 'go', 'Klaar voor PvB KS4.', op, now() - interval '6 days'
+    select d_k1, id, 'go', 'Klaar voor Kampmanagement 4.', op, now() - interval '6 days'
     from public.modules where traject_id = 'kader' and code = 'D';
     insert into public.clusterstand (deelname_id, cluster_id, stand, gewijzigd_door)
     select d_k1, c.id, 'mee_bezig', t1 from public.clusters c join public.modules m on m.id = c.module_id

@@ -49,7 +49,7 @@ set local role authenticated;
 -- ---------------------------------------------------------------------
 -- Inhoud
 -- ---------------------------------------------------------------------
-select is((select pvb from public.modules where traject_id = 'kader' and code = 'D'), 'PvB KS4', 'Kader D heet PvB KS4');
+select is((select pvb from public.modules where traject_id = 'kader' and code = 'D'), 'Kampmanagement 4', 'Kader D heet Kampmanagement 4');
 select is((select string_agg(code, '' order by code) from public.modules where traject_id = 'trainer' and afsluiting = 'go'), 'BD',
           'Trainer B (PvB 4.1) en D (PvB 4.8) sluiten af met een go');
 
