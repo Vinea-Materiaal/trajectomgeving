@@ -77,7 +77,7 @@ _Geschiedenis. Waar dit botst met "Datamodel v2" onderaan, geldt v2._
 
 ## Accounts (18 december 2026)
 - Uitnodiging per mail met een knop naar de site; daarna inloggen met een code van 6 cijfers. Code kwijt of uitgelogd: op de site opnieuw aanvragen. Je blijft ingelogd tot je uitlogt.
-- Beheer → Mensen: iemand uitnodigen of een lijst plakken (naam; e-mail; functies), naam, e-mail en functies wijzigen, inlogcode sturen.
+- Beheer → Mensen: iemand uitnodigen of een lijst plakken (naam; e-mail; functies), naam, e-mail en functies wijzigen, inlogcode sturen. Een uitnodiging verloopt niet: het account wordt meteen bevestigd en de knop in de mail is een link naar de site. Alleen de inlogcode zelf is een uur geldig (19 december 2026).
 - Inactief = niet meer actief bij Vinea; geen blokkade, nooit automatisch, alles blijft bewaard. Hulpfilters: "nog nooit ingelogd" en "langer dan een jaar niet ingelogd" (jaarlijks nakijken, bijv. in het najaar).
 - In de testomgeving blijft inloggen met een wachtwoord mogelijk; live alleen met een code.
 
