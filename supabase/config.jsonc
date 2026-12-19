@@ -186,11 +186,11 @@
     "enabled": true,
     // The base URL of your website. Used as an allow-list for redirects and for constructing URLs used
     // in emails.
-    "site_url": "http://127.0.0.1:5173/trajectomgeving/",
+    "site_url": "http://127.0.0.1:5173/",
     // The public URL that Auth serves on. Defaults to the API external URL with `/auth/v1` appended.
     // "external_url": "",
     // A list of *exact* URLs that auth providers are permitted to redirect to post authentication.
-    "additional_redirect_urls": ["http://127.0.0.1:5173/trajectomgeving/", "https://vinea-materiaal.github.io/trajectomgeving/"],
+    "additional_redirect_urls": ["http://127.0.0.1:5173/", "https://traject-test.vineastaf.nl/"],
     // How long tokens are valid for, in seconds. Defaults to 3600 (1 hour), maximum 604,800 (1 week).
     "jwt_expiry": 3600,
     // JWT issuer URL. If not set, defaults to auth.external_url.
@@ -473,8 +473,9 @@
     "test": {
       "project_id": "fvdivewsldvgftgrtwhi",
       "auth": {
-        "site_url": "https://vinea-materiaal.github.io/trajectomgeving/",
-        "additional_redirect_urls": ["https://vinea-materiaal.github.io/trajectomgeving/**", "http://127.0.0.1:5173/trajectomgeving/**"],
+        "site_url": "https://traject-test.vineastaf.nl/",
+        // Het oude adres blijft tijdelijk staan, zodat oude links in mails nog werken (domein sinds 19 december 2026).
+        "additional_redirect_urls": ["https://traject-test.vineastaf.nl/**", "https://vinea-materiaal.github.io/trajectomgeving/**", "http://127.0.0.1:5173/**"],
         "enable_signup": false,
         "rate_limit": { "email_sent": 100, "token_verifications": 30, "sign_in_sign_ups": 30 },
         "email": {
@@ -494,14 +495,14 @@
             "port": 587,
             "user": "env(BREVO_SMTP_LOGIN)",
             "pass": "env(BREVO_SMTP_KEY)",
-            "admin_email": "vinea.materiaal@gmail.com",
-            "sender_name": "Vinea trajectomgeving"
+            "admin_email": "noreply@vineastaf.nl",
+            "sender_name": "Vinea Trajectomgeving"
           }
         }
       }
     }
-    // "live": dezelfde instellingen met project_id "pemuuiqievloitnifmfl" en het adres van het domein;
-    // pas toevoegen als het liveproject wordt ingericht (afzender dan noreply@ het eigen domein).
+    // "live": dezelfde instellingen met project_id "pemuuiqievloitnifmfl" en het adres https://traject.vineastaf.nl/;
+    // pas toevoegen als het liveproject wordt ingericht (afzender noreply@vineastaf.nl).
   },
 
   // Edge Functions. "uitnodigen" controleert het ingelogde account zelf (getUser), daarom

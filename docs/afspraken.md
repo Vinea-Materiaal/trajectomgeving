@@ -96,3 +96,8 @@ _Geschiedenis. Waar dit botst met "Datamodel v2" onderaan, geldt v2._
 - Welke modules bij welke kwalificatie horen, staat in `app/src/lib/kwalificaties.ts`, niet in de database. Het HI-traject heeft geen kaart.
 - **Uitlegpagina** `#/uitleg/<kader|trainer|hi>`, via "ⓘ Over dit traject" naast de titel van de kaart (bij het HI-traject in de regel onder de titel): korte uitleg, kaart zonder stand, de modules met begeleider en kwalificatie, en "Zo werk je ermee". Teksten vastgesteld door Tobias (19 december 2026). De DEF-pdf's blijven het naslagwerk en krijgen bij livegang alleen een kort kader met de link naar de site.
 - Kader module D heet voortaan **Kampmanagement 4** (was "PvB KS4"), migratie `20261219120000_kampmanagement_4.sql`.
+
+## Domein (19 december 2026)
+- Domein: **vineastaf.nl** (TransIP). Testsite: **https://traject-test.vineastaf.nl/** (CNAME `traject-test` → `vinea-materiaal.github.io.`, ingesteld bij GitHub → Settings → Pages → Custom domain). `traject.vineastaf.nl` blijft vrij voor de livesite.
+- De site draait vanaf de wortel (`base: '/'` in `vite.config.ts`). Het oude adres staat tijdelijk nog als redirect in Supabase.
+- Mail via Brevo met afzender `noreply@vineastaf.nl` ("Vinea Trajectomgeving"); het domein is in Brevo geverifieerd (DKIM, brevo-code, DMARC `p=none`).
