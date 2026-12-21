@@ -190,10 +190,7 @@ export function HiTraject({ ik, deelnameId, modules }: { ik: Ik; deelnameId: str
               <div className="muted small">Traject van een hoofdinstructeur 2026–2027 · ontwikkelinstrument, er wordt niets getoetst · <a href="#/uitleg/hi">ⓘ Over dit traject</a></div>
             </div>
           </div>
-          <div className="lock" style={{ marginTop: 12 }}>
-            Geen vaste route of volgorde. Waar ben je al sterk, wat is nieuw en waar wil je deze zomer aan werken? Vul de zelfscan in wanneer je wilt; elke
-            scan blijft bewaard, zodat je ziet hoe je groeit. Alles is zichtbaar voor de andere HI's en de opleiders.
-          </div>
+          <p className="muted small" style={{ margin: '10px 0 0' }}>Alles is zichtbaar voor de andere HI's en de opleiders.</p>
 
           <div className="card" style={{ marginTop: 14 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
@@ -237,6 +234,10 @@ export function HiTraject({ ik, deelnameId, modules }: { ik: Ik; deelnameId: str
           <HiVastleggen zelf={zelf} naam={naam} deelnameId={d.id} acts={acts} opnieuw={laden} />
         </aside>
       </div>
+      <button className="fab" onClick={() => {
+        document.getElementById('vastleggen')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+        setTimeout(() => (document.getElementById('vastleggen-tekst') as HTMLTextAreaElement | null)?.focus({ preventScroll: true }), 400)
+      }}>+ Vastleggen</button>
       {scanOpen && <ScanVenster deelnameId={d.id} modules={modules} vorige={laatste} aanpassen={scanOpen === 'aanpassen'} sluit={() => setScanOpen(null)} klaar={() => { setScanOpen(null); laden() }} />}
       {weg && <Weghalen wat={weg.soort === 'scan' ? 'Zelfscan' : 'Item'} opOk={verwijder} sluit={() => setWeg(null)} />}
     </>
@@ -455,7 +456,7 @@ function HiVastleggen({ zelf, naam, deelnameId, acts, opnieuw }: { zelf: boolean
     opnieuw()
   }
   return (
-    <div className="card">
+    <div className="card" id="vastleggen" style={{ scrollMarginTop: 70 }}>
       <h3>{zelf ? 'Vastleggen' : 'Opmerking voor ' + naam.split(' ')[0]}</h3>
       {zelf && (
         <div className="seg" role="group" aria-label="Soort" style={{ marginTop: 0 }}>
@@ -472,7 +473,7 @@ function HiVastleggen({ zelf, naam, deelnameId, acts, opnieuw }: { zelf: boolean
       ) : (
         <div className="muted small" style={{ marginBottom: 8 }}>{opDatum.length ? 'Activiteit: ' + opDatum[0].naam : 'Geen activiteit op deze datum'}</div>
       )}
-      <textarea rows={4} value={tekst} onChange={(e) => setTekst(e.target.value)}
+      <textarea id="vastleggen-tekst" rows={4} value={tekst} onChange={(e) => setTekst(e.target.value)}
         placeholder={!zelf ? 'Zichtbaar voor ' + naam.split(' ')[0] + ', de andere HI\'s en de opleiders' : soort === 'let_op' ? 'Waar wil je deze week bewust op letten? Wat verwacht je in dit kader?' : 'Wat kwam je tegen, wat neem je mee?'} />
       <button className="btn" style={{ marginTop: 8 }} onClick={plaats} disabled={bezig || !tekst.trim()}>{zelf ? 'Vastleggen' : 'Plaatsen'}</button>
       <p className="muted small" style={{ margin: '8px 0 0' }}>Zichtbaar voor alle HI's en opleiders. Kan ook achteraf: pas de datum aan.</p>

@@ -103,7 +103,7 @@ export default function Deelnemers({ ik, kModules, tModules, hModules, groep: ge
   return (
     <>
       <h1 style={{ fontSize: 34 }}>Deelnemers</h1>
-      <div className="muted">Iedereen die je begeleidt. Wie wie begeleidt, spreken de opleiders vooraf af; dat staat niet in de site.</div>
+      <div className="muted">{{ kader: 'Alle kaderleden', tio: "Alle TiO's", cwo: 'Alle CWO C-logboeken', hi: "Alle HI's" }[groep]}.</div>
 
       <div className="trajkeuze" role="tablist" aria-label="Groepen">
         {groepen.map((g) => (
@@ -172,7 +172,7 @@ export default function Deelnemers({ ik, kModules, tModules, hModules, groep: ge
                     {mods.map((m) => {
                       const s = st(d.id, m.id)
                       if (s?.status === 'klaar') return <span key={m.id}><span className="pill p-go">{m.code}: {statusVan(m, s)[0]}</span> </span>
-                      if (s?.status === 'pvb_open') return <span key={m.id}><span className="pill p-go">{m.code}: {goOpen(m)}</span> </span>
+                      if (s?.status === 'pvb_open') return <span key={m.id}><span className="pill p-pvb">{m.code}: {goOpen(m)}</span> </span>
                       if (s?.status !== 'afgerond') return null
                       const tekst = s.mijlpaal_soort === 'go' ? m.code + ': ' + geslaagd(m) : d.traject_id === 'trainer' ? TRAINER_MODULE[m.code]?.mijl ?? m.code + ' afgerond' : m.code + ' afgerond'
                       return <span key={m.id}><span className="pill p-done">{tekst}</span> </span>

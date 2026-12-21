@@ -232,6 +232,7 @@ function WatKanIk({ ik }: { ik: Ik }) {
           ))}
           {!lijst.length && <p className="muted small">Je hebt nog geen functie. Een opleider zet die voor je klaar.</p>}
           <p className="muted small" style={{ margin: '8px 0 0' }}>Kun je ergens iets niet? Bij de knop staat kort waarom.</p>
+          <button className="btn ghost sm uitlog" onClick={() => supabase?.auth.signOut().then(() => ga('/'))}>Uitloggen</button>
         </div>
       )}
     </div>

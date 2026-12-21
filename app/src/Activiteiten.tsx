@@ -73,10 +73,7 @@ export default function Activiteiten({ beheerder }: { beheerder: boolean }) {
     <>
       <h2 style={{ fontSize: 22, margin: "0 0 6px" }}>Activiteiten</h2>
       <div className="lock" style={{ margin: '12px 0', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
-        <span>
-          Zet vóór het seizoen de activiteiten klaar. Alles wat iemand vastlegt (gesprek, opmerking, voortgang) krijgt op basis van de datum automatisch het
-          label van de activiteit. Overlappen twee activiteiten, dan kiest de schrijver er een.
-        </span>
+        <span>Wat iemand vastlegt, krijgt op basis van de datum het label van de activiteit.</span>
         <button className="btn sm" onClick={() => setInvoer(nieuw())}>+ Activiteit</button>
       </div>
       {acts === null && <p className="muted">Laden…</p>}

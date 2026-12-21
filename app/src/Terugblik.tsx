@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { supabase } from './lib/supabase'
-import { ACT_VELDEN, dag, melding, type Activiteit } from './lib/data'
+import { ACT_VELDEN, dag, melding, vandaag, type Activiteit } from './lib/data'
 import { ga } from './lib/route'
 
 type Rij = {
@@ -38,14 +38,18 @@ export default function Terugblik() {
     const db = supabase
     if (!db) return
     ;(async () => {
-      const [r, d, a] = await Promise.all([
+      const [r, d, a, dn, lb] = await Promise.all([
         db.from('rollen').select('profiel_id, profielen(naam)').in('rol', ['hi', 'trainer', 'opleider', 'oio']),
         db.from('profielen').select('id, naam').order('naam'),
         db.from('activiteiten').select(ACT_VELDEN).order('start'),
+        db.from('deelnames').select('profiel_id'),
+        db.from('cwo5_logboeken').select('profiel_id'),
       ])
+      // Onder "Voor wie" alleen mensen met een traject of CWO C-logboek
+      const metTraject = new Set([...((dn.data ?? []) as { profiel_id: string }[]), ...((lb.data ?? []) as { profiel_id: string }[])].map((x) => x.profiel_id))
       const s = ((r.data ?? []) as unknown as { profiel_id: string; profielen: { naam: string } | null }[]).map((x) => ({ id: x.profiel_id, naam: x.profielen?.naam ?? 'Onbekend' }))
       setStaf([...new Map(s.map((x) => [x.id, x])).values()].sort((x, y) => x.naam.localeCompare(y.naam)))
-      setMensen((d.data ?? []) as Persoon[])
+      setMensen(((d.data ?? []) as Persoon[]).filter((x) => metTraject.has(x.id)))
       setActs((a.data ?? []) as Activiteit[])
     })()
   }, [])
@@ -70,10 +74,29 @@ export default function Terugblik() {
 
   const zet = (k: keyof typeof f, v: string) => setF((x) => ({ ...x, [k]: v }))
 
+  // Exporteren als CSV (opent in Excel; puntkomma als scheidingsteken, zoals Excel in het Nederlands verwacht)
+  function exporteer() {
+    if (!rijen?.length) return
+    const cel = (v: string | null | undefined) => '"' + (v ?? '').replace(/"/g, '""').replace(/\r?\n/g, ' ') + '"'
+    const kop = ['Datum', 'Activiteit', 'Wie', 'Voor wie', 'Traject', 'Soort', 'Wat']
+    const regels = rijen.map((r) => [r.datum, r.activiteit, r.auteur_id === r.persoon_id ? 'zelf' : r.auteur, r.persoon, TRAJECT[r.traject] ?? r.traject, r.soort, r.tekst].map(cel).join(';'))
+    const blob = new Blob(['\ufeff' + [kop.map(cel).join(';'), ...regels].join('\r\n')], { type: 'text/csv;charset=utf-8' })
+    const a = document.createElement('a')
+    a.href = URL.createObjectURL(blob)
+    a.download = 'Terugblik ' + vandaag() + '.csv'
+    a.click()
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000)
+  }
+
   return (
     <>
-      <h1 style={{ fontSize: 34 }}>Terugblik</h1>
-      <div className="muted">Alles wat begeleiders hebben vastgelegd, in één lijst. Kies een activiteit en "Mijlpalen" voor het beeld van een week. Alleen zichtbaar voor opleiders.</div>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', gap: 12, flexWrap: 'wrap' }}>
+        <div>
+          <h1 style={{ fontSize: 34 }}>Terugblik</h1>
+          <div className="muted">Alles wat begeleiders hebben vastgelegd. Alleen voor opleiders.</div>
+        </div>
+        <button className="btn sm ghost" onClick={exporteer} disabled={!rijen?.length}>Exporteren (Excel)</button>
+      </div>
       <div className="chips" style={{ marginTop: 14 }}>
         {SOORT.map(([k, v]) => (
           <button key={k} className={f.soort === k ? 'on' : ''} onClick={() => zet('soort', k)}>{v}</button>
