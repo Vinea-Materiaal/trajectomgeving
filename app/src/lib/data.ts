@@ -42,12 +42,12 @@ export const WAT_KAN_IK: [string, string, string[]][] = [
   ['kaderlid', 'Kaderlid', [
     'Je bent eigenaar van je kadertraject: je zet zelf je stand per cluster (een HI of opleider bevestigt).',
     'Gesprekken en opmerkingen vastleggen, ook achteraf.',
-    'Een go-gesprek aanvragen voor C (PvB 4.4) en D (Kampmanagement 4) als alle clusters beheerst en bevestigd zijn.',
+    'Zijn alle clusters van een module beheerst en bevestigd, dan staat hij op "klaar": bespreek de afronding of de go met je begeleider.',
   ]],
   ['tio', 'TiO', [
     'Je ziet je eigen trainerstraject en je CWO C-logboek.',
     'Je zet zelf je stand per cluster; een trainer of opleider bevestigt.',
-    'Een go-gesprek aanvragen voor B (PvB 4.1) en D (PvB 4.8), en dagdelen invoeren in je CWO C-logboek.',
+    'Dagdelen invoeren in je CWO C-logboek. Is een module klaar, bespreek de go dan met je trainer of een opleider.',
   ]],
   ['hi', 'HI', [
     'Je ziet alle kaderleden en alle HI-trajecten (ook je eigen).',
@@ -62,11 +62,11 @@ export const WAT_KAN_IK: [string, string, string[]][] = [
   ['opleider', 'Opleider', [
     'Je ziet alle trajecten en logboeken, en de Terugblik: wat begeleiders vastlegden, per week of activiteit.',
     'Go geven op een PvB-module en daarna de uitslag zetten: geslaagd of gezakt (met reden).',
-    'Module E vrijgeven en de stappen aftekenen, akkoord geven, alles intrekken en terugzetten.',
+    'Module E vrijgeven en de stappen aftekenen, akkoord geven, alles intrekken en terugzetten (ook een gezakte PvB en de stappen van het CWO C-logboek).',
     'Beheer: mensen uitnodigen (ook een hele lijst), functies kaderlid, HI, TiO en trainer geven, iemand op inactief zetten, en de activiteiten klaarzetten.',
   ]],
   ['beheerder', 'Beheerder', [
-    'Beheer: mensen uitnodigen en alle functies geven, ook opleider, OiO en beheerder; de inhoud van de trajecten beheren.',
+    'Beheer: mensen uitnodigen en alle functies geven, ook opleider, OiO en beheerder; activiteiten klaarzetten en weghalen.',
     'De audit-log inzien.',
   ]],
 ]

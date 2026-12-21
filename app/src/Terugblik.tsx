@@ -73,7 +73,7 @@ export default function Terugblik() {
   return (
     <>
       <h1 style={{ fontSize: 34 }}>Terugblik</h1>
-      <div className="muted">Alles wat begeleiders hebben vastgelegd, plus de go-aanvragen, in één lijst. Kies een activiteit en "Mijlpalen" voor het beeld van een week. Alleen zichtbaar voor opleiders.</div>
+      <div className="muted">Alles wat begeleiders hebben vastgelegd, in één lijst. Kies een activiteit en "Mijlpalen" voor het beeld van een week. Alleen zichtbaar voor opleiders.</div>
       <div className="chips" style={{ marginTop: 14 }}>
         {SOORT.map(([k, v]) => (
           <button key={k} className={f.soort === k ? 'on' : ''} onClick={() => zet('soort', k)}>{v}</button>

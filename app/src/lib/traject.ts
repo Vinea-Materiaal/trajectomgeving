@@ -8,6 +8,7 @@ export type ClusterStand = {
   cluster_id: string
   stand: Stand
   bevestigd_op: string | null
+  bevestigd_door: string | null
   bevestigd_toelichting: string | null
   bev: { naam: string } | null
 }
@@ -17,7 +18,7 @@ export type ModuleStatus = {
   deelname_id: string
   module_id: string
   code: string
-  status: 'afgerond' | 'pvb_open' | 'bezig' | 'niet_gestart' | 'niet_vrijgegeven'
+  status: 'afgerond' | 'pvb_open' | 'klaar' | 'bezig' | 'niet_gestart' | 'niet_vrijgegeven'
   beheerst: number
   bezig: number
   totaal: number
@@ -28,11 +29,37 @@ export type ModuleStatus = {
   afgerond_door: string | null
   niet_bevestigd: number
   acties: string[]
+  gezakt_id: string | null
+  gezakt_op: string | null
 }
 
 // Balk uit de modulestatus: een afgeronde module (of een go met de PvB open) is altijd vol
 export const balkVan = (s: ModuleStatus | undefined) =>
   !s ? { d: 0, b: 0, n: 0 } : s.status === 'afgerond' || s.status === 'pvb_open' ? { d: s.totaal || 1, b: 0, n: s.totaal || 1 } : { d: s.beheerst, b: s.bezig, n: s.totaal }
+
+// Vaste rij statussen per module (feedbackronde 4): nog niet gestart · mee bezig · klaar · go: PvB open · afgerond
+export function statusVan(m: { afsluiting: string; pvb: string | null }, s: ModuleStatus | undefined): [string, string] {
+  const pvb = m.pvb ?? 'PvB'
+  switch (s?.status) {
+    case 'afgerond': return [s.mijlpaal_soort === 'go' ? pvb + ' geslaagd' : 'afgerond', 'p-done']
+    case 'pvb_open': return ['Go ' + pvb + ' open', 'p-go']
+    case 'klaar': return [m.afsluiting === 'coach' ? 'klaar om af te ronden' : m.afsluiting === 'akkoord' ? 'klaar voor akkoord' : 'klaar voor de go', 'p-go']
+    case 'bezig': return ['mee bezig', 'p-busy']
+    case 'niet_vrijgegeven': return ['nog niet vrijgegeven', 'p-off']
+    default: return ['nog niet gestart', 'p-off']
+  }
+}
+
+// "2 beheerst · 1 mee bezig · van 4" (geen percentage per module, besluit Tobias 21 december 2026)
+export function telling(m: { afsluiting: string }, s: ModuleStatus | undefined): string {
+  if (!s) return ''
+  if (m.afsluiting === 'stappen') return s.beheerst + ' van 4 stappen'
+  if (s.status === 'afgerond' || s.status === 'pvb_open') return 'alle ' + s.totaal + ' beheerst'
+  return [s.beheerst + ' beheerst', ...(s.bezig ? [s.bezig + ' mee bezig'] : []), 'van ' + s.totaal].join(' · ')
+}
+
+// Na afronding of go ligt de stand van de clusters vast
+export const ligtVast = (s: ModuleStatus | undefined) => s?.status === 'afgerond' || s?.status === 'pvb_open'
 
 // Voortgang van een heel traject in procenten (gemiddelde van de modules)
 export const trajectProcent = (s: ModuleStatus[]) => (s.length ? Math.round(s.reduce((n, x) => n + x.procent, 0) / s.length) : 0)
@@ -88,7 +115,7 @@ export function useTraject(deelnameId: string) {
     const dn = d.data as unknown as { id: string; profiel_id: string; traject_id: 'kader' | 'trainer'; profielen: { naam: string } | null }
 
     const [s, ms, b, i, a] = await Promise.all([
-      db.from('clusterstand').select('cluster_id, stand, bevestigd_op, bevestigd_toelichting, bev:profielen!clusterstand_bevestigd_door_fkey(naam)').eq('deelname_id', dn.id),
+      db.from('clusterstand').select('cluster_id, stand, bevestigd_op, bevestigd_door, bevestigd_toelichting, bev:profielen!clusterstand_bevestigd_door_fkey(naam)').eq('deelname_id', dn.id),
       db.rpc('module_status', { p_deelname: dn.id }),
       db.from('b4_traject')
         .select('vrijgegeven_op, vrij:profielen!b4_traject_vrijgegeven_door_fkey(naam), stappen:b4_stappen(stap, afgetekend_op, door:profielen!b4_stappen_afgetekend_door_fkey(naam))')

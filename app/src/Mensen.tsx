@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { supabase } from './lib/supabase'
 import { ROLNAAM, dag, melding, type Ik } from './lib/data'
-import { Venster, toast } from './onderdelen'
+import { Venster, fout, toast } from './onderdelen'
 
 // Beheer → Mensen (accounts, besluiten Tobias 18 december 2026).
 // * Alleen op uitnodiging: naam, e-mailadres en functies. De uitnodigingsmail heeft een knop naar de site;
@@ -54,7 +54,7 @@ async function voegFunctiesToe(id: string, functies: string[], al: string[] = []
 
 export default function Mensen({ ik }: { ik: Ik }) {
   const [mensen, setMensen] = useState<Mens[] | null>(null)
-  const [fout, setFout] = useState('')
+  const [foutTekst, setFout] = useState('')
   const [zoek, setZoek] = useState('')
   const [functieFilter, setFunctieFilter] = useState('')
   const [filter, setFilter] = useState<'actief' | 'inactief' | 'lang' | 'nooit'>('actief')
@@ -72,7 +72,7 @@ export default function Mensen({ ik }: { ik: Ik }) {
     laden()
   }, [laden])
 
-  if (fout) return <p className="melding">{fout}</p>
+  if (foutTekst) return <p className="melding">{foutTekst}</p>
   if (!mensen) return <p className="muted">Laden…</p>
 
   const lang = (m: Mens) => !m.laatst_ingelogd || nu - new Date(m.laatst_ingelogd).getTime() > JAAR
@@ -139,13 +139,16 @@ export default function Mensen({ ik }: { ik: Ik }) {
   )
 }
 
-function Functiekeuze({ ik, gekozen, zet, al = [] }: { ik: Ik; gekozen: string[]; zet: (f: string[]) => void; al?: string[] }) {
+function Functiekeuze({ ik, gekozen, zet, al = [], zelf = false }: { ik: Ik; gekozen: string[]; zet: (f: string[]) => void; al?: string[]; zelf?: boolean }) {
   return (
     <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px 14px' }}>
       {ALLE.map((f) => {
-        const mag = magGeven(ik, f)
+        // Je eigen functie opleider, OiO of beheerder haal je niet zelf weg (dat doet een andere beheerder)
+        const eigen = zelf && al.includes(f) && ['opleider', 'oio', 'beheerder'].includes(f)
+        const mag = magGeven(ik, f) && !eigen
         return (
-          <label key={f} className="small" style={{ display: 'flex', gap: 6, alignItems: 'center', opacity: mag ? 1 : 0.5 }} title={mag ? '' : 'Deze functie geeft alleen een beheerder'}>
+          <label key={f} className="small" style={{ display: 'flex', gap: 6, alignItems: 'center', opacity: mag ? 1 : 0.5 }}
+            title={eigen ? 'Je eigen functie haal je niet weg; vraag het een andere beheerder' : mag ? '' : 'Deze functie geeft alleen een beheerder'}>
             <input type="checkbox" style={{ width: 18, height: 18 }} disabled={!mag} checked={gekozen.includes(f)}
               onChange={(e) => zet(e.target.checked ? [...gekozen, f] : gekozen.filter((x) => x !== f))} />
             {ROLNAAM[f]}{al.includes(f) && !gekozen.includes(f) ? ' (gaat eraf)' : ''}
@@ -169,12 +172,12 @@ function Uitnodigen({ ik, sluit, klaar }: { ik: Ik; sluit: () => void; klaar: ()
     if (bestaat) {
       const f = await voegFunctiesToe(bestaat, functies)
       setBezig(false)
-      if (f) return toast(f)
+      if (f) return fout(f)
       toast('Functies toegevoegd aan het bestaande account')
       return klaar()
     }
     const r = await functie({ actie: 'uitnodigen', naam: naam.trim(), email: email.trim() })
-    if (!r.ok) { setBezig(false); return toast(r.fout ?? 'Uitnodigen lukte niet') }
+    if (!r.ok) { setBezig(false); return fout(r.fout ?? 'Uitnodigen lukte niet') }
     if (r.data?.bestaat) {
       setBezig(false)
       setBestaat(r.data.id ?? null)
@@ -182,7 +185,8 @@ function Uitnodigen({ ik, sluit, klaar }: { ik: Ik; sluit: () => void; klaar: ()
     }
     const f = await voegFunctiesToe(r.data!.id!, functies)
     setBezig(false)
-    toast(f ? 'Uitgenodigd, maar de functies lukten niet: ' + f : 'Uitnodiging verstuurd naar ' + email.trim())
+    if (f) fout('Uitgenodigd, maar de functies lukten niet: ' + f)
+    else toast('Uitnodiging verstuurd naar ' + email.trim())
     klaar()
   }
 
@@ -209,6 +213,7 @@ const WOORD: Record<string, string> = {
 }
 
 function leesLijst(tekst: string, ik: Ik): Regel[] {
+  const gezien = new Set<string>()
   return tekst.split(/\r?\n/).map((r, i) => ({ r: r.trim(), nr: i + 1 })).filter((x) => x.r).map(({ r, nr }) => {
     const d = r.split(/[;\t]/).map((x) => x.trim())
     const naam = d[0] ?? ''
@@ -220,7 +225,9 @@ function leesLijst(tekst: string, ik: Ik): Regel[] {
       : !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? 'geen geldig e-mailadres'
       : onbekend.length ? 'onbekende functie: ' + onbekend.join(', ')
       : functies.some((f) => !magGeven(ik, f)) ? 'functie ' + functies.filter((f) => !magGeven(ik, f)).map((f) => ROLNAAM[f]).join(', ') + ' geeft alleen een beheerder'
+      : gezien.has(email) ? 'dit e-mailadres staat al eerder in de lijst'
       : null
+    gezien.add(email)
     return { nr, naam, email, functies, fout }
   })
 }
@@ -282,59 +289,90 @@ function LijstUitnodigen({ ik, sluit }: { ik: Ik; sluit: () => void }) {
   )
 }
 
-// Eén persoon bewerken: naam, e-mail, functies, actief, inlogcode sturen
+// Eén persoon bewerken: naam, functies en actief worden in één keer opgeslagen (lukt een deel niet, dan niets).
+// Het e-mailadres is het inlogadres: dat wijzig je apart, met een waarschuwing.
+const GEVOLG: Record<string, string> = {
+  kaderlid: 'ziet het eigen kadertraject niet meer onder Mijn traject',
+  tio: 'ziet het eigen trainerstraject niet meer onder Mijn traject',
+  hi: 'ziet de kaderleden en de HI-trajecten niet meer',
+  trainer: "ziet de TiO's en de CWO C-logboeken niet meer",
+  opleider: 'heeft de rechten van een opleider niet meer (Terugblik, go, beheer)',
+  oio: 'heeft de rechten van een opleider niet meer (Terugblik, go, beheer)',
+  beheerder: 'kan geen opleiders, OiO\'s en beheerders meer aanwijzen',
+}
+
 function Bewerken({ ik, m, sluit, klaar }: { ik: Ik; m: Mens; sluit: () => void; klaar: () => Promise<void> }) {
   const [naam, setNaam] = useState(m.naam)
-  const [email, setEmail] = useState(m.email)
   const [functies, setFuncties] = useState<string[]>(m.functies)
   const [actief, setActief] = useState(m.actief)
   const [bezig, setBezig] = useState(false)
+  const [mail, setMail] = useState<{ a: string; b: string } | null>(null)
+  const eraf = m.functies.filter((f) => !functies.includes(f))
+  const gewijzigd = naam.trim() !== m.naam || actief !== m.actief || eraf.length > 0 || functies.some((f) => !m.functies.includes(f))
 
   async function opslaan() {
     setBezig(true)
-    const fouten: string[] = []
-    if (naam.trim() !== m.naam) {
-      const { error } = await supabase!.rpc('zet_naam', { p_profiel: m.id, p_naam: naam.trim() })
-      if (error) fouten.push(melding(error))
-    }
-    if (email.trim().toLowerCase() !== m.email.toLowerCase()) {
-      const r = await functie({ actie: 'email', id: m.id, email: email.trim() })
-      if (!r.ok) fouten.push(r.fout ?? 'E-mailadres wijzigen lukte niet')
-    }
-    const erbij = functies.filter((f) => !m.functies.includes(f))
-    const eraf = m.functies.filter((f) => !functies.includes(f))
-    if (erbij.length) {
-      const f = await voegFunctiesToe(m.id, erbij)
-      if (f) fouten.push(f)
-    }
-    for (const rol of eraf) {
-      const { error } = await supabase!.from('rollen').delete().eq('profiel_id', m.id).eq('rol', rol)
-      if (error) fouten.push(melding(error))
-    }
-    if (actief !== m.actief) {
-      const { error } = await supabase!.rpc('zet_actief', { p_profiel: m.id, p_actief: actief })
-      if (error) fouten.push(melding(error))
-    }
+    const { error } = await supabase!.rpc('bewaar_persoon', { p_profiel: m.id, p_naam: naam.trim(), p_functies: functies, p_actief: actief })
     setBezig(false)
-    if (fouten.length) return toast(fouten.join(' · '))
+    if (error) return fout('Niets opgeslagen: ' + melding(error))
     toast('Opgeslagen')
+    klaar()
+  }
+  async function mailWijzigen() {
+    if (!mail) return
+    const nieuw = mail.a.trim().toLowerCase()
+    setBezig(true)
+    const r = await functie({ actie: 'email', id: m.id, email: nieuw })
+    setBezig(false)
+    if (!r.ok) return fout(r.fout ?? 'E-mailadres wijzigen lukte niet')
+    toast('E-mailadres gewijzigd in ' + nieuw)
     klaar()
   }
   async function codeSturen() {
     // Eerst klaarzetten (bevestigen): nodig voor uitnodigingen van vóór 19 december 2026.
     const k = await functie({ actie: 'klaarzetten', id: m.id, email: m.email })
-    if (!k.ok) return toast(k.fout ?? 'Klaarzetten lukte niet')
+    if (!k.ok) return fout(k.fout ?? 'Klaarzetten lukte niet')
     const { error } = await supabase!.auth.signInWithOtp({ email: m.email, options: { shouldCreateUser: false } })
-    toast(error ? melding(error) : 'Inlogcode gestuurd naar ' + m.email)
+    if (error) return fout(melding(error))
+    toast('Inlogcode gestuurd naar ' + m.email)
+  }
+
+  if (mail) {
+    const geldig = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail.a.trim())
+    const gelijk = mail.a.trim().toLowerCase() === mail.b.trim().toLowerCase()
+    return (
+      <Venster titel={'E-mailadres van ' + m.naam + ' wijzigen'} ok="E-mailadres wijzigen" gevaar bezig={bezig}
+        vuil={!!mail.a.trim()} okUit={!geldig || !gelijk || mail.a.trim().toLowerCase() === m.email.toLowerCase()}
+        opOk={mailWijzigen} sluit={() => setMail(null)}>
+        <div className="waarschuwing">
+          <b>Let op:</b> dit is het inlogadres. Na het wijzigen logt {m.naam.split(' ')[0]} alleen nog in met het nieuwe adres.
+          Een typfout betekent dat diegene niet meer kan inloggen.
+        </div>
+        <p className="small" style={{ marginTop: 0 }}>Nu: <b>{m.email}</b></p>
+        <div className="fld"><span>Nieuw e-mailadres</span><input type="email" value={mail.a} onChange={(e) => setMail({ ...mail, a: e.target.value })} /></div>
+        <div className="fld"><span>Nog een keer, ter controle</span><input type="email" value={mail.b} onChange={(e) => setMail({ ...mail, b: e.target.value })} /></div>
+        {mail.b.trim() && !gelijk && <p className="small" style={{ color: 'var(--w)', margin: 0 }}>De twee adressen zijn niet gelijk.</p>}
+        <p className="muted small" style={{ margin: '8px 0 0' }}>Daarna kun je bij deze persoon een inlogcode naar het nieuwe adres sturen.</p>
+      </Venster>
+    )
   }
 
   return (
-    <Venster titel={m.naam} ok="Opslaan" bezig={bezig} okUit={!naam.trim() || !email.trim()} opOk={opslaan} sluit={sluit}>
+    <Venster titel={m.naam} ok="Opslaan" bezig={bezig} vuil={gewijzigd} okUit={!naam.trim() || !gewijzigd} opOk={opslaan} sluit={sluit}>
       <div className="fld"><span>Naam</span><input value={naam} onChange={(e) => setNaam(e.target.value)} /></div>
-      <div className="fld"><span>E-mailadres</span><input type="email" value={email} onChange={(e) => setEmail(e.target.value)} /></div>
-      <div className="fld"><span>Functies</span><Functiekeuze ik={ik} gekozen={functies} zet={setFuncties} al={m.functies} /></div>
-      {m.functies.some((f) => !functies.includes(f) && ['kaderlid', 'tio', 'hi'].includes(f)) && (
-        <p className="muted small" style={{ margin: '0 0 8px' }}>Het traject zelf blijft bewaard, ook als de functie eraf gaat.</p>
+      <div className="fld">
+        <span>E-mailadres (inlogadres)</span>
+        <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
+          <b style={{ fontWeight: 500 }}>{m.email}</b>
+          <button className="link small" style={{ padding: 0 }} onClick={() => setMail({ a: '', b: '' })}>wijzigen</button>
+        </div>
+      </div>
+      <div className="fld"><span>Functies</span><Functiekeuze ik={ik} gekozen={functies} zet={setFuncties} al={m.functies} zelf={m.id === ik.id} /></div>
+      {eraf.length > 0 && (
+        <div className="waarschuwing">
+          <b>Let op:</b> {m.naam.split(' ')[0]} {eraf.map((f) => GEVOLG[f] ?? 'verliest de functie ' + f).join(', en ')}.
+          {eraf.some((f) => ['kaderlid', 'tio', 'hi'].includes(f)) && ' Het traject zelf blijft bewaard.'}
+        </div>
       )}
       <label className="small" style={{ display: 'flex', gap: 8, alignItems: 'center', margin: '4px 0 10px' }}>
         <input type="checkbox" style={{ width: 18, height: 18 }} checked={!actief} onChange={(e) => setActief(!e.target.checked)} />

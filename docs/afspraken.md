@@ -1,6 +1,6 @@
 # Afspraken en ontwerpkeuzes
 
-Stand: 18 december 2026 (datamodel v2, feedbackronde 3 na de testsessie). Gebaseerd op de klikbare demo v0.9 en de besluiten in de kennisbank van Tobias (`04 Selectiebeleid en trajecten.md`).
+Stand: 21 december 2026 (datamodel v2, feedbackronde 3 na de testsessie, feedbackronde 4 na de kritische review). Gebaseerd op de klikbare demo v0.9 en de besluiten in de kennisbank van Tobias (`04 Selectiebeleid en trajecten.md`).
 
 ## Techniek
 - Supabase (Postgres) in de EU-regio Frankfurt, met Row Level Security als beveiligingslaag. Gevoelige schrijfacties (afvinken, go, afronden) lopen via databasefuncties die rol en periode controleren.
@@ -101,3 +101,17 @@ _Geschiedenis. Waar dit botst met "Datamodel v2" onderaan, geldt v2._
 - Domein: **vineastaf.nl** (TransIP). Testsite: **https://traject-test.vineastaf.nl/** (CNAME `traject-test` → `vinea-materiaal.github.io.`, ingesteld bij GitHub → Settings → Pages → Custom domain). `traject.vineastaf.nl` blijft vrij voor de livesite.
 - De site draait vanaf de wortel (`base: '/'` in `vite.config.ts`). Het oude adres staat tijdelijk nog als redirect in Supabase.
 - Mail via Brevo met afzender `noreply@vineastaf.nl` ("Vinea Trajectomgeving"); het domein is in Brevo geverifieerd (DKIM, brevo-code, DMARC `p=none`).
+
+## Feedbackronde 4 (21 december 2026, besluiten Tobias)
+Plan: `claude/feedbackronde-4-plan.md` (Claude-project Kadersite). Uitgangspunt: de site legt de stand, de historie en de overdracht vast; de communicatie gebeurt op locatie. Daarom geen go-aanvraag, geen meldingen en geen seintjes.
+- **Go aanvragen vervalt.** Een module met alle clusters beheerst en bevestigd staat op "klaar voor de go" (of "klaar om af te ronden" / "klaar voor akkoord"). In Deelnemers het filter "Klaar voor go / afronding".
+- **Per module geen percentage meer** (K1): "2 beheerst · 1 mee bezig · van 4", met een legenda. Een afgeronde module toont de datum. Het percentage staat alleen nog in de trajectknoppen. In Mijlpalen per module de naam en één status uit een vaste rij: nog niet gestart · mee bezig · klaar · go: PvB open · afgerond.
+- **Bevestigingen beschermen** (K4): wijzigt iemand een stand die een ander bevestigde, dan eerst een waarschuwing dat de bevestiging vervalt. Na afronding of go liggen de clusters vast (de knoppen zijn weg).
+- **Tijdlijn** (K2): een correctie binnen 10 minuten overschrijft de vorige regel. Kopjes per activiteit; filters met "Van" en "Tot en met".
+- **Ongedaan maken** in de melding (10 seconden) na stand zetten, bevestigen, een dagdeel aftekenen en een B4-stap. Foutmeldingen blijven staan tot je ze wegklikt; andere meldingen 4 seconden.
+- **Vensters** met getypte tekst sluiten niet bij een klik ernaast; bij Escape of Annuleren eerst de vraag of de tekst weg mag. Eén soort bevestigingsvenster (geen standaardvenster van de browser meer). Vastleggen bewaart een concept in de browser, per traject.
+- **Datum bij elke mijlpaal** (go, afronden, akkoord, uitslag, B4, CWO C): standaard vandaag, aan te passen.
+- **Terugdraaien:** ook "gezakt" en de stappen van het CWO C-logboek (laatste stap eerst). Intrekken met een optionele reden.
+- **Beheer:** e-mailadres wijzigen apart, twee keer typen en een waarschuwing (inlogadres). Functies weghalen met een waarschuwing over het gevolg; je eigen functie opleider/OiO/beheerder niet. Opslaan in één keer. Een lijst uitnodigen markeert dubbele adressen. Activiteiten: ook voor de beheerder, weghalen alleen door de beheerder, waarschuwing als labels veranderen.
+- **HI-traject** (K3): eigen berichten bewerken; een bericht met reacties van anderen kun je niet weghalen. De laatste zelfscan aanpassen.
+- Nog niet in deze ronde (stap 4 van het plan): telefoonweergave (vaste knop Vastleggen, compactere kop), duidelijkere standknoppen, teksten in Deelnemers, Terugblik (export, meer laden), blok "Nu" en minder grijze uitleg (K5).

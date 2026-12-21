@@ -103,7 +103,7 @@ function KaderWerken() {
         <li><b>Vastleggen.</b> Een gesprek of opmerking leg je vast met een datum. De activiteit (bijvoorbeeld een zomerweek) komt er vanzelf bij. Het kan ook achteraf, en je eigen invoer kun je altijd corrigeren.</li>
         <li><b>Tijdlijn.</b> Alles wat over jouw traject is vastgelegd, door jou en door je begeleiders, staat op één tijdlijn. Je ziet alles wat over je geschreven wordt.</li>
         <li><b>Wie is je begeleider?</b> Wie je begeleidt, spreken de opleiders vooraf met je af. Op de site staat wie je het laatst begeleidde, zodat je weet bij wie je terechtkunt.</li>
-        <li><b>Afronden.</b> A en B rondt een HI of opleider af. Voor C en D vraag je een go-gesprek aan zodra alle clusters beheerst en bevestigd zijn. Na de go volgt de PvB en zet een opleider de uitslag. Module E begint pas als een opleider hem vrijgeeft; daarna volgen vier stappen en een go.</li>
+        <li><b>Afronden.</b> A en B rondt een HI of opleider af. Staan alle clusters van C of D op beheerst en bevestigd, dan staat de module op "klaar voor de go"; dat bespreek je met je begeleider en een opleider geeft de go. Na de go volgt de PvB en zet een opleider de uitslag. Module E begint pas als een opleider hem vrijgeeft; daarna volgen vier stappen en een go.</li>
         <li><b>Wie ziet wat?</b> Jij ziet je eigen traject. HI's en opleiders zien de trajecten van alle kaderleden.</li>
       </ul>
     </>
@@ -139,7 +139,7 @@ function TrainerWerken() {
         <li><b>Waar sta je?</b> Per cluster zet je zelf je stand. Een trainer of opleider bevestigt dat, en schrijft bij "beheerst" kort waarom.</li>
         <li><b>Vastleggen en tijdlijn.</b> Gesprekken, observaties en opmerkingen leg je vast met een datum. Alles staat op één tijdlijn die jij en je begeleiders zien.</li>
         <li><b>CWO C-logboek.</b> Eigen vaardigheid (A) toon je aan met het CWO C-diploma (voorheen CWO V). Je logboek staat als eigen traject in de knoppenrij. Per dagdeel kies je de trainer die het gaf; die tekent het af.</li>
-        <li><b>Afronden.</b> Voor B (PvB 4.1) en D (PvB 4.8) vraag je een go-gesprek aan zodra alle clusters beheerst en bevestigd zijn. Na de go volgt de PvB en zet een opleider de uitslag. Op A geeft een opleider akkoord zodra je het CWO C-diploma hebt.</li>
+        <li><b>Afronden.</b> Staan alle clusters van B (PvB 4.1) of D (PvB 4.8) op beheerst en bevestigd, dan staat de module op "klaar voor de go"; een opleider geeft de go. Na de go volgt de PvB en zet een opleider de uitslag. Op A geeft een opleider akkoord zodra je het CWO C-diploma hebt.</li>
         <li><b>Kwalificatie behaald?</b> Zijn A, B en D afgerond, dan zet de beheerder je functie om naar trainer.</li>
       </ul>
     </>
