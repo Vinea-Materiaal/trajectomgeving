@@ -63,6 +63,20 @@ export function UitlegPagina({ traject, kModules, tModules, hModules }: { trajec
         </tbody>
       </table>
 
+      {traject !== 'hi' && (
+        <>
+          <h2>Wat betekenen de kleuren?</h2>
+          <p className="muted small" style={{ margin: 0 }}>Per cluster: <span className="st none">nog niet</span> <span className="st busy">mee bezig</span> <span className="st done">beheerst</span>. Per module één status:</p>
+          <div className="statuslegenda">
+            <span className="pill p-off">nog niet gestart</span>
+            <span className="pill p-busy">mee bezig</span>
+            <span className="pill p-go">klaar voor de go / om af te ronden</span>
+            <span className="pill p-pvb">Go PvB open</span>
+            <span className="pill p-done">afgerond</span>
+          </div>
+        </>
+      )}
+
       <h2>Zo werk je ermee</h2>
       {traject === 'kader' && <KaderWerken />}
       {traject === 'trainer' && <TrainerWerken />}

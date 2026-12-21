@@ -20,6 +20,7 @@ type Props = { deelname: string; tab: string; ik: Ik; kModules: Module[]; tModul
 export default function Traject({ deelname, tab, ik, kModules, tModules, basis: eigenBasis }: Props) {
   const { data, fout, laden } = useTraject(deelname)
   const [versie, setVersie] = useState(0)
+  const [open, setOpen] = useState<Record<string, boolean>>({})
   const terug = !eigenBasis && <TerugNaarDeelnemers groep={data?.deelname.traject === 'trainer' ? 'tio' : 'kader'} />
   if (fout) return <>{terug}<p className="melding">{fout}</p></>
   if (data === undefined) return <p className="muted">Laden…</p>
@@ -39,6 +40,18 @@ export default function Traject({ deelname, tab, ik, kModules, tModules, basis: 
     setVersie((v) => v + 1)
   }
   const i = data.info
+  // Een module openklappen en ernaartoe scrollen (vanuit de kaart of het blok "Nu")
+  const naarModule = (code: string) => {
+    const m = modules.find((x) => x.code === code)
+    if (!m) return
+    setOpen((x) => ({ ...x, [m.id]: true }))
+    if (tab === 'tijdlijn') ga(basis)
+    setTimeout(() => document.getElementById('mod-' + code)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50)
+  }
+  const naarVastleggen = () => {
+    document.getElementById('vastleggen')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    setTimeout(() => (document.getElementById('vastleggen-tekst') as HTMLTextAreaElement | null)?.focus({ preventScroll: true }), 400)
+  }
 
   return (
     <>
@@ -52,10 +65,8 @@ export default function Traject({ deelname, tab, ik, kModules, tModules, basis: 
               <h1 style={{ fontSize: 30 }}>{zelf ? (tr ? 'Mijn trainerstraject' : 'Mijn kadertraject') : data.deelname.naam}</h1>
               <div className="muted small">{tr ? 'Trainer in opleiding (TiO) · Traject van een trainer 2026–2027' : 'Traject van een kaderlid 2026–2027'}</div>
             </div>
-            <span style={{ marginLeft: 'auto' }}>
-              <span className={'pill ' + (tr ? 'prof-t' : 'prof-k')}>Profiel: {tr ? 'trainer in opleiding' : 'kaderlid'}</span>
-            </span>
           </div>
+          {zelf ? <Nu data={data} modules={modules} naarModule={naarModule} /> : (
           <div className="lock" style={{ marginTop: 12 }}>
             {i?.laatst_door ? (
               <>
@@ -64,9 +75,10 @@ export default function Traject({ deelname, tab, ik, kModules, tModules, basis: 
                 {zelf && ' Met vragen kun je bij deze begeleider terecht.'}
               </>
             ) : (
-              <>Nog niet begeleid. {zelf ? 'Wie je begeleidt, spreken de opleiders vooraf met je af.' : ''}</>
+              <>Nog niet begeleid.</>
             )}
           </div>
+          )}
           <div className="tabs">
             {[['traject', 'Traject'], ['tijdlijn', 'Tijdlijn']].map(([a, b]) => (
               <button key={a} className={tab === a ? 'on' : ''} onClick={() => ga(a === 'traject' ? basis : basis + '/' + a)}>{b}</button>
@@ -75,7 +87,7 @@ export default function Traject({ deelname, tab, ik, kModules, tModules, basis: 
           {tab === 'tijdlijn' ? (
             <Tijdlijn data={data} versie={versie} opnieuw={opnieuw} />
           ) : (
-            <TrajectTab data={data} ik={ik} modules={modules} zelf={zelf} beg={beg} opnieuw={opnieuw} />
+            <TrajectTab data={data} ik={ik} modules={modules} zelf={zelf} beg={beg} opnieuw={opnieuw} open={open} setOpen={setOpen} naarModule={naarModule} />
           )}
         </div>
         <aside className="side">
@@ -83,7 +95,44 @@ export default function Traject({ deelname, tab, ik, kModules, tModules, basis: 
           <Afronding data={data} modules={modules} zelf={zelf} opnieuw={opnieuw} />
         </aside>
       </div>
+      {(zelf || beg) && <button className="fab" onClick={naarVastleggen}>+ Vastleggen</button>}
     </>
+  )
+}
+
+// Blok "Nu" bovenaan je eigen traject: wat er op dit moment speelt, met een link naar de module
+function Nu({ data, modules, naarModule }: { data: TrajectData; modules: Module[]; naarModule: (code: string) => void }) {
+  const i = data.info
+  const regels: { code: string; tekst: string; uitleg: string }[] = []
+  for (const m of modules) {
+    const s = data.status.get(m.id)
+    if (s?.status === 'klaar') regels.push({ code: m.code, tekst: m.naam + ': ' + statusVan(m, s)[0], uitleg: m.afsluiting === 'coach' ? 'bespreek de afronding met je begeleider' : 'bespreek de go met je begeleider' })
+    if (s?.status === 'pvb_open') regels.push({ code: m.code, tekst: m.naam + ': ' + goOpen(m), uitleg: 'na de PvB zet een opleider de uitslag' })
+  }
+  const nb = modules.filter((m) => (data.status.get(m.id)?.niet_bevestigd ?? 0) > 0)
+  const nNb = nb.reduce((n, m) => n + (data.status.get(m.id)?.niet_bevestigd ?? 0), 0)
+  return (
+    <div className="nu">
+      <h3>Nu</h3>
+      <ul>
+        {regels.map((r) => (
+          <li key={r.code + r.tekst}>
+            <button className="link" onClick={() => naarModule(r.code)}>{r.code} · {r.tekst}</button> <span className="muted small">— {r.uitleg}</span>
+          </li>
+        ))}
+        {nNb > 0 && (
+          <li>
+            {nNb} {nNb === 1 ? 'cluster wacht' : 'clusters wachten'} op bevestiging:{' '}
+            {nb.map((m, n) => <span key={m.id}>{n ? ', ' : ''}<button className="link" onClick={() => naarModule(m.code)}>{m.code}</button></span>)}
+          </li>
+        )}
+        <li>
+          {i?.laatst_door
+            ? <>Laatst begeleid door <b>{i.laatst_door}</b>{i.laatst_functie ? ' (' + i.laatst_functie + ')' : ''} op {dag(i.laatst_op!)}. Met vragen kun je daar terecht.</>
+            : <>Nog niet begeleid.</>}
+        </li>
+      </ul>
+    </div>
   )
 }
 
@@ -92,9 +141,11 @@ export default function Traject({ deelname, tab, ik, kModules, tModules, basis: 
 // ---------------------------------------------------------------------
 type StandVenster = { soort: 'zet' | 'bevestig' | 'wijzig'; clusters: string[]; stand?: Stand; beheerst: boolean; bevestigdDoor?: string | null; bevestigdOp?: string | null }
 
-function TrajectTab(p: { data: TrajectData; ik: Ik; modules: Module[]; zelf: boolean; beg: boolean; opnieuw: () => Promise<void> }) {
-  const { data, zelf, beg } = p
-  const [open, setOpen] = useState<Record<string, boolean>>({})
+function TrajectTab(p: {
+  data: TrajectData; ik: Ik; modules: Module[]; zelf: boolean; beg: boolean; opnieuw: () => Promise<void>
+  open: Record<string, boolean>; setOpen: (f: (x: Record<string, boolean>) => Record<string, boolean>) => void; naarModule: (code: string) => void
+}) {
+  const { data, zelf, beg, open, setOpen, naarModule } = p
   const [ind, setInd] = useState<Record<string, boolean>>({})
   const [keuze, setKeuze] = useState<Set<string>>(new Set())
   const [venster, setVenster] = useState<StandVenster | null>(null)
@@ -166,22 +217,9 @@ function TrajectTab(p: { data: TrajectData; ik: Ik; modules: Module[]; zelf: boo
 
   const naamVan = (id: string) => p.modules.flatMap((m) => m.clusters.map((c) => ({ c, m }))).find((x) => x.c.id === id)
 
-  // Klik op een module in de kaart: open die module en scrol ernaartoe
-  function naarModule(code: string) {
-    const m = p.modules.find((x) => x.code === code)
-    if (!m) return
-    setOpen((x) => ({ ...x, [m.id]: true }))
-    setTimeout(() => document.getElementById('mod-' + code)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 0)
-  }
-
   return (
     <>
       <Trajectkaart traject={data.deelname.traject} modules={p.modules} opKies={naarModule} inklapbaar />
-      <p className="muted small" style={{ marginTop: 0 }}>
-        Per cluster zie je waar {zelf ? 'je' : tr ? 'de TiO' : 'het kaderlid'} staat. De indicatoren zijn houvast voor het gesprek, geen afvinklijst.
-        {zelf && ' Je zet je stand zelf; een begeleider bevestigt.'}
-        {beg && ' Wat jij zet, is meteen bevestigd. Bij "beheerst" schrijf je kort waarom.'}
-      </p>
       <div className="legenda" aria-hidden="true">
         <span><i style={{ background: 'var(--done)' }} />beheerst</span>
         <span><i style={{ background: 'var(--busy)' }} />mee bezig</span>
@@ -192,7 +230,7 @@ function TrajectTab(p: { data: TrajectData; ik: Ik; modules: Module[]; zelf: boo
         const o = !!open[m.id]
         const info = tr ? TRAINER_MODULE[m.code] : null
         const gekozen = m.clusters.filter((c) => keuze.has(c.id))
-        const [stTxt, stKl] = m.afsluiting === 'stappen' ? [b4Tekst(data, s), s?.status === 'afgerond' ? 'p-done' : s?.status === 'niet_vrijgegeven' ? 'p-off' : 'p-go'] : statusVan(m, s)
+        const [stTxt, stKl] = m.afsluiting === 'stappen' ? [b4Tekst(data, s), statusVan(m, s)[1]] : statusVan(m, s)
         const vast = ligtVast(s)
         return (
           <div className="mod" key={m.id} id={'mod-' + m.code} style={{ scrollMarginTop: 12 }}>
@@ -241,7 +279,7 @@ function TrajectTab(p: { data: TrajectData; ik: Ik; modules: Module[]; zelf: boo
                         <span className="acts">
                           {mag && !vast
                             ? (['nog_niet', 'mee_bezig', 'beheerst'] as Stand[]).map((x) => (
-                                <button key={x} className={'st ' + (x === st ? STKLAS[x] : 'none')} style={x === st ? undefined : { opacity: 0.55 }}
+                                <button key={x} className={'st ' + (x === st ? STKLAS[x] : 'none')}
                                   aria-pressed={x === st} onClick={() => kies(c.id, x)}>
                                   {STAND[x]}
                                 </button>
@@ -467,7 +505,7 @@ function Vastleggen({ data, zelf, opnieuw }: { data: TrajectData; zelf: boolean;
     opnieuw()
   }
   return (
-    <div className="card">
+    <div className="card" id="vastleggen" style={{ scrollMarginTop: 70 }}>
       <h3>Vastleggen</h3>
       <div className="seg" role="group" aria-label="Soort" style={{ marginTop: 0 }}>
         <button className={'sd' + (soort === 'gesprek' ? ' on' : '')} onClick={() => setSoort('gesprek')}>Gesprek</button>
@@ -476,7 +514,7 @@ function Vastleggen({ data, zelf, opnieuw }: { data: TrajectData; zelf: boolean;
       <div className="inl" style={{ margin: '0 0 8px', flexWrap: 'wrap', gap: 8 }}>
         {soort === 'gesprek' && (
           <select value={label} onChange={(e) => setLabel(e.target.value)} aria-label="Soort gesprek" style={{ flex: '1 1 140px' }}>
-            <option value="">Gesprek (geen label)</option>
+            <option value="">Soort gesprek</option>
             <option value="begin">Begingesprek</option>
             <option value="tussen">Tussengesprek</option>
             <option value="eind">Eindgesprek</option>
@@ -493,12 +531,12 @@ function Vastleggen({ data, zelf, opnieuw }: { data: TrajectData; zelf: boolean;
       ) : (
         <div className="muted small" style={{ marginBottom: 8 }}>{opDatum.length ? 'Activiteit: ' + opDatum[0].naam : 'Geen activiteit op deze datum'}</div>
       )}
-      <textarea rows={3} value={tekst} onChange={(e) => setTekst(e.target.value)}
+      <textarea id="vastleggen-tekst" rows={3} value={tekst} onChange={(e) => setTekst(e.target.value)}
         placeholder={zelf ? 'Bijv. waar je aan werkte, of een vraag aan je begeleider' : 'Wat is er besproken? Zichtbaar voor ' + data.deelname.naam.split(' ')[0]} />
       {concept && <div className="muted small" style={{ marginTop: 4 }}>Concept: blijft bewaard tot je op Vastleggen klikt.</div>}
       <button className="btn" style={{ marginTop: 8 }} onClick={plaats} disabled={bezig || !tekst.trim()}>Vastleggen</button>
       <p className="muted small" style={{ margin: '8px 0 0' }}>
-        Kan ook achteraf: pas de datum aan. {data.deelname.traject === 'trainer' ? 'De TiO' : 'Het kaderlid'} ziet alles wat over hem of haar wordt geschreven.
+        {data.deelname.traject === 'trainer' ? 'De TiO' : 'Het kaderlid'} ziet alles wat over hem of haar wordt geschreven.
       </p>
     </div>
   )
@@ -570,7 +608,7 @@ function Afronding({ data, modules, zelf, opnieuw }: { data: TrajectData; module
               {a.includes('intrekken') && <button className="link small" style={{ padding: 0 }} onClick={() => setVraag({ soort: 'intrekken', m, s })}>intrekken</button>}
             </>
           )
-        else if (m.afsluiting === 'stappen') actie = <span className={'pill ' + (s?.status === 'niet_vrijgegeven' ? 'p-off' : 'p-go')}>{b4Tekst(data, s)}</span>
+        else if (m.afsluiting === 'stappen') actie = <span className={'pill ' + statusVan(m, s)[1]}>{b4Tekst(data, s)}</span>
         else
           actie = (
             <>
@@ -600,13 +638,6 @@ function Afronding({ data, modules, zelf, opnieuw }: { data: TrajectData; module
           </div>
         )
       })}
-      {zelf && (
-        <p className="muted small" style={{ margin: '8px 0 0' }}>
-          {tr
-            ? 'Staan alle clusters van B (PvB 4.1) of D (PvB 4.8) op beheerst en bevestigd, dan staat de module op "klaar voor de go". Bespreek het met je trainer of een opleider; een opleider geeft de go en zet na de PvB de uitslag.'
-            : 'A en B rondt een HI of opleider af. Staan alle clusters van C (PvB 4.4) of D (Kampmanagement 4) op beheerst en bevestigd, dan staat de module op "klaar voor de go". Bespreek het met je begeleider; een opleider geeft de go en zet na de PvB de uitslag.'}
-        </p>
-      )}
       {venster && (
         <Venster
           titel={venster.actie === 'go_geven' ? 'Go geven op module ' + venster.m.code : venster.actie === 'akkoord' ? (tr ? TRAINER_MODULE[venster.m.code]?.mijl : null) ?? 'Akkoord' : 'Module ' + venster.m.code + ' afronden'}

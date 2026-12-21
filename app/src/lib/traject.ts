@@ -42,7 +42,7 @@ export function statusVan(m: { afsluiting: string; pvb: string | null }, s: Modu
   const pvb = m.pvb ?? 'PvB'
   switch (s?.status) {
     case 'afgerond': return [s.mijlpaal_soort === 'go' ? pvb + ' geslaagd' : 'afgerond', 'p-done']
-    case 'pvb_open': return ['Go ' + pvb + ' open', 'p-go']
+    case 'pvb_open': return ['Go ' + pvb + ' open', 'p-pvb']
     case 'klaar': return [m.afsluiting === 'coach' ? 'klaar om af te ronden' : m.afsluiting === 'akkoord' ? 'klaar voor akkoord' : 'klaar voor de go', 'p-go']
     case 'bezig': return ['mee bezig', 'p-busy']
     case 'niet_vrijgegeven': return ['nog niet vrijgegeven', 'p-off']

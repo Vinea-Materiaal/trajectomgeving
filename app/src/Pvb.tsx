@@ -41,7 +41,7 @@ export function PvbStatus({ m, s, naam, opnieuw }: { m: Module; s: ModuleStatus;
     <>
       {s.status === 'pvb_open' ? (
         <>
-          <span className="pill p-go">{goOpen(m)}</span>
+          <span className="pill p-pvb">{goOpen(m)}</span>
           <span className="dt">go {dag(s.afgerond_op!)}{s.afgerond_door ? ' · ' + s.afgerond_door : ''}</span>
           {a.includes('uitslag') ? (
             <span style={{ display: 'inline-flex', gap: 6, flexWrap: 'wrap', marginTop: 4 }}>
