@@ -59,9 +59,7 @@ select is((select string_agg(code, '' order by code) from public.modules where t
 select pg_temp.als('00000000-0000-0000-0000-000000000003');
 select lives_ok($$ select public.zet_stand(pg_temp.d('sanne'), array(select id from cl where traject_id = 'kader' and code = 'C'), 'beheerst', 'Gesprekken goed gevoerd.') $$,
                 'HI zet alle clusters van C op beheerst');
-select pg_temp.als('00000000-0000-0000-0000-000000000001');
-select lives_ok($$ insert into public.go_aanvragen (deelname_id, module_id) values (pg_temp.d('sanne'), pg_temp.m('kader', 'C')) $$,
-                'Kaderlid vraagt een go-gesprek aan');
+select is(pg_temp.st('sanne', 'C'), 'klaar', 'Alles beheerst en bevestigd: klaar voor de go (feedbackronde 4)');
 select pg_temp.als('00000000-0000-0000-0000-000000000005');
 select lives_ok($$ select public.sluit_module_af(pg_temp.d('sanne'), pg_temp.m('kader', 'C')) $$,
                 'Opleider geeft de go (alles stond al op beheerst: geen reden nodig)');
@@ -77,7 +75,7 @@ select pg_temp.als('00000000-0000-0000-0000-000000000005');
 select throws_ok($$ select public.geef_pvb_uitslag(pg_temp.mp('sanne', 'C'), 'gezakt') $$, 'P0001', null, 'Gezakt kan niet zonder reden');
 select lives_ok($$ select public.geef_pvb_uitslag(pg_temp.mp('sanne', 'C'), 'gezakt', 'Het reflectiegesprek bleef te sturend.') $$,
                 'Opleider zet gezakt, met reden');
-select is(pg_temp.st('sanne', 'C'), 'bezig', 'Na gezakt is de module weer bezig');
+select is(pg_temp.st('sanne', 'C'), 'klaar', 'Na gezakt staat de module weer op "klaar voor de go"');
 select ok((select bool_or(soort = 'uitslag' and tekst like 'PvB 4.4 niet gehaald: Het reflectiegesprek%') from public.tijdlijn(pg_temp.d('sanne'))),
           'Op de tijdlijn staat de reden');
 select ok(not exists (select 1 from public.tijdlijn(pg_temp.d('sanne')) where soort = 'ingetrokken'),
@@ -85,9 +83,9 @@ select ok(not exists (select 1 from public.tijdlijn(pg_temp.d('sanne')) where so
 select ok('go_geven' = any(pg_temp.ac('sanne', 'C')), 'De opleider kan opnieuw een go geven');
 
 select pg_temp.als('00000000-0000-0000-0000-000000000001');
-select ok('go_aanvragen' = any(pg_temp.ac('sanne', 'C')), 'Het kaderlid kan opnieuw een go-gesprek aanvragen');
-select lives_ok($$ insert into public.go_aanvragen (deelname_id, module_id) values (pg_temp.d('sanne'), pg_temp.m('kader', 'C')) $$,
-                'Tweede go-aanvraag lukt');
+select ok(not ('gezakt_terug' = any(pg_temp.ac('sanne', 'C'))), 'Het kaderlid krijgt geen knop om gezakt terug te draaien');
+select throws_ok($$ select public.trek_uitslag_in((select id from public.mijlpalen where deelname_id = pg_temp.d('sanne') and uitslag = 'gezakt')) $$,
+                 'P0001', null, 'Het kaderlid draait geen uitslag terug');
 
 select pg_temp.als('00000000-0000-0000-0000-000000000005');
 select lives_ok($$ select public.sluit_module_af(pg_temp.d('sanne'), pg_temp.m('kader', 'C')) $$, 'Tweede go');
@@ -100,7 +98,7 @@ select lives_ok($$ select public.trek_uitslag_in(pg_temp.mp('sanne', 'C')) $$, '
 select is(pg_temp.st('sanne', 'C'), 'pvb_open', 'Daarna staat de PvB weer open');
 select lives_ok($$ select public.geef_pvb_uitslag(pg_temp.mp('sanne', 'C'), 'geslaagd') $$, 'Opnieuw geslaagd');
 select is((select count(*) from public.begeleidingsoverzicht(p_persoon => '00000000-0000-0000-0000-000000000001', p_soort => 'mijlpaal')
-           where soort = 'go aangevraagd')::int, 2, 'In het overzicht staan de go-aanvragen van het kaderlid zelf');
+           where soort = 'gezakt')::int, 1, 'In het overzicht staat de gezakte PvB');
 select ok((select bool_and(categorie = 'mijlpaal') from public.begeleidingsoverzicht(p_soort => 'mijlpaal')), 'Het overzicht filtert op soort');
 select ok((select bool_or(soort = 'gezakt') and bool_or(soort = 'geslaagd') from public.begeleidingsoverzicht(p_soort => 'mijlpaal')),
           'In het overzicht staan gezakt en geslaagd');
@@ -124,15 +122,14 @@ select is((select count(*) from public.clusterstand cs join cl on cl.id = cs.clu
           (select count(*) from cl where traject_id = 'kader' and code = 'A')::int, 'Na intrekken blijven de clusters op beheerst');
 
 -- ---------------------------------------------------------------------
--- Trainerstraject: TiO vraagt een go aan voor B (PvB 4.1)
+-- Trainerstraject: B (PvB 4.1) klaar voor de go
 -- ---------------------------------------------------------------------
 select pg_temp.als('00000000-0000-0000-0000-000000000012');
 select lives_ok($$ select public.zet_stand(pg_temp.d('bram_t'), array(select id from cl where traject_id = 'trainer' and code = 'B'), 'beheerst', 'Trainingen goed opgebouwd.') $$,
                 'Trainer zet alle clusters van B op beheerst');
 select pg_temp.als('00000000-0000-0000-0000-000000000011');
-select ok('go_aanvragen' = any(pg_temp.ac('bram_t', 'B')), 'De TiO kan een go-gesprek aanvragen voor PvB 4.1');
-select lives_ok($$ insert into public.go_aanvragen (deelname_id, module_id) values (pg_temp.d('bram_t'), pg_temp.m('trainer', 'B')) $$,
-                'TiO vraagt het go-gesprek aan');
+select is(pg_temp.st('bram_t', 'B'), 'klaar', 'Trainer B: klaar voor de go');
+select ok(not ('go_aanvragen' = any(pg_temp.ac('bram_t', 'B'))), 'Er is geen knop go-gesprek aanvragen meer');
 select pg_temp.als('00000000-0000-0000-0000-000000000005');
 select lives_ok($$ select public.sluit_module_af(pg_temp.d('bram_t'), pg_temp.m('trainer', 'B')) $$, 'Opleider geeft de go op trainer B');
 select is(pg_temp.st('bram_t', 'B'), 'pvb_open', 'Trainer B: PvB 4.1 open');

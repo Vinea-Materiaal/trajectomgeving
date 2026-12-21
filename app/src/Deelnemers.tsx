@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { supabase } from './lib/supabase'
 import { TRAINER_MODULE, dag, geslaagd, goOpen, type Ik, type Module } from './lib/data'
 import { ga, type Groep } from './lib/route'
-import { balkVan, type Info, type ModuleStatus } from './lib/traject'
+import { balkVan, statusVan, type Info, type ModuleStatus } from './lib/traject'
 import { LOGBOEK_VELDEN, sorteer, status as cwoStatus, type Logboek } from './lib/cwo5'
 import { Balk } from './onderdelen'
 import { OpenenVoor, Ubar } from './Cwo5'
@@ -66,7 +66,8 @@ export default function Deelnemers({ ik, kModules, tModules, hModules, groep: ge
   const st = (d: string, m: string) => status.find((x) => x.deelname_id === d && x.module_id === m)
   const lbVan = (p: string) => logboeken.find((l) => l.profiel_id === p)
   const wacht = (d: Deelname) => (info.get(d.id)?.niet_bevestigd ?? 0) > 0
-  const go = (d: Deelname) => (info.get(d.id)?.go_gevraagd ?? 0) > 0
+  // Klaar voor de go of om af te ronden: alle clusters van een module beheerst en bevestigd (geen aanvraag nodig)
+  const klaar = (d: Deelname) => status.some((x) => x.deelname_id === d.id && x.status === 'klaar')
   const pvb = (d: Deelname) => status.some((x) => x.deelname_id === d.id && x.status === 'pvb_open')
   // Dagdelen die op aftekenen wachten: voor een trainer de dagdelen die hij gaf, voor een opleider alle
   const wachtAf = (l: Logboek | undefined) => (l ? l.dagdelen.filter((x) => !x.afgetekend_op && (ik.opleider || x.trainer_id === ik.id)).length : 0)
@@ -83,14 +84,14 @@ export default function Deelnemers({ ik, kModules, tModules, hModules, groep: ge
       : [
           ['alle', 'Alle', null],
           ['wacht', 'Wacht op bevestiging', inGroep.filter(wacht).length],
-          ['go', 'Go-gesprek gevraagd', inGroep.filter(go).length],
+          ['klaar', 'Klaar voor go / afronding', inGroep.filter(klaar).length],
           ...(ik.opleider ? [['pvb', 'PvB open', inGroep.filter(pvb).length] as [string, string, number]] : []),
         ]
   const rijen = inGroep.filter((d) => {
     if (!naamPast(d.profielen?.naam)) return false
     switch (filter) {
       case 'wacht': return wacht(d)
-      case 'go': return go(d)
+      case 'klaar': return klaar(d)
       case 'pvb': return pvb(d)
       default: return true
     }
@@ -170,7 +171,7 @@ export default function Deelnemers({ ik, kModules, tModules, hModules, groep: ge
                     {wachtAf(l) > 0 && <><span className="pill p-busy">{wachtAf(l)} dagdeel {ik.opleider ? 'af te tekenen' : 'wacht op jou'}</span> </>}
                     {mods.map((m) => {
                       const s = st(d.id, m.id)
-                      if (s?.acties.includes('go_gevraagd')) return <span key={m.id}><span className="pill p-go">go-gesprek {m.code} gevraagd</span> </span>
+                      if (s?.status === 'klaar') return <span key={m.id}><span className="pill p-go">{m.code}: {statusVan(m, s)[0]}</span> </span>
                       if (s?.status === 'pvb_open') return <span key={m.id}><span className="pill p-go">{m.code}: {goOpen(m)}</span> </span>
                       if (s?.status !== 'afgerond') return null
                       const tekst = s.mijlpaal_soort === 'go' ? m.code + ': ' + geslaagd(m) : d.traject_id === 'trainer' ? TRAINER_MODULE[m.code]?.mijl ?? m.code + ' afgerond' : m.code + ' afgerond'

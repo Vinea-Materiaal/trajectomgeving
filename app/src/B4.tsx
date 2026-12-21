@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { supabase } from './lib/supabase'
-import { B4_STAPPEN, B4_UITLEG, dag, melding, type Module } from './lib/data'
+import { B4_STAPPEN, B4_UITLEG, dag, melding, vandaag, type Module } from './lib/data'
 import type { ModuleStatus, TrajectData } from './lib/traject'
-import { Venster, toast } from './onderdelen'
+import { DatumVeld, Venster, Vraag, fout, naarDb, toast } from './onderdelen'
 import { PvbStatus } from './Pvb'
 
 // Korte stand van module E (Beoordelaar 4)
@@ -23,24 +23,34 @@ export default function B4(p: { data: TrajectData; status: ModuleStatus | undefi
   const a = p.status?.acties ?? []
   const klaar = p.status?.status === 'afgerond' || p.status?.status === 'pvb_open'
   const module = p.modules.find((m) => m.afsluiting === 'stappen')
-  const [venster, setVenster] = useState<'vrij' | 'af' | null>(null)
+  const [venster, setVenster] = useState<'vrij' | 'af' | 'stap' | null>(null)
+  const [vraag, setVraag] = useState<'vrijgave' | 'stap' | null>(null)
   const [tekst, setTekst] = useState('')
+  const [datum, setDatum] = useState(vandaag())
   const [bezig, setBezig] = useState(false)
 
   // Leercoach 4: module A én C afgerond of go
   const lc4 = ['A', 'C'].every((c) => data.status.get(p.modules.find((m) => m.code === c)?.id ?? '')?.status === 'afgerond')
 
-  async function doe(f: () => PromiseLike<{ error: { message: string; code?: string } | null }>, ok: string) {
+  async function doe(f: () => PromiseLike<{ error: { message: string; code?: string } | null }>, ok: string, ongedaan?: () => Promise<void>) {
     setBezig(true)
     const { error } = await f()
     setBezig(false)
-    if (error) return toast(melding(error))
-    toast(ok)
+    if (error) return fout(melding(error))
+    toast(ok, ongedaan ? { ongedaan } : undefined)
     setVenster(null)
+    setVraag(null)
     setTekst('')
     p.opnieuw()
   }
   const id = data.deelname.id
+  const open = (v: 'vrij' | 'af' | 'stap') => { setTekst(''); setDatum(vandaag()); setVenster(v) }
+  const stapTerug = async () => {
+    const { error } = await supabase!.rpc('trek_b4_stap_in', { p_deelname: id })
+    if (error) return fout(melding(error))
+    toast('Stap teruggedraaid')
+    await p.opnieuw()
+  }
 
   return (
     <div className="cls">
@@ -56,7 +66,7 @@ export default function B4(p: { data: TrajectData; status: ModuleStatus | undefi
             <b>Vrijgave door een opleider</b>
             <div className="muted small">Een opleider bepaalt of je klaar bent om aan module E te beginnen. Wil je beginnen? Bespreek het met een opleider.</div>
           </div>
-          {a.includes('vrijgeven') ? <button className="btn sm" onClick={() => setVenster('vrij')}>Vrijgeven</button> : <span className="pill p-off">nog niet vrijgegeven</span>}
+          {a.includes('vrijgeven') ? <button className="btn sm" onClick={() => open('vrij')}>Vrijgeven</button> : <span className="pill p-off">nog niet vrijgegeven</span>}
         </div>
       ) : (
         <div className="stp done">
@@ -66,10 +76,7 @@ export default function B4(p: { data: TrajectData; status: ModuleStatus | undefi
             <div className="muted small">{dag(b.vrijgegeven_op)}{b.vrij ? ' · ' + b.vrij.naam : ''} · vanaf nu B4-iO</div>
           </div>
           {a.includes('vrijgave_intrekken') && (
-            <button className="link small" disabled={bezig}
-              onClick={() => window.confirm('De vrijgave van module E intrekken?') && doe(() => supabase!.rpc('trek_b4_vrijgave_in', { p_deelname: id }), 'Vrijgave ingetrokken')}>
-              intrekken
-            </button>
+            <button className="link small" disabled={bezig} onClick={() => setVraag('vrijgave')}>intrekken</button>
           )}
         </div>
       )}
@@ -86,13 +93,10 @@ export default function B4(p: { data: TrajectData; status: ModuleStatus | undefi
               {x && <div className="muted small">afgetekend {dag(x.afgetekend_op)}{x.door ? ' · ' + x.door.naam : ''}</div>}
             </div>
             {huidig && (a.includes('stap_aftekenen')
-              ? <button className="btn sm ghost" disabled={bezig} onClick={() => doe(() => supabase!.rpc('teken_b4_stap', { p_deelname: id, p_stap: i + 1 }), 'Stap afgetekend')}>Aftekenen</button>
+              ? <button className="btn sm ghost" disabled={bezig} onClick={() => open('stap')}>Aftekenen</button>
               : <span className="pill p-busy">bezig</span>)}
             {laatste && a.includes('stap_terug') && (
-              <button className="link small" disabled={bezig}
-                onClick={() => window.confirm('Deze stap terugdraaien?') && doe(() => supabase!.rpc('trek_b4_stap_in', { p_deelname: id }), 'Stap teruggedraaid')}>
-                terugdraaien
-              </button>
+              <button className="link small" disabled={bezig} onClick={() => setVraag('stap')}>terugdraaien</button>
             )}
           </div>
         )
@@ -104,7 +108,7 @@ export default function B4(p: { data: TrajectData; status: ModuleStatus | undefi
             <b>Go voor PvB 4.7</b>
             <div className="muted small">Portfolio voldoende beoordeeld én positief advies van de eindverantwoordelijke beoordelaar. Een opleider geeft de go; daarna PvB 4.7 aanvragen bij het CWO (bij KS Beoordelaar 4 niet) en zet een opleider de uitslag.</div>
           </div>
-          {a.includes('b4_afronden') ? <button className="btn sm" onClick={() => setVenster('af')}>Go geven</button> : <span className="pill p-go">bij de opleiders</span>}
+          {a.includes('b4_afronden') ? <button className="btn sm" onClick={() => open('af')}>Go geven</button> : <span className="pill p-go">bij de opleiders</span>}
         </div>
       )}
       {klaar && module && p.status!.mijlpaal_soort === 'go' && (
@@ -123,14 +127,17 @@ export default function B4(p: { data: TrajectData; status: ModuleStatus | undefi
       )}
       {venster && (
         <Venster
-          titel={venster === 'vrij' ? 'Module E vrijgeven' : 'Go geven voor PvB 4.7'}
-          ok={venster === 'vrij' ? 'Vrijgeven' : 'Go geven'}
+          titel={venster === 'vrij' ? 'Module E vrijgeven' : venster === 'stap' ? 'Stap ' + ((b?.stappen.length ?? 0) + 1) + ' aftekenen' : 'Go geven voor PvB 4.7'}
+          ok={venster === 'vrij' ? 'Vrijgeven' : venster === 'stap' ? 'Aftekenen' : 'Go geven'}
           bezig={bezig}
+          vuil={!!tekst.trim()}
           sluit={() => setVenster(null)}
           opOk={() =>
             venster === 'vrij'
-              ? doe(() => supabase!.rpc('geef_b4_vrij', { p_deelname: id }), 'Module E vrijgegeven')
-              : doe(() => supabase!.rpc('rond_b4_af', { p_deelname: id, p_toelichting: tekst.trim() || null }), 'Go gegeven: Go PvB 4.7 open')
+              ? doe(() => supabase!.rpc('geef_b4_vrij', { p_deelname: id, p_datum: naarDb(datum) }), 'Module E vrijgegeven')
+              : venster === 'stap'
+                ? doe(() => supabase!.rpc('teken_b4_stap', { p_deelname: id, p_stap: (b?.stappen.length ?? 0) + 1, p_datum: naarDb(datum) }), 'Stap afgetekend', stapTerug)
+                : doe(() => supabase!.rpc('rond_b4_af', { p_deelname: id, p_toelichting: tekst.trim() || null, p_datum: naarDb(datum) }), 'Go gegeven: Go PvB 4.7 open')
           }
         >
           {venster === 'vrij' ? (
@@ -138,13 +145,28 @@ export default function B4(p: { data: TrajectData; status: ModuleStatus | undefi
               {data.deelname.naam} mag beginnen aan het traject naar Beoordelaar 4 en is vanaf nu B4-iO.
               {!lc4 && <> <b>Let op:</b> Leercoach 4 is nog niet behaald. Voor Beoordelaar 4 (CWO) is dat een voorwaarde, voor KS Beoordelaar 4 niet.</>}
             </p>
+          ) : venster === 'stap' ? (
+            <p style={{ marginTop: 0 }}><b>{B4_STAPPEN[b?.stappen.length ?? 0]}</b>: {B4_UITLEG[b?.stappen.length ?? 0]}</p>
           ) : (
             <>
               <p style={{ marginTop: 0 }}>Alle vier stappen zijn afgetekend. Met de go kan PvB 4.7 worden aangevraagd bij het CWO (bij KS Beoordelaar 4 niet). Daarna zet een opleider de uitslag.</p>
               <div className="fld"><span>Toelichting</span><textarea rows={2} value={tekst} onChange={(e) => setTekst(e.target.value)} /></div>
             </>
           )}
+          <DatumVeld waarde={datum} zet={setDatum} uitleg="Later ingevuld? Kies de dag waarop het gebeurde." />
         </Venster>
+      )}
+      {vraag && (
+        <Vraag
+          titel={vraag === 'vrijgave' ? 'Vrijgave van module E intrekken' : 'Stap terugdraaien'}
+          ok={vraag === 'vrijgave' ? 'Intrekken' : 'Terugdraaien'}
+          opOk={() => vraag === 'vrijgave'
+            ? doe(() => supabase!.rpc('trek_b4_vrijgave_in', { p_deelname: id }), 'Vrijgave ingetrokken')
+            : doe(() => supabase!.rpc('trek_b4_stap_in', { p_deelname: id }), 'Stap teruggedraaid')}
+          sluit={() => setVraag(null)}
+        >
+          {vraag === 'vrijgave' ? <>Module E is dan niet meer vrijgegeven voor {data.deelname.naam}.</> : <>De laatst afgetekende stap vervalt.</>}
+        </Vraag>
       )}
     </div>
   )

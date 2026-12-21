@@ -1,21 +1,23 @@
 import { useCallback, useEffect, useState } from 'react'
 import { supabase } from './lib/supabase'
 import { ACT_VELDEN, SOORT, bereik, melding, vandaag, type Activiteit } from './lib/data'
-import { Venster, toast } from './onderdelen'
+import { Venster, Weghalen, fout, toast } from './onderdelen'
 
 type Invoer = { id: string | null; naam: string; soort: string; start: string; eind: string; seizoen: string; vast: boolean }
 
-// De activiteiten van het jaar (alleen opleiders): zomerweken, voor- en naseizoen, trainingsweekenden en de meiopleiding.
-// Op basis van de datum krijgt alles wat iemand vastlegt automatisch het label van de activiteit.
-// Weghalen kan hier niet: dat doet een beheerder.
-export default function Activiteiten() {
+// De activiteiten van het jaar (opleiders en beheerders): zomerweken, voor- en naseizoen, trainingsweekenden en de meiopleiding.
+// Op basis van de datum krijgt alles wat iemand vastlegt automatisch het label van de activiteit. Verschuiven de data,
+// dan volgen de labels mee (eerst een waarschuwing). Weghalen doet alleen een beheerder.
+export default function Activiteiten({ beheerder }: { beheerder: boolean }) {
   const [acts, setActs] = useState<Activiteit[] | null>(null)
   const [invoer, setInvoer] = useState<Invoer | null>(null)
   const [bezig, setBezig] = useState(false)
+  const [anders, setAnders] = useState<number | null>(null)
+  const [weg, setWeg] = useState<{ a: Activiteit; n: number } | null>(null)
 
   const laden = useCallback(async () => {
     const { data, error } = await supabase!.from('activiteiten').select(ACT_VELDEN).order('start')
-    if (error) return toast(melding(error))
+    if (error) return fout(melding(error))
     setActs((data ?? []) as Activiteit[])
   }, [])
   useEffect(() => {
@@ -31,6 +33,13 @@ export default function Activiteiten() {
     const i = invoer
     if (!i.naam.trim() || !i.start || !i.eind) return toast('Vul naam, start en eind in')
     if (i.eind < i.start) return toast('Het einde ligt vóór de start')
+    // Verschuiven de data? Dan eerst laten zien hoeveel registraties een ander label krijgen
+    const oud = acts?.find((a) => a.id === i.id)
+    if (oud && anders === null && (oud.start !== i.start || oud.eind !== i.eind)) {
+      const { data } = await supabase!.rpc('activiteit_gebruik', { p_activiteit: i.id, p_start: i.start, p_eind: i.eind })
+      const n = ((data ?? []) as { anders: number }[])[0]?.anders ?? 0
+      if (n > 0) return setAnders(n)
+    }
     setBezig(true)
     const rij = { naam: i.naam.trim(), soort: i.soort, start: i.start, eind: i.eind, seizoen: Number(i.seizoen), vast: i.vast }
     const { error } = i.id ? await supabase!.from('activiteiten').update(rij).eq('id', i.id) : await supabase!.from('activiteiten').insert(rij)
@@ -38,10 +47,26 @@ export default function Activiteiten() {
     if (error) return toast(error.code === '23505' ? 'Er is al een activiteit met deze naam in dit seizoen' : melding(error))
     toast(i.id ? 'Activiteit bijgewerkt' : 'Activiteit toegevoegd')
     setInvoer(null)
+    setAnders(null)
     laden()
   }
 
-  const zet = (k: keyof Invoer, v: string | boolean) => setInvoer((x) => (x ? { ...x, [k]: v } : x))
+  const zet = (k: keyof Invoer, v: string | boolean) => {
+    setAnders(null)
+    setInvoer((x) => (x ? { ...x, [k]: v } : x))
+  }
+  async function vraagWeg(a: Activiteit) {
+    const { data } = await supabase!.rpc('activiteit_gebruik', { p_activiteit: a.id })
+    setWeg({ a, n: ((data ?? []) as { gelabeld: number }[])[0]?.gelabeld ?? 0 })
+  }
+  async function verwijder() {
+    if (!weg) return
+    const { error } = await supabase!.from('activiteiten').delete().eq('id', weg.a.id)
+    setWeg(null)
+    if (error) return fout(melding(error))
+    toast('Activiteit verwijderd')
+    laden()
+  }
   const nu = vandaag()
 
   return (
@@ -68,14 +93,21 @@ export default function Activiteiten() {
               {a.vast === false && <span className="pill p-busy">nog niet vast</span>}
             </div>
             <div>
-              <button className="btn sm ghost" onClick={() => setInvoer(wijzig(a))}>Wijzigen</button>
+              <button className="btn sm ghost" onClick={() => { setAnders(null); setInvoer(wijzig(a)) }}>Wijzigen</button>
+              {beheerder && <button className="link small" style={{ marginLeft: 8 }} onClick={() => vraagWeg(a)}>weghalen</button>}
             </div>
           </div>
         ))}
         {acts && !acts.length && <div className="card muted">Nog geen activiteiten. Voeg de eerste toe.</div>}
       </div>
       {invoer && (
-        <Venster titel={invoer.id ? 'Activiteit wijzigen' : 'Activiteit toevoegen'} ok="Opslaan" bezig={bezig} opOk={opslaan} sluit={() => setInvoer(null)}>
+        <Venster titel={invoer.id ? 'Activiteit wijzigen' : 'Activiteit toevoegen'} ok={anders ? 'Toch opslaan' : 'Opslaan'} bezig={bezig} opOk={opslaan} sluit={() => setInvoer(null)}>
+          {anders !== null && (
+            <div className="waarschuwing">
+              <b>Let op:</b> met deze data krijgen {anders} {anders === 1 ? 'registratie' : 'registraties'} (gesprekken, opmerkingen of voortgang) een ander activiteitenlabel.
+              Klopt dat, klik dan op Toch opslaan.
+            </div>
+          )}
           <div className="fld">
             <span>Naam</span>
             <input value={invoer.naam} onChange={(e) => zet('naam', e.target.value)} placeholder="bijv. Zomerweek 3 of Paasweekend" />
@@ -108,6 +140,10 @@ export default function Activiteiten() {
             De datum staat vast
           </label>
         </Venster>
+      )}
+      {weg && (
+        <Weghalen wat="Activiteit" opOk={verwijder} sluit={() => setWeg(null)}
+          extra={<p style={{ marginTop: 0 }}><b>{weg.a.naam}</b>{weg.n ? <> — {weg.n} {weg.n === 1 ? 'registratie verliest' : 'registraties verliezen'} dit label. Ze blijven zelf bewaard.</> : ' — er hangen geen registraties aan.'}</p>} />
       )}
     </>
   )

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { supabase } from './lib/supabase'
 import { ACT_VELDEN, activiteitenOp, dag, initialen, melding, vandaag, type Activiteit, type Ik, type Module } from './lib/data'
 import { ga } from './lib/route'
-import { Tag, Venster, Weghalen, toast } from './onderdelen'
+import { Tag, Venster, Weghalen, fout, toast } from './onderdelen'
 import { PersoonTrajecten, TerugNaarDeelnemers } from './PersoonTrajecten'
 
 // Traject van een hoofdinstructeur: een ontwikkelinstrument, er wordt niets getoetst.
@@ -27,7 +27,7 @@ type HiDeelname = { id: string; profiel_id: string; profielen: { naam: string } 
 export function HiOverzicht({ ik, modules, ingebed }: { ik: Ik; modules: Module[]; ingebed?: boolean }) {
   const [his, setHis] = useState<HiDeelname[] | null>(null)
   const [scans, setScans] = useState<Scan[]>([])
-  const [fout, setFout] = useState('')
+  const [foutTekst, setFout] = useState('')
   useEffect(() => {
     const db = supabase
     if (!db) return
@@ -41,7 +41,7 @@ export function HiOverzicht({ ik, modules, ingebed }: { ik: Ik; modules: Module[
       setScans(sorteerScans((s.data ?? []) as unknown as Scan[]))
     })()
   }, [])
-  if (fout) return <p className="melding">{fout}</p>
+  if (foutTekst) return <p className="melding">{foutTekst}</p>
   if (!his) return <p className="muted">Laden…</p>
   const laatste = (d: string) => scans.filter((s) => s.deelname_id === d).at(-1)
   const eigen = his.find((h) => h.profiel_id === ik.id)
@@ -131,8 +131,8 @@ export function HiTraject({ ik, deelnameId, modules }: { ik: Ik; deelnameId: str
   const [scans, setScans] = useState<Scan[]>([])
   const [regs, setRegs] = useState<Reg[]>([])
   const [acts, setActs] = useState<Activiteit[]>([])
-  const [fout, setFout] = useState('')
-  const [scanOpen, setScanOpen] = useState(false)
+  const [foutTekst, setFout] = useState('')
+  const [scanOpen, setScanOpen] = useState<'nieuw' | 'aanpassen' | null>(null)
   const [weg, setWeg] = useState<{ soort: 'scan' | 'reg'; id: string } | null>(null)
 
   const laden = useCallback(async () => {
@@ -159,7 +159,7 @@ export function HiTraject({ ik, deelnameId, modules }: { ik: Ik; deelnameId: str
   }, [laden])
 
   const terug = (d === undefined || d === null || d.profiel_id !== ik.id) && <TerugNaarDeelnemers groep="hi" />
-  if (fout) return <>{terug}<p className="melding">{fout}</p></>
+  if (foutTekst) return <>{terug}<p className="melding">{foutTekst}</p></>
   if (d === undefined) return <p className="muted">Laden…</p>
   if (d === null) return <>{terug}<div className="card">Dit HI-traject kun je niet inzien.</div></>
 
@@ -172,7 +172,7 @@ export function HiTraject({ ik, deelnameId, modules }: { ik: Ik; deelnameId: str
     const w = weg
     setWeg(null)
     const { error } = w.soort === 'scan' ? await supabase!.rpc('verwijder_zelfscan', { p_scan: w.id }) : await supabase!.from('registraties').delete().eq('id', w.id)
-    if (error) return toast(melding(error))
+    if (error) return fout(melding(error))
     toast('Verwijderd')
     laden()
   }
@@ -198,7 +198,12 @@ export function HiTraject({ ik, deelnameId, modules }: { ik: Ik; deelnameId: str
           <div className="card" style={{ marginTop: 14 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
               <h3 style={{ margin: 0 }}>Zelfscan</h3>
-              {zelf && <button className="btn sm" onClick={() => setScanOpen(true)}>{laatste ? 'Zelfscan bijwerken' : 'Zelfscan invullen'}</button>}
+              {zelf && (
+                <span style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                  {laatste && <button className="btn sm ghost" onClick={() => setScanOpen('aanpassen')}>Laatste scan aanpassen</button>}
+                  <button className="btn sm" onClick={() => setScanOpen('nieuw')}>{laatste ? 'Nieuwe zelfscan' : 'Zelfscan invullen'}</button>
+                </span>
+              )}
             </div>
             {laatste ? (
               <div className="muted small" style={{ margin: '4px 0 6px' }}>Laatste scan {dag(laatste.datum)} · {scans.length} {scans.length === 1 ? 'scan' : 'scans'} in totaal</div>
@@ -232,7 +237,7 @@ export function HiTraject({ ik, deelnameId, modules }: { ik: Ik; deelnameId: str
           <HiVastleggen zelf={zelf} naam={naam} deelnameId={d.id} acts={acts} opnieuw={laden} />
         </aside>
       </div>
-      {scanOpen && <ScanVenster deelnameId={d.id} modules={modules} vorige={laatste} sluit={() => setScanOpen(false)} klaar={() => { setScanOpen(false); laden() }} />}
+      {scanOpen && <ScanVenster deelnameId={d.id} modules={modules} vorige={laatste} aanpassen={scanOpen === 'aanpassen'} sluit={() => setScanOpen(null)} klaar={() => { setScanOpen(null); laden() }} />}
       {weg && <Weghalen wat={weg.soort === 'scan' ? 'Zelfscan' : 'Item'} opOk={verwijder} sluit={() => setWeg(null)} />}
     </>
   )
@@ -287,7 +292,7 @@ function Groei({ reeks }: { reeks: number[] }) {
   )
 }
 
-function ScanVenster({ deelnameId, modules, vorige, sluit, klaar }: { deelnameId: string; modules: Module[]; vorige: Scan | undefined; sluit: () => void; klaar: () => void }) {
+function ScanVenster({ deelnameId, modules, vorige, aanpassen, sluit, klaar }: { deelnameId: string; modules: Module[]; vorige: Scan | undefined; aanpassen?: boolean; sluit: () => void; klaar: () => void }) {
   const [waarden, setWaarden] = useState<Record<string, { niveau: Niveau | ''; focus: boolean }>>(() =>
     Object.fromEntries(modules.map((m) => {
       const v = stand(vorige, m.id)
@@ -295,7 +300,7 @@ function ScanVenster({ deelnameId, modules, vorige, sluit, klaar }: { deelnameId
     })),
   )
   const [stap, setStap] = useState(vorige?.eerste_stap ?? '')
-  const [datum, setDatum] = useState(vandaag())
+  const [datum, setDatum] = useState(aanpassen && vorige ? vorige.datum : vandaag())
   const [bezig, setBezig] = useState(false)
   const nFocus = Object.values(waarden).filter((x) => x.focus).length
   const compleet = modules.every((m) => waarden[m.id]?.niveau)
@@ -308,15 +313,20 @@ function ScanVenster({ deelnameId, modules, vorige, sluit, klaar }: { deelnameId
       p_modules: modules.map((m) => ({ module: m.id, niveau: waarden[m.id].niveau, focus: waarden[m.id].focus })),
       p_eerste_stap: stap.trim() || null,
       p_datum: datum,
+      p_scan: aanpassen && vorige ? vorige.id : null,
     })
     setBezig(false)
-    if (error) return toast(melding(error))
-    toast('Zelfscan bewaard')
+    if (error) return fout(melding(error))
+    toast(aanpassen ? 'Zelfscan aangepast' : 'Zelfscan bewaard')
     klaar()
   }
   return (
-    <Venster titel="Zelfscan" ok="Bewaren" bezig={bezig} okUit={!compleet} opOk={bewaar} sluit={sluit}>
-      <p className="muted small" style={{ marginTop: 0 }}>Kies per module waar je nu staat en kies één of twee modules als focus voor deze zomer. Je vorige scan blijft bewaard.</p>
+    <Venster titel={aanpassen ? 'Laatste zelfscan aanpassen' : 'Nieuwe zelfscan'} ok="Bewaren" bezig={bezig} okUit={!compleet} opOk={bewaar} sluit={sluit}>
+      <p className="muted small" style={{ marginTop: 0 }}>
+        {aanpassen
+          ? 'Je past je laatste scan aan (bijvoorbeeld een vergissing). Eerdere scans blijven zoals ze zijn, zodat je groei klopt.'
+          : 'Kies per module waar je nu staat en kies één of twee modules als focus voor deze zomer. Je vorige scan blijft bewaard.'}
+      </p>
       {modules.map((m) => {
         const v = waarden[m.id]
         return (
@@ -346,13 +356,24 @@ function ScanVenster({ deelnameId, modules, vorige, sluit, klaar }: { deelnameId
 function Lijst({ regs, ik, deelnameId, opnieuw, opWeg }: { regs: Reg[]; ik: Ik; deelnameId: string; opnieuw: () => Promise<void>; opWeg: (id: string) => void }) {
   const [reageer, setReageer] = useState<string | null>(null)
   const [tekst, setTekst] = useState('')
+  const [bewerk, setBewerk] = useState<{ id: string; tekst: string } | null>(null)
+  // Staan er reacties van anderen onder? Dan kun je het niet weghalen (wel bewerken)
+  const metReactiesVanAnderen = (r: Reg) => regs.some((x) => x.reactie_op === r.id && x.auteur_id !== r.auteur_id)
+  async function opslaan() {
+    if (!bewerk || !bewerk.tekst.trim()) return
+    const { error } = await supabase!.from('registraties').update({ tekst: bewerk.tekst.trim() }).eq('id', bewerk.id)
+    if (error) return fout(melding(error))
+    setBewerk(null)
+    toast('Bijgewerkt')
+    opnieuw()
+  }
   const hoofd = regs.filter((r) => !r.reactie_op)
   const reacties = (id: string) => regs.filter((r) => r.reactie_op === id).sort((a, b) => a.aangemaakt_op.localeCompare(b.aangemaakt_op))
 
   async function plaats(op: string) {
     if (!tekst.trim()) return
     const { error } = await supabase!.from('registraties').insert({ deelname_id: deelnameId, soort: 'opmerking', reactie_op: op, tekst: tekst.trim() })
-    if (error) return toast(melding(error))
+    if (error) return fout(melding(error))
     setTekst('')
     setReageer(null)
     toast('Reactie geplaatst')
@@ -364,9 +385,26 @@ function Lijst({ regs, ik, deelnameId, opnieuw, opWeg }: { regs: Reg[]; ik: Ik; 
         {r.activiteit && <><span className="pill p-off">{r.activiteit.naam}</span>{' '}</>}
         {dag(r.datum)} · {r.auteur?.naam ?? 'Onbekend'} · {klein ? 'reactie' : SOORT[r.soort] ?? r.soort}
         {r.bewerkt_op && ' · bewerkt'}
-        {r.auteur_id === ik.id && <> · <button className="link small" style={{ padding: 0 }} onClick={() => opWeg(r.id)}>weghalen</button></>}
+        {r.auteur_id === ik.id && bewerk?.id !== r.id && (
+          <>
+            {' · '}<button className="link small" style={{ padding: 0 }} onClick={() => setBewerk({ id: r.id, tekst: r.tekst })}>bewerk</button>
+            {metReactiesVanAnderen(r)
+              ? <span title="Hier staan reacties van anderen onder; weghalen kan daarom niet"> · niet weg te halen</span>
+              : <> · <button className="link small" style={{ padding: 0 }} onClick={() => opWeg(r.id)}>weghalen</button></>}
+          </>
+        )}
       </div>
-      <div style={{ whiteSpace: 'pre-wrap' }}>{r.tekst}</div>
+      {bewerk?.id === r.id ? (
+        <div style={{ marginTop: 6 }}>
+          <textarea rows={3} value={bewerk.tekst} onChange={(e) => setBewerk({ ...bewerk, tekst: e.target.value })} />
+          <div className="inl">
+            <button className="btn sm" onClick={opslaan} disabled={!bewerk.tekst.trim()}>Opslaan</button>
+            <button className="btn sm ghost" onClick={() => setBewerk(null)}>Annuleren</button>
+          </div>
+        </div>
+      ) : (
+        <div style={{ whiteSpace: 'pre-wrap' }}>{r.tekst}</div>
+      )}
     </div>
   )
   if (!hoofd.length) return <p className="muted">Nog niets vastgelegd.</p>
@@ -410,7 +448,7 @@ function HiVastleggen({ zelf, naam, deelnameId, acts, opnieuw }: { zelf: boolean
       deelname_id: deelnameId, soort, datum, activiteit_id: opDatum.length > 1 ? act : null, tekst: tekst.trim(),
     })
     setBezig(false)
-    if (error) return toast(melding(error))
+    if (error) return fout(melding(error))
     setTekst('')
     setAct('')
     toast('Vastgelegd')

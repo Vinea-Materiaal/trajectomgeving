@@ -49,8 +49,11 @@ main{max-width:1240px;margin:0 auto;padding:22px max(3vw,14px) 60px}
 .mods{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
 .mods .l{font-size:11px;color:var(--muted);font-weight:600;margin-bottom:3px}
 @media(max-width:760px){.row{grid-template-columns:1fr}}
-.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;z-index:30;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw}
-.toast.on{opacity:1}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;z-index:30;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw;display:flex;gap:14px;align-items:center}
+.toast.on{opacity:1;pointer-events:auto}
+.toast.fout{background:#b3261e;color:#fff}
+.toastknop{background:none;border:0;color:inherit;font:inherit;font-weight:700;text-decoration:underline;cursor:pointer;padding:0;white-space:nowrap}
+.toastknop:disabled{opacity:.6}
 .dgrid{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:20px;align-items:start}
 @media(max-width:900px){.dgrid{grid-template-columns:1fr}}
 .side{display:grid;gap:14px}
@@ -241,3 +244,13 @@ button.kchip:focus-visible{outline:2px solid var(--teald);outline-offset:2px}
 .stappen>div{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
 .stappen b{display:block;margin-bottom:4px}
 @media(max-width:700px){.stappen{grid-template-columns:1fr}}
+
+/* Feedbackronde 4: vragen in een venster, gevaarlijke knoppen, standtellingen */
+.dlg .ft.vraag{align-items:center;flex-wrap:wrap}
+.dlg .ft.vraag span{margin-right:auto;font-weight:600}
+.btn.rood{background:#b3261e;border-color:#b3261e;color:#fff}
+.vast{font-size:13px;color:var(--muted);margin:6px 0 2px}
+.legenda{display:flex;gap:14px;font-size:12.5px;color:var(--muted);margin:0 0 8px}
+.legenda i{display:inline-block;width:12px;height:8px;border-radius:3px;margin-right:5px;vertical-align:0}
+.tlkop{font-size:13px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin:16px 0 6px}
+.tlkop:first-child{margin-top:0}

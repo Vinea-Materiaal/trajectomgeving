@@ -122,19 +122,19 @@ select throws_ok($$ select public.zet_stand(pg_temp.d('sanne'), array[pg_temp.c(
 select ok((select not ('go_aanvragen' = any(acties)) from public.module_status(pg_temp.d('sanne')) where code = 'C'),
           'Zolang niet alles beheerst is, staat er geen knop go-gesprek');
 select throws_ok($$ insert into public.go_aanvragen (deelname_id, module_id) values (pg_temp.d('sanne'), pg_temp.m('kader', 'C')) $$,
-                 'P0001', null, 'Een go-gesprek kan pas als alle clusters beheerst zijn');
+                 '42501', null, 'Go aanvragen kan niet meer (vervallen 21 december 2026)');
 select lives_ok($$ select public.zet_stand(pg_temp.d('sanne'), array(select id from cl where traject_id = 'kader' and code = 'C'), 'beheerst') $$,
                 'Kaderlid zet zelf alle clusters van C op "beheerst"');
-select throws_ok($$ insert into public.go_aanvragen (deelname_id, module_id) values (pg_temp.d('sanne'), pg_temp.m('kader', 'C')) $$,
-                 'P0001', null, 'Zelf op "beheerst" gezet is niet genoeg: het moet bevestigd zijn');
+select is((select status from public.module_status(pg_temp.d('sanne')) where code = 'C'), 'bezig',
+          'Zelf op "beheerst" gezet is niet genoeg voor "klaar": het moet bevestigd zijn');
 select pg_temp.als('00000000-0000-0000-0000-000000000003');
 select lives_ok($$ select public.bevestig_stand(pg_temp.d('sanne'), array(select id from cl where traject_id = 'kader' and code = 'C'), 'Gesprekken goed gevoerd.') $$,
                 'HI bevestigt alle clusters van C');
 select pg_temp.als('00000000-0000-0000-0000-000000000001');
-select ok((select 'go_aanvragen' = any(acties) from public.module_status(pg_temp.d('sanne')) where code = 'C'), 'Nu staat de knop go-gesprek er');
-select lives_ok($$ insert into public.go_aanvragen (deelname_id, module_id) values (pg_temp.d('sanne'), pg_temp.m('kader', 'C')) $$,
-                'Kaderlid vraagt een go-gesprek aan');
-select ok((select 'go_gevraagd' = any(acties) from public.module_status(pg_temp.d('sanne')) where code = 'C'), 'De modulestatus toont het go-gesprek');
+select is((select status from public.module_status(pg_temp.d('sanne')) where code = 'C'), 'klaar', 'Nu staat C op "klaar voor de go"');
+select throws_ok($$ insert into public.go_aanvragen (deelname_id, module_id) values (pg_temp.d('sanne'), pg_temp.m('kader', 'C')) $$,
+                 '42501', null, 'Ook nu kan het kaderlid geen go-gesprek aanvragen');
+select ok((select not ('go_gevraagd' = any(acties)) from public.module_status(pg_temp.d('sanne')) where code = 'C'), 'De status go-gesprek gevraagd bestaat niet meer');
 select throws_ok($$ select public.geef_b4_vrij(pg_temp.d('sanne')) $$, 'P0001', null, 'Kaderlid geeft module E niet vrij');
 select is((select count(*) from public.audit_log)::int, 0, 'Kaderlid ziet de audit-log niet');
 
@@ -206,7 +206,7 @@ select is((select count(*) from public.deelnames)::int, 2, 'Bram (kaderlid en Ti
 select pg_temp.als('00000000-0000-0000-0000-000000000005');
 select is((select count(*) from public.deelnames)::int, 6, 'Opleider ziet alle trajecten');
 select lives_ok($$ select public.sluit_module_af(pg_temp.d('sanne'), pg_temp.m('kader', 'C'), 'Go voor PvB 4.4.') $$, 'Opleider geeft de go op C');
-select is((select status::text from public.go_aanvragen where deelname_id = pg_temp.d('sanne')), 'afgehandeld', 'De go handelt de go-aanvraag af');
+select is((select count(*) from public.go_aanvragen where deelname_id = pg_temp.d('sanne'))::int, 0, 'Er zijn geen go-aanvragen meer');
 select ok((select status = 'pvb_open' and procent = 100 from public.module_status(pg_temp.d('sanne')) where code = 'C'),
           'Met een go staat de module op 100%, met de PvB nog open');
 select lives_ok($$ select public.sluit_module_af(pg_temp.d('daan'), pg_temp.m('kader', 'D'), 'Direct.') $$,

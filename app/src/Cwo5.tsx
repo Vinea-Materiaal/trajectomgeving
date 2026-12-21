@@ -4,7 +4,7 @@ import { supabase } from './lib/supabase'
 import { dag, initialen, isStaf, melding, vandaag, type Ik } from './lib/data'
 import { afgetekend, externOk, status, useLogboek, type Dagdeel, type Logboek } from './lib/cwo5'
 import { ga } from './lib/route'
-import { Venster, Weghalen, toast } from './onderdelen'
+import { DatumVeld, Venster, Vraag, Weghalen, fout, naarDb, toast } from './onderdelen'
 import { PersoonTrajecten, TerugNaarDeelnemers } from './PersoonTrajecten'
 
 // CWO C-logboek (voorheen CWO V). Een eigen traject: ook wie geen TiO is, kan eraan beginnen.
@@ -127,7 +127,7 @@ export function Openen({ ik, voor, klaar, naOpenen }: { ik: Ik; voor: Persoon | 
     setBezig(true)
     const { data, error } = await supabase!.rpc('open_cwo5_logboek', { p_profiel: voor?.id ?? null })
     setBezig(false)
-    if (error) return toast(melding(error))
+    if (error) return fout(melding(error))
     toast('CWO C-logboek geopend')
     await klaar()
     naOpenen?.(data as string)
@@ -197,14 +197,19 @@ export function LogboekScherm({ l, ik, laden, opMijlpaal }: { l: Logboek; ik: Ik
   const [weg, setWeg] = useState<Dagdeel | null>(null)
   const opleiders = useOpleiders()
   const [verantw, setVerantw] = useState(l.opleider_id ?? (op ? ik.id : ''))
+  const [datum, setDatum] = useState(vandaag())
+  const [vraag, setVraag] = useState<{ soort: 'aftekening'; d: Dagdeel } | { soort: 'stap' } | null>(null)
+  const openV = (v: 'intern' | 'extern' | 'verstuurd' | 'diploma') => { setDatum(vandaag()); setVenster(v) }
+  // De laatste stap die een opleider kan terugdraaien
+  const laatste = l.diploma_op ? 'de registratie van het diploma' : l.verstuurd_op ? '"verstuurd naar het CWO"' : l.extern.length ? 'de laatst geregistreerde externe training' : l.intern_akkoord_op ? 'het akkoord op de 36 uur intern' : null
 
-  async function doe(f: () => PromiseLike<{ error: { message: string; code?: string } | null }>, ok: string) {
+  async function doe(f: () => PromiseLike<{ error: { message: string; code?: string } | null }>, ok: string, ongedaan?: () => Promise<void>) {
     const { error } = await f()
     if (error) {
-      toast(melding(error))
+      fout(melding(error))
       return false
     }
-    toast(ok)
+    toast(ok, ongedaan ? { ongedaan } : undefined)
     await laden()
     opMijlpaal?.()
     return true
@@ -273,8 +278,7 @@ export function LogboekScherm({ l, ik, laden, opMijlpaal }: { l: Logboek; ik: Ik
                         {open && (ikGaf(d) || op) && (
                           <>
                             {' '}
-                            <button className="link small" style={{ padding: 0 }}
-                              onClick={() => window.confirm('De aftekening van dit dagdeel terugdraaien?') && doe(() => supabase!.rpc('trek_aftekening_in', { p_dagdeel: d.id }), 'Aftekening teruggedraaid')}>
+                            <button className="link small" style={{ padding: 0 }} onClick={() => setVraag({ soort: 'aftekening', d })}>
                               terugdraaien
                             </button>
                           </>
@@ -312,7 +316,7 @@ export function LogboekScherm({ l, ik, laden, opMijlpaal }: { l: Logboek; ik: Ik
             {l.intern_akkoord_op ? (
               <><span className="pill p-done">✓</span><span className="dt">{dag(l.intern_akkoord_op)}{l.akk ? ' · ' + l.akk.naam : ''}</span></>
             ) : op && a === 12 ? (
-              <button className="btn sm" onClick={() => setVenster('intern')}>Akkoord geven</button>
+              <button className="btn sm" onClick={() => openV('intern')}>Akkoord geven</button>
             ) : (
               <span className="muted small">door opleider, na 12 afgetekende dagdelen</span>
             )}
@@ -335,7 +339,7 @@ export function LogboekScherm({ l, ik, laden, opMijlpaal }: { l: Logboek; ik: Ik
                 {x.terugkoppeling && <div className="small">Terugkoppeling: {x.terugkoppeling}</div>}
               </div>
             ))}
-            {op && !externOk(l) && <button className="btn" onClick={() => setVenster('extern')}>Externe training registreren</button>}
+            {op && !externOk(l) && <button className="btn" onClick={() => openV('extern')}>Externe training registreren</button>}
           </>
         ) : (
           <div className="lock">Gaat open na het akkoord op de 36 uur intern.</div>
@@ -350,7 +354,7 @@ export function LogboekScherm({ l, ik, laden, opMijlpaal }: { l: Logboek; ik: Ik
             {l.verstuurd_op ? (
               <><span className="pill p-done">✓</span><span className="dt">{dag(l.verstuurd_op)}</span></>
             ) : op && externOk(l) ? (
-              <button className="btn sm" onClick={() => setVenster('verstuurd')}>Verstuurd</button>
+              <button className="btn sm" onClick={() => openV('verstuurd')}>Verstuurd</button>
             ) : (
               <span className="muted small">door opleider, na externe training</span>
             )}
@@ -362,24 +366,34 @@ export function LogboekScherm({ l, ik, laden, opMijlpaal }: { l: Logboek; ik: Ik
             {l.diploma_op ? (
               <><span className="pill p-done">✓</span><span className="dt">{dag(l.diploma_op)}</span></>
             ) : l.verstuurd_op ? (
-              op ? <button className="btn sm" onClick={() => setVenster('diploma')}>Registreren</button> : <span className="muted small">door opleider</span>
+              op ? <button className="btn sm" onClick={() => openV('diploma')}>Registreren</button> : <span className="muted small">door opleider</span>
             ) : (
               <span className="muted small">na versturen</span>
             )}
           </span>
         </div>
+        {op && laatste && (
+          <p className="muted small" style={{ margin: '8px 0 0' }}>
+            Vergissing? <button className="link small" style={{ padding: 0 }} onClick={() => setVraag({ soort: 'stap' })}>Laatste stap terugdraaien</button> ({laatste})
+          </p>
+        )}
       </div>
 
       {aftekenen && (
         <Venster titel="Dagdeel aftekenen" ok="Aftekenen"
-          opOk={async () => { if (await doe(() => supabase!.rpc('teken_dagdeel_af', { p_dagdeel: aftekenen.id, p_opmerking: opm.trim() || null }), 'Dagdeel afgetekend')) setAftekenen(null) }}
+          vuil={!!opm.trim()}
+          opOk={async () => {
+            const id = aftekenen.id
+            const terug = async () => { await doe(() => supabase!.rpc('trek_aftekening_in', { p_dagdeel: id }), 'Aftekening ongedaan gemaakt') }
+            if (await doe(() => supabase!.rpc('teken_dagdeel_af', { p_dagdeel: id, p_opmerking: opm.trim() || null }), 'Dagdeel afgetekend', terug)) setAftekenen(null)
+          }}
           sluit={() => setAftekenen(null)}>
           <p style={{ marginTop: 0 }}>{dag(aftekenen.datum)}: {aftekenen.leervraag}</p>
           <div className="fld"><span>Opmerking (mag leeg)</span><textarea rows={2} value={opm} onChange={(e) => setOpm(e.target.value)} /></div>
         </Venster>
       )}
       {venster === 'intern' && (
-        <Venster titel="Akkoord 36 uur intern" ok="Akkoord" okUit={!verantw} opOk={async () => { if (await doe(() => supabase!.rpc('cwo5_stap', { p_logboek: l.id, p_stap: 'intern', p_opleider: verantw }), 'Akkoord gegeven')) setVenster(null) }} sluit={() => setVenster(null)}>
+        <Venster titel="Akkoord 36 uur intern" ok="Akkoord" okUit={!verantw} opOk={async () => { if (await doe(() => supabase!.rpc('cwo5_stap', { p_logboek: l.id, p_stap: 'intern', p_opleider: verantw, p_datum: naarDb(datum) }), 'Akkoord gegeven')) setVenster(null) }} sluit={() => setVenster(null)}>
           <p style={{ marginTop: 0 }}>Je geeft als opleider akkoord op de 36 uur interne training van {l.eigenaar?.naam}. Daarna kan de externe training gepland worden.</p>
           <div className="fld" style={{ maxWidth: 360 }}>
             <span>Verantwoordelijk opleider (nodig voor de go op de externe uren)</span>
@@ -388,20 +402,40 @@ export function LogboekScherm({ l, ik, laden, opMijlpaal }: { l: Logboek; ik: Ik
               {opleiders.map((o) => <option key={o.id} value={o.id}>{o.naam}</option>)}
             </select>
           </div>
+          <DatumVeld waarde={datum} zet={setDatum} />
           <p className="muted small">Teken ook het papieren logboek (deel 1).</p>
         </Venster>
       )}
       {venster === 'verstuurd' && (
-        <Venster titel="Logboek verstuurd" ok="Bevestigen" opOk={async () => { if (await doe(() => supabase!.rpc('cwo5_stap', { p_logboek: l.id, p_stap: 'verstuurd' }), 'Gemarkeerd als verstuurd')) setVenster(null) }} sluit={() => setVenster(null)}>
+        <Venster titel="Logboek verstuurd" ok="Bevestigen" opOk={async () => { if (await doe(() => supabase!.rpc('cwo5_stap', { p_logboek: l.id, p_stap: 'verstuurd', p_datum: naarDb(datum) }), 'Gemarkeerd als verstuurd')) setVenster(null) }} sluit={() => setVenster(null)}>
           <p style={{ marginTop: 0 }}>Bevestig dat het ondertekende logboek, samen met het verslag en de beoordeling van de externe trainers, naar het CWO is gestuurd.</p>
+          <DatumVeld label="Verstuurd op" waarde={datum} zet={setDatum} />
         </Venster>
       )}
       {venster === 'diploma' && (
-        <Venster titel="CWO C-diploma registreren" ok="Registreren" opOk={async () => { if (await doe(() => supabase!.rpc('cwo5_stap', { p_logboek: l.id, p_stap: 'diploma' }), 'CWO C-diploma geregistreerd')) setVenster(null) }} sluit={() => setVenster(null)}>
+        <Venster titel="CWO C-diploma registreren" ok="Registreren" opOk={async () => { if (await doe(() => supabase!.rpc('cwo5_stap', { p_logboek: l.id, p_stap: 'diploma', p_datum: naarDb(datum) }), 'CWO C-diploma geregistreerd')) setVenster(null) }} sluit={() => setVenster(null)}>
           <p style={{ marginTop: 0 }}>Registreer dat {l.eigenaar?.naam} het CWO C-diploma heeft behaald. Is {l.eigenaar?.naam?.split(' ')[0]} TiO, dan is module A daarmee afgesloten.</p>
+          <DatumVeld label="Diploma behaald op" waarde={datum} zet={setDatum} />
         </Venster>
       )}
-      {venster === 'extern' && <ExternVenster l={l} sluit={() => setVenster(null)} doe={doe} />}
+      {venster === 'extern' && <ExternVenster l={l} datum={datum} zetDatum={setDatum} sluit={() => setVenster(null)} doe={doe} />}
+      {vraag && (
+        <Vraag
+          titel={vraag.soort === 'aftekening' ? 'Aftekening terugdraaien' : 'Laatste stap terugdraaien'}
+          ok="Terugdraaien"
+          opOk={async () => {
+            const v = vraag
+            setVraag(null)
+            if (v.soort === 'aftekening') await doe(() => supabase!.rpc('trek_aftekening_in', { p_dagdeel: v.d.id }), 'Aftekening teruggedraaid')
+            else await doe(() => supabase!.rpc('cwo5_stap_terug', { p_logboek: l.id }), 'Stap teruggedraaid')
+          }}
+          sluit={() => setVraag(null)}
+        >
+          {vraag.soort === 'aftekening'
+            ? <>De aftekening van het dagdeel van {dag(vraag.d.datum)} vervalt; het dagdeel wacht dan weer op aftekenen.</>
+            : <>Je draait {laatste} terug. {l.diploma_op ? 'Is ' + (l.eigenaar?.naam?.split(' ')[0] ?? 'diegene') + ' TiO, dan vervalt ook de afronding van module A. ' : ''}Doe dit alleen bij een vergissing; daarna kun je de stap opnieuw zetten.</>}
+        </Vraag>
+      )}
       {weg && <Weghalen wat="Dagdeel" sluit={() => setWeg(null)} opOk={async () => { const d = weg; setWeg(null); await doe(() => supabase!.rpc('verwijder_dagdeel', { p_dagdeel: d.id }), 'Dagdeel verwijderd') }} />}
       {exportVenster && (
         <Venster titel="Logboek exporteren" ok="Afdrukken of opslaan als PDF" opOk={() => { setExportVenster(false); setPrint(true) }} sluit={() => setExportVenster(false)}>
@@ -457,7 +491,7 @@ function DagdeelInvoer({ l, ik, laden, dagdeel, klaar }: { l: Logboek; ik: Ik; l
     const { error } = await supabase!.rpc('bewaar_dagdeel', {
       p_logboek: l.id, p_dagdeel: dagdeel?.id ?? null, p_datum: datum, p_moment: moment, p_leervraag: leer.trim(), p_trainer: trainer,
     })
-    if (error) return toast(melding(error))
+    if (error) return fout(melding(error))
     toast(dagdeel ? 'Dagdeel bijgewerkt' : trainer === ik.id && !zelf ? 'Dagdeel toegevoegd en afgetekend' : 'Dagdeel toegevoegd, wacht op aftekenen')
     if (!dagdeel) setLeer('')
     await laden()
@@ -494,7 +528,7 @@ function DagdeelInvoer({ l, ik, laden, dagdeel, klaar }: { l: Logboek; ik: Ik; l
   )
 }
 
-function ExternVenster({ l, sluit, doe }: { l: Logboek; sluit: () => void; doe: (f: () => PromiseLike<{ error: { message: string } | null }>, ok: string) => Promise<boolean> }) {
+function ExternVenster({ l, datum, zetDatum, sluit, doe }: { l: Logboek; datum: string; zetDatum: (d: string) => void; sluit: () => void; doe: (f: () => PromiseLike<{ error: { message: string } | null }>, ok: string) => Promise<boolean> }) {
   const [data, setData] = useState('')
   const [trainers, setTrainers] = useState('')
   const [uitkomst, setUitkomst] = useState<'boven_niveau' | 'niet_afgetekend'>('boven_niveau')
@@ -503,10 +537,11 @@ function ExternVenster({ l, sluit, doe }: { l: Logboek; sluit: () => void; doe: 
     <Venster
       titel="Externe training registreren"
       ok="Registreren"
+      vuil={!!(data.trim() || trainers.trim() || terug.trim())}
       sluit={sluit}
       opOk={async () => {
         if (!data.trim() || trainers.split(/[,;\n]/).filter((x) => x.trim()).length < 2) return toast('Vul de data en minimaal twee externe trainers in')
-        if (await doe(() => supabase!.rpc('registreer_extern', { p_logboek: l.id, p_data: data, p_trainers: trainers, p_uitkomst: uitkomst, p_terugkoppeling: terug || null }), 'Externe training geregistreerd')) sluit()
+        if (await doe(() => supabase!.rpc('registreer_extern', { p_logboek: l.id, p_data: data, p_trainers: trainers, p_uitkomst: uitkomst, p_terugkoppeling: terug || null, p_datum: naarDb(datum) }), 'Externe training geregistreerd')) sluit()
       }}
     >
       <div className="fld"><span>Data (aaneengesloten)</span><input value={data} onChange={(e) => setData(e.target.value)} placeholder="bijv. 5 – 6 jun 2027" /></div>
@@ -519,6 +554,7 @@ function ExternVenster({ l, sluit, doe }: { l: Logboek; sluit: () => void; doe: 
         </select>
       </div>
       <div className="fld"><span>Terugkoppeling aan de kandidaat (bij niet afgetekend)</span><textarea rows={2} value={terug} onChange={(e) => setTerug(e.target.value)} /></div>
+      <DatumVeld label="Geregistreerd op" waarde={datum} zet={zetDatum} />
       <p className="muted small" style={{ margin: 0 }}>Het verslag van de externe trainers blijft op papier of in de mail; de site bewaart het niet.</p>
     </Venster>
   )

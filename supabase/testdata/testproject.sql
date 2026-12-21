@@ -1,6 +1,7 @@
 -- =====================================================================
 -- Testgegevens voor het TESTPROJECT (fvdivewsldvgftgrtwhi). NOOIT in het liveproject.
 -- Datamodel v2 (17 december 2026): geen coachplanning of rooster meer.
+-- Feedbackronde 4 (21 december 2026): geen go-aanvragen meer; afgeronde modules hebben alle clusters op beheerst.
 --
 -- Gebruik: maak eerst in Supabase (Authentication → Users → Add user →
 -- Create new user, "Auto Confirm User" aan) deze accounts aan:
@@ -113,34 +114,36 @@ begin
   select d1, c.id, null, 'beheerst', false, current_date - 1, k1 from public.clusters c join public.modules m on m.id = c.module_id where m.traject_id = 'kader' and m.code = 'C';
 
   -- 6. Daan: in de eerdere week module A afgerond door Joris, B1 beheerst (bevestigd door Emma),
-  --    C helemaal beheerst en go-gesprek gevraagd, module E vrijgegeven met stap 1 afgetekend
+  --    C helemaal beheerst en bevestigd: "klaar voor de go" (na een gezakte PvB 4.4), module E vrijgegeven met stap 1 afgetekend
   insert into public.registraties (deelname_id, soort, label, datum, tekst, auteur_id) values
     (d2, 'gesprek', 'eind', current_date - 15, 'Eindgesprek: de organisatiefase als zeilcoach staat. Volgende stap: schipper.', h1),
     (d2, 'gesprek', 'tussen', current_date - 1, 'Daan vroeg om feedback op het aansturen van de kampstaf bij de avondactiviteit.', h2);
   insert into public.mijlpalen (deelname_id, module_id, soort, toelichting, door, op)
   select d2, id, 'afgerond', 'Organisatiefase ZC goed gedaan.', h1, now() - interval '15 days' from public.modules where traject_id = 'kader' and code = 'A';
+  -- Een afgeronde module heeft alle clusters op beheerst (bevestigd)
+  insert into public.clusterstand (deelname_id, cluster_id, stand, gewijzigd_door, bevestigd_door, bevestigd_op, bevestigd_toelichting)
+  select d2, c.id, 'beheerst', h1, h1, now() - interval '15 days', 'Organisatiefase ZC goed gedaan.'
+  from public.clusters c join public.modules m on m.id = c.module_id where m.traject_id = 'kader' and m.code = 'A';
   insert into public.clusterstand (deelname_id, cluster_id, stand, gewijzigd_door, bevestigd_door, bevestigd_op, bevestigd_toelichting)
   select d2, c.id, 'beheerst', h2, h2, now() - interval '1 day', 'Zelfstandig de dagplanning gemaakt en bijgestuurd.'
   from public.clusters c join public.modules m on m.id = c.module_id where m.traject_id = 'kader' and m.code = 'B' and c.volgorde = 1;
   insert into public.voortgang (deelname_id, cluster_id, van, naar, bevestigd, toelichting, datum, door)
   select d2, c.id, null, 'beheerst', true, 'Zelfstandig de dagplanning gemaakt en bijgestuurd.', current_date - 1, h2
   from public.clusters c join public.modules m on m.id = c.module_id where m.traject_id = 'kader' and m.code = 'B' and c.volgorde = 1;
-  -- Go-gesprek voor C: kan pas als alle clusters van C beheerst en bevestigd zijn
+  -- C: alle clusters beheerst en bevestigd, dus "klaar voor de go"
   insert into public.clusterstand (deelname_id, cluster_id, stand, gewijzigd_door, bevestigd_door, bevestigd_op, bevestigd_toelichting)
   select d2, c.id, 'beheerst', h2, h2, now() - interval '1 day', 'Gesprekken met de instructeurs zelfstandig gevoerd.'
   from public.clusters c join public.modules m on m.id = c.module_id where m.traject_id = 'kader' and m.code = 'C';
   insert into public.voortgang (deelname_id, cluster_id, van, naar, bevestigd, toelichting, datum, door)
   select d2, c.id, null, 'beheerst', true, 'Gesprekken met de instructeurs zelfstandig gevoerd.', current_date - 1, h2
   from public.clusters c join public.modules m on m.id = c.module_id where m.traject_id = 'kader' and m.code = 'C';
-  -- Eerder al een go op C, maar PvB 4.4 niet gehaald; nu vraagt Daan opnieuw een go-gesprek aan
+  -- Eerder al een go op C, maar PvB 4.4 niet gehaald (een opleider kan dat terugdraaien); C staat weer op "klaar voor de go"
   insert into public.mijlpalen (deelname_id, module_id, soort, toelichting, door, op,
                                 uitslag, uitslag_toelichting, uitslag_door, uitslag_op, ingetrokken_door, ingetrokken_op)
   select d2, id, 'go', null, op, now() - interval '20 days',
          'gezakt', 'In het POP-gesprek bleef Daan te veel zelf aan het woord; de instructeur kwam niet tot eigen leerpunten.',
          op, now() - interval '16 days', op, now() - interval '16 days'
   from public.modules where traject_id = 'kader' and code = 'C';
-  insert into public.go_aanvragen (deelname_id, module_id)
-  select d2, id from public.modules where traject_id = 'kader' and code = 'C';
   insert into public.b4_traject (deelname_id, vrijgegeven_door, vrijgegeven_op) values (d2, op, now() - interval '30 days');
   insert into public.b4_stappen (deelname_id, stap, afgetekend_door, afgetekend_op) values (d2, 1, op, now() - interval '10 days');
 
@@ -201,6 +204,9 @@ begin
     select d_k1, id, 'afgerond', 'Organisatiefase ZC in de zomer goed gedraaid.', h1, now() - interval '120 days'
     from public.modules where traject_id = 'kader' and code = 'A';
     insert into public.clusterstand (deelname_id, cluster_id, stand, gewijzigd_door, bevestigd_door, bevestigd_op, bevestigd_toelichting)
+    select d_k1, c.id, 'beheerst', h1, h1, now() - interval '120 days', 'Organisatiefase ZC in de zomer goed gedraaid.'
+    from public.clusters c join public.modules m on m.id = c.module_id where m.traject_id = 'kader' and m.code = 'A';
+    insert into public.clusterstand (deelname_id, cluster_id, stand, gewijzigd_door, bevestigd_door, bevestigd_op, bevestigd_toelichting)
     select d_k1, c.id, 'beheerst', h2, h2, now() - interval '10 days', 'Kampweek zelfstandig geleid.'
     from public.clusters c join public.modules m on m.id = c.module_id where m.traject_id = 'kader' and m.code = 'D';
     insert into public.voortgang (deelname_id, cluster_id, van, naar, bevestigd, toelichting, datum, door)
@@ -242,14 +248,21 @@ begin
 
   if t2 is not null then v_extra := v_extra + 1; end if;
 
+  -- Fenna: het hele CWO C-logboek doorlopen (36 uur intern, externe training, verstuurd, diploma),
+  -- zodat een opleider de stappen één voor één kan terugdraaien
   if c1 is not null then
     v_extra := v_extra + 1;
-    insert into public.cwo5_logboeken (profiel_id, opleider_id, geopend_op) values (c1, null, now() - interval '40 days') returning id into lb;
-    if t2 is not null then
-      insert into public.cwo5_dagdelen (logboek_id, datum, moment, leervraag, trainer_id, afgetekend_door, afgetekend_op) values
-        (lb, current_date - 30, 'Trainingsweekend november', 'Hoogaan en snelheid in de Laser.', t2, t2, now() - interval '30 days'),
-        (lb, current_date - 8, 'Testweekend (eerder)', 'Starten en eerste kruisrak.', t2, null, null);
-    end if;
+    insert into public.cwo5_logboeken (profiel_id, opleider_id, geopend_op, intern_akkoord_door, intern_akkoord_op,
+                                       verstuurd_door, verstuurd_op, diploma_door, diploma_op)
+    values (c1, op, now() - interval '120 days', op, now() - interval '30 days', op, now() - interval '12 days', op, now() - interval '5 days')
+    returning id into lb;
+    insert into public.cwo5_dagdelen (logboek_id, datum, moment, leervraag, trainer_id, afgetekend_door, afgetekend_op)
+    select lb, current_date - (110 - g * 6), 'Trainingsweekend', 'Leervraag dagdeel ' || g || ': hoogaan, starten en rondingen in de Laser.',
+           coalesce(t2, op), coalesce(t2, op), now() - ((110 - g * 6) || ' days')::interval
+    from generate_series(1, 12) g;
+    insert into public.cwo5_extern (logboek_id, data, trainers, uitkomst, terugkoppeling, geregistreerd_door, geregistreerd_op)
+    values (lb, '7 en 8 november', 'Externe trainer A, Externe trainer B', 'boven_niveau', 'Gemiddeld boven niveau IV, sterk in de starts.', op,
+            now() - interval '20 days');
   end if;
 
   raise notice 'Testgegevens klaar: 6 accounts (+% voor trainer, TiO en CWO C), lopende testweek t/m %', v_extra, current_date + 4;
